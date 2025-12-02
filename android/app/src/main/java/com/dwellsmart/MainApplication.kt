@@ -1,4 +1,4 @@
-package com.mwaveplus
+package com.dwellsmart
 
 import android.app.Application
 import com.facebook.react.PackageList

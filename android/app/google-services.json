@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "487328442696",
+    "project_id": "waveplus-b18e8",
+    "storage_bucket": "waveplus-b18e8.appspot.com"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:487328442696:android:377e7557172e995abceb7d",
+        "android_client_info": {
+          "package_name": "com.dwellsmart"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyD-Tii50-CvvWiu23_ZDHpc9l18vJIOtJ4"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
