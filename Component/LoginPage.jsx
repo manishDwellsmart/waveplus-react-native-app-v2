@@ -17,7 +17,7 @@ import { post } from './ApiService';
 import { login, setAuthKey } from './AuthService';
 import { useFocusEffect } from '@react-navigation/native';
 import LinearGradient from 'react-native-linear-gradient';
-import jwtDecode from 'jwt-decode';
+import jwtDecodeLib from 'jwt-decode';
 import { useDispatch } from 'react-redux';
 import getEnvVars from '../config/env.js';
 import { putInSharedPref, getFromSharedPref, removeFromSharedPref } from './ApiService';
@@ -89,7 +89,7 @@ function LoginPage() {
 
     useEffect(() => {
         removeFromSharedPref('authKey');
-        removeFromSharedPref('mPin');
+        // removeFromSharedPref('mPin');
         removeFromSharedPref('fingerprintRegistered');
 
     }, [])
@@ -112,72 +112,129 @@ function LoginPage() {
 
     const handleLogin = async () => {
         try {
-            setIsLoading(true);
-            const mpin = await getFromSharedPref('mPin');
-            const deviceId = await getValidDeviceToken();
-            if (trimmedUsername.length < 2 || trimmedPassword.length < 2) {
-                setErr('please enter username and password');
+            // 1) Basic validation
+            if (trimmedUsername.length < 2) {
+                setErr('Please enter a valid username');
                 setNameColor('red');
+                setIsLoading(false);
+                return;
+            }
+
+            if (trimmedPassword.length < 2) {
+                setErr('Please enter a valid password');
                 setPassColor('red');
                 setIsLoading(false);
-            } else if (trimmedUsername, trimmedPassword, deviceId) {
-                setErr(null);
+                return;
+            }
+
+            setIsLoading(true);
+            setErr('');
                 setNameColor('white');
                 setPassColor('white');
 
-                login(trimmedUsername, trimmedPassword, deviceId).then(response => {
-                    console.log('status login:: ', response.status);
-                    if (response.status === 'OK') {
-                        const decodedToken = jwtDecode(response.authKey);
-                        if (decodedToken.roles[0] === 'user') {
-                            setUserType('User');
-                            setAuthKey(response.authKey).then(() => {
-                                putInSharedPref(refreshTokenKey, response.refreshToken.trim());
+            // 2) Device token
+            console.log("Getting device token...");
+            const deviceId = await getValidDeviceToken();
 
-                                {
-                                    mpin
-                                        ? post('/userservice/userfullview').then(response => {
-                                            if (response.data) {
-                                                dispatch(
-                                                    updateBalance(
-                                                        response.data.entityObject.customer.accountId
-                                                            .accountBalance,
-                                                    ),
-                                                );
-                                                navigation.replace('BottomNavigator', {
-                                                    responseData: response.data,
-                                                });
-                                                setIsLoading(false);
-                                            } else {
-                                                navigation.replace('LoginPage');
-                                                setIsLoading(false);
-                                            }
-                                        })
-                                        : navigation.replace('Register_Pin');
-                                    setIsLoading(false);
-                                }
+            if (!deviceId) {
+                setErr('Unable to get device information. Please try again.');
+                                setIsLoading(false);
+                Alert.alert(
+                    'Device Token Error',
+                    'Could not retrieve device information. Please restart the app and try again.',
+                    [{ text: 'OK' }],
+                );
+                return;
+            }
+
+            console.log("Device ID obtained:", deviceId);
+
+            // 3) Saved PIN check
+            const mpin = await getFromSharedPref('mPin');
+            console.log("Saved PIN exists:", !!mpin);
+
+            // 4) Login call
+            console.log("Attempting login with:", {
+                username: trimmedUsername,
+                hasPassword: !!trimmedPassword,
+                hasDeviceId: !!deviceId,
+            });
+
+            const response = await login(trimmedUsername, trimmedPassword, deviceId);
+            console.log('Login response status:', response?.status);
+
+            if (!response) {
+                throw new Error('No response from server');
+            }
+
+            if (response.status === 'OK') {
+                const decoder = jwtDecodeLib?.default ?? jwtDecodeLib;
+                let decodedToken = null;
+                try {
+                    decodedToken = decoder ? decoder(response.authKey) : null;
+                } catch (decodeErr) {
+                    console.error('JWT decode failed (login):', decodeErr);
+                }
+
+                const role = decodedToken?.roles?.[0] ?? 'user';
+                console.log('User role:', role);
+
+                if (role === 'user') {
+                    setUserType('User');
+                    await setAuthKey(response.authKey);
+                    await putInSharedPref(refreshTokenKey, response.refreshToken.trim());
+
+                    if (mpin) {
+                        // PIN already set → full data + home
+                        const userResponse = await post('/userservice/userfullview');
+                        if (userResponse?.data?.entityObject) {
+                            dispatch(
+                                updateBalance(
+                                    userResponse.data.entityObject.customer.accountId.accountBalance,
+                                ),
+                            );
+                            navigation.replace('BottomNavigator', {
+                                responseData: userResponse.data,
                             });
                         } else {
-                            setIsLoading(false);
-                            navigation.navigate('Admin');
-                            setUsername('');
-                            setPassword('');
+                            throw new Error('Invalid user data received');
                         }
                     } else {
-                        navigation.navigate('LoginPage');
-                        setErr(response);
-                        setIsLoading(false);
+                        // PIN nahi hai → PIN register screen
+                        navigation.replace('Register_Pin');
                     }
-                });
-            }
-            else {
-                Alert.alert("Login failed. please try again.")
+
+                    setIsLoading(false);
+                } else {
+                    // Admin
+                    setIsLoading(false);
+                    navigation.navigate('Admin');
+                    setUsername('');
+                    setPassword('');
+                }
+            } else {
+                // ❌ Yahan dubara LoginPage pe navigate NAHI karna
                 setIsLoading(false);
+                const errorMessage =
+                    response.message || response.error || 'Invalid username or password';
+                setErr(errorMessage);
+                console.log('Login failed:', errorMessage);
             }
         } catch (error) {
             setIsLoading(false);
-            setErr('Login failed. Please try again.');
-            console.error('Error:', error.message);
+            console.error('Login error:', error);
+            let errorMessage = 'Login failed. Please try again.';
+
+            if (error.message?.includes('Network')) {
+                errorMessage = 'Network error. Please check your connection.';
+            } else if (error.message?.includes('timeout')) {
+                errorMessage = 'Request timeout. Please try again.';
+            } else if (error.message) {
+                errorMessage = error.message;
+            }
+
+            setErr(errorMessage);
+            Alert.alert('Login Error', errorMessage, [{ text: 'OK' }]);
         }
     };
 

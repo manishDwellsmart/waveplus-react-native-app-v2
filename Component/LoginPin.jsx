@@ -17,7 +17,7 @@ import { post } from './ApiService';
 import { login, setAuthKey } from './AuthService';
 import { useFocusEffect } from '@react-navigation/native';
 import LinearGradient from 'react-native-linear-gradient';
-import jwtDecode from 'jwt-decode';
+import jwtDecodeLib from 'jwt-decode';
 import { useDispatch } from 'react-redux';
 import getEnvVars from '../config/env.js';
 import { putInSharedPref, getFromSharedPref, removeFromSharedPref } from './ApiService';
@@ -95,26 +95,26 @@ function LoginPage() {
   const getValidDeviceToken = async (retries = 3, delay = 1000) => {
     try {
       let token = await AsyncStorage.getItem('deviceToken');
-      console.log("Initial device token:", token);
+      if (__DEV__) console.log("Initial device token:", token);
 
       if (!token) {
-        console.log("Device token not found, fetching...");
+        if (__DEV__) console.log("Device token not found, fetching...");
         await GetDeviceToken();
 
         // Retry logic to get token
         for (let i = 0; i < retries; i++) {
           await new Promise(res => setTimeout(res, delay));
           token = await AsyncStorage.getItem('deviceToken');
-          console.log(`Attempt ${i + 1}: Token =`, token);
+          if (__DEV__) console.log(`Attempt ${i + 1}: Token =`, token);
 
           if (token) {
-            console.log("Device token retrieved successfully");
+            if (__DEV__) console.log("Device token retrieved successfully");
             return token;
           }
         }
 
         // If still no token after retries
-        console.log("Failed to get device token after retries");
+        if (__DEV__) console.log("Failed to get device token after retries");
         return null;
       }
 
@@ -148,7 +148,7 @@ function LoginPage() {
       setPassColor('white');
 
       // Get device token
-      console.log("Getting device token...");
+      if (__DEV__) console.log("Getting device token...");
       const deviceId = await getValidDeviceToken();
 
       if (!deviceId) {
@@ -162,33 +162,42 @@ function LoginPage() {
         return;
       }
 
-      console.log("Device ID obtained:", deviceId);
+      if (__DEV__) console.log("Device ID obtained:", deviceId);
 
       // Get saved PIN
       const mpin = await getFromSharedPref('mPin');
-      console.log("Saved PIN exists:", !!mpin);
+      if (__DEV__) console.log("Saved PIN exists:", !!mpin);
 
       // Attempt login
-      console.log("Attempting login with:", {
-        username: trimmedUsername,
-        hasPassword: !!trimmedPassword,
-        hasDeviceId: !!deviceId
-      });
+      if (__DEV__) {
+        console.log("Attempting login with:", {
+          username: trimmedUsername,
+          hasPassword: !!trimmedPassword,
+          hasDeviceId: !!deviceId
+        });
+      }
 
       const response = await login(trimmedUsername, trimmedPassword, deviceId);
 
-      console.log('Login response status:', response?.status);
+      if (__DEV__) console.log('Login response status:', response?.status);
 
       if (!response) {
         throw new Error('No response from server');
       }
 
       if (response.status === 'OK') {
-        // Decode JWT token
-        const decodedToken = jwtDecode(response.authKey);
-        console.log('User role:', decodedToken.roles[0]);
+        const decoder = jwtDecodeLib?.default ?? jwtDecodeLib;
+        let decodedToken = null;
+        try {
+          decodedToken = decoder ? decoder(response.authKey) : null;
+        } catch (decodeErr) {
+          console.error('JWT decode failed (login PIN):', decodeErr);
+        }
 
-        if (decodedToken.roles[0] === 'user') {
+        const role = decodedToken?.roles?.[0] ?? 'user';
+        if (__DEV__) console.log('User role:', role);
+
+        if (role === 'user') {
           setUserType('User');
 
           // Set auth key
@@ -197,7 +206,7 @@ function LoginPage() {
 
           if (mpin) {
             // User has PIN, fetch user data and navigate
-            console.log("User has PIN, fetching full view...");
+            if (__DEV__) console.log("User has PIN, fetching full view...");
             const userResponse = await post('/userservice/userfullview');
 
             if (userResponse?.data?.entityObject) {
@@ -214,7 +223,7 @@ function LoginPage() {
             }
           } else {
             // No PIN set, navigate to PIN registration
-            console.log("No PIN found, navigating to Register_Pin");
+            if (__DEV__) console.log("No PIN found, navigating to Register_Pin");
             navigation.replace('Register_Pin');
           }
 
@@ -231,7 +240,7 @@ function LoginPage() {
         setIsLoading(false);
         const errorMessage = response.message || response.error || 'Invalid username or password';
         setErr(errorMessage);
-        console.log('Login failed:', errorMessage);
+        if (__DEV__) console.log('Login failed:', errorMessage);
       }
 
     } catch (error) {

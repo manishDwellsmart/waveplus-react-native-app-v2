@@ -24,6 +24,7 @@ import getEnvVars from '../config/env.js';
 import dayjs from 'dayjs';
 import utc from 'dayjs/plugin/utc';
 import timezone from 'dayjs/plugin/timezone';
+import isBetween from 'dayjs/plugin/isBetween';
 import {
   responsiveFontSize,
   responsiveHeight,
@@ -37,16 +38,18 @@ import * as Animatable from 'react-native-animatable';
 import ShimmerEffect from './ShimmerEffect';
 import DeviceInfo from 'react-native-device-info';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import Recharge_History from './RechargeHistory.jsx';
 
-// FIX 1: Dayjs plugins ko extend karna ZAROORI hai
+// Dayjs plugins ko extend karna ZAROORI hai
 dayjs.extend(utc);
 dayjs.extend(timezone);
+dayjs.extend(isBetween);
 
 ///////////////////// Theme color  ///////////////////////////////////
-themeColor = getEnvVars().THEMECOLOR;
-THEMECOLOR_SECONDARY = getEnvVars().THEMECOLOR_SECONDARY;
-GRIDCOLOR = getEnvVars().GRIDCOLOR;
-DGCOLOR = getEnvVars().DGCOLOR;
+const themeColor = getEnvVars().THEMECOLOR;
+const THEMECOLOR_SECONDARY = getEnvVars().THEMECOLOR_SECONDARY;
+const GRIDCOLOR = getEnvVars().GRIDCOLOR;
+const DGCOLOR = getEnvVars().DGCOLOR;
 
 const height = Dimensions.get('window').height;
 const Devicewidth = Dimensions.get('window').width;
@@ -54,41 +57,26 @@ const isSmallScreen = Math.min(height) < 800;
 
 ///////////////////////  Fixing the graph date  /////////////////////////////////
 function formatDate(ts) {
-  return dayjs.utc(ts)
-    .tz('Asia/Kolkata')
-    .format('DD MMM HH:00   ');
+  return dayjs.utc(ts).tz('Asia/Kolkata').format('DD MMM HH:00   ');
 }
 
 ///////////////////////  Computing if ts is from Current Month & week  /////////////////////////////////
 const isTimestampFromCurrentMonthOrWeekIST = timestamp => {
-  const currentDateIST = new Date(new Date().getTime() + 5.5 * 60 * 60 * 1000);
-  const currentWeekStartIST = new Date(
-    currentDateIST.getFullYear(),
-    currentDateIST.getMonth(),
-    currentDateIST.getDate() - currentDateIST.getDay(),
-  );
-  const currentWeekEndIST = new Date(
-    currentWeekStartIST.getFullYear(),
-    currentWeekStartIST.getMonth(),
-    currentWeekStartIST.getDate() + 6,
-  );
-  const currentMonthStartIST = new Date(
-    currentDateIST.getFullYear(),
-    currentDateIST.getMonth(),
-    1,
-  );
-  const nextMonthStartIST = new Date(
-    currentDateIST.getFullYear(),
-    currentDateIST.getMonth() + 1,
-    1,
-  );
-  const dateFromTimestamp = new Date(timestamp);
-  const isCurrWeek =
-    dateFromTimestamp >= currentWeekStartIST &&
-    dateFromTimestamp <= currentWeekEndIST;
-  const isCurrMonth =
-    dateFromTimestamp >= currentMonthStartIST &&
-    dateFromTimestamp < nextMonthStartIST;
+  // Use dayjs for proper timezone handling instead of manual offset calculation
+  const currentDateIST = dayjs().tz('Asia/Kolkata');
+  const dateFromTimestamp = dayjs(timestamp).tz('Asia/Kolkata');
+
+  // Current week calculation (Sunday to Saturday)
+  const currentWeekStartIST = currentDateIST.startOf('week');
+  const currentWeekEndIST = currentDateIST.endOf('week');
+
+  // Current month calculation
+  const currentMonthStartIST = currentDateIST.startOf('month');
+  const currentMonthEndIST = currentDateIST.endOf('month');
+
+  const isCurrWeek = dateFromTimestamp.isBetween(currentWeekStartIST, currentWeekEndIST, null, '[]');
+  const isCurrMonth = dateFromTimestamp.isBetween(currentMonthStartIST, currentMonthEndIST, null, '[]');
+
   return { isCurrMonth, isCurrWeek };
 };
 
@@ -142,20 +130,40 @@ function setDataPoints(meterReadingHistory) {
 }
 
 ///////////////////////////// Home Component Starting From Here  /////////////////////////////////////////
-function Home({ route }) {
-  const { responseData } = route.params;
-  const [isLoading, setIsLoading] = useState(true);
-  const [userData, setUserData] = useState(responseData);
+function Home(props) {
+  // Handle both route.params.responseData and direct responseData prop safely
+  const responseData = props?.route?.params?.responseData ?? props?.responseData;
+  const [isLoading, setIsLoading] = useState(!responseData);
+  const [userData, setUserData] = useState(responseData ?? null);
 
   const navigation = useNavigation();
-
-  // FIX 2: Redux selector mein fallback add karo
   const balance = useSelector(state => state?.balance?.value ?? 0);
   const [Refreshbalance, setBalance] = useState(null);
   const [scale, setScale] = useState(1);
   const [shimmer, setShimmer] = useState(false);
-  const chartRef = useRef();
+
   const [refreshing, setRefreshing] = useState(false);
+
+  // Fetch data if not provided via params/props
+  useEffect(() => {
+    if (!responseData) {
+      post('/userservice/userfullview')
+        .then(res => {
+          if (res?.data) {
+            setUserData(res.data);
+          } else {
+            throw new Error('Invalid user payload');
+          }
+        })
+        .catch(error => {
+          console.error('Failed to load user data:', error);
+          Alert.alert('Error', 'Unable to load user data. Please try again.');
+        })
+        .finally(() => setIsLoading(false));
+    } else {
+      setIsLoading(false);
+    }
+  }, [responseData]);
 
   ////////////////////////////// Close the app ////////////////////////////////
   useFocusEffect(
@@ -191,12 +199,15 @@ function Home({ route }) {
     }, []),
   );
 
-  ////////////////////////////////////////////////////////////////////////////
-  useEffect(() => {
-    setTimeout(() => {
-      setIsLoading(false);
-    }, 0);
-  }, []);
+  // Early return if userData not loaded yet
+  if (!userData) {
+    return (
+      <SafeAreaView style={[Styles.mainView, { justifyContent: 'center', alignItems: 'center' }]}>
+        <StatusBar backgroundColor="whitesmoke" barStyle="dark-content" />
+        <ActivityIndicator size="large" color={themeColor} />
+      </SafeAreaView>
+    );
+  }
 
   const {
     ebData,
@@ -206,19 +217,18 @@ function Home({ route }) {
     thisMonthGrid,
     thisMonthDG,
   } = useMemo(
-    () => setDataPoints(userData.entityObject.meterReadingHistory),
-    [userData.entityObject.meterReadingHistory],
+    () => setDataPoints(userData?.entityObject?.meterReadingHistory ?? []),
+    [userData?.entityObject?.meterReadingHistory],
   );
 
   /////////////////////////////  Reading Statement ////////////////////////////////
-  // FIX 3: requestAnimationFrame use karo instead of setTimeout
   function handleReadingStatement() {
-    setShimmer(true);
-    requestAnimationFrame(() => {
-      navigation.navigate('Reading_Statement', {
-        responseData: userData.entityObject.meterReadingHistory,
-      });
-      setShimmer(false);
+    if (!userData?.entityObject?.meterReadingHistory) {
+      Alert.alert('Error', 'Reading history not available');
+      return;
+    }
+    navigation.navigate('ReadingStatement', {
+      responseData: userData.entityObject.meterReadingHistory,
     });
   }
 
@@ -226,13 +236,14 @@ function Home({ route }) {
     return <ShimmerEffect />;
   }
 
-  // FIX 4: Error handling add karo API call mein
   const onRefresh = () => {
     setRefreshing(true);
     post('/userservice/userfullview')
       .then(userdata => {
-        setUserData(userdata.data);
-        setBalance(userdata.data.entityObject.customer.accountId.accountBalance);
+        if (userdata?.data) {
+          setUserData(userdata.data);
+          setBalance(userdata.data?.entityObject?.customer?.accountId?.accountBalance ?? 0);
+        }
       })
       .catch(error => {
         console.error('Refresh failed:', error);
@@ -243,8 +254,16 @@ function Home({ route }) {
       });
   };
 
-  // FIX 5: Safe area insets ke liye fallback
   const insets = useSafeAreaInsets();
+
+  const getTabBarHeight = () => {
+    if (Platform.OS === 'ios') {
+      return height > 800 ? 85 : 75;
+    }
+    return 40;
+  };
+
+  const scrollViewBottomPadding = getTabBarHeight() + (insets.bottom || 0) + 20;
 
   /////////////////////////////  Return The Data   ///////////////////////////////
   return (
@@ -262,18 +281,14 @@ function Home({ route }) {
         <View style={Styles.topViewInsideView}>
           <Ic_eb stroke={GRIDCOLOR} />
           <Text style={{ fontSize: 14, color: 'black' }}>
-            {userData.entityObject.customer.accountId.lastGridReading > 0
-              ? userData.entityObject.customer.accountId.lastGridReading
-              : 0}{' '}
+            {userData?.entityObject?.customer?.accountId?.lastGridReading ?? 0}{' '}
             k
           </Text>
         </View>
         <View style={Styles.topViewInsideView}>
           <Ic_dg fill={DGCOLOR} stroke={DGCOLOR} />
           <Text style={{ fontSize: 14, color: 'black' }}>
-            {userData.entityObject.customer.accountId.lastDgReading
-              ? userData.entityObject.customer.accountId.lastDgReading
-              : 0}{' '}
+            {userData?.entityObject?.customer?.accountId?.lastDgReading ?? 0}{' '}
             k
           </Text>
         </View>
@@ -285,6 +300,9 @@ function Home({ route }) {
         </View>
       ) : (
         <ScrollView
+          contentContainerStyle={{
+            paddingBottom: scrollViewBottomPadding,
+          }}
           refreshControl={
             <RefreshControl
               refreshing={refreshing}
@@ -311,98 +329,138 @@ function Home({ route }) {
               Consumption Trend
             </Text>
 
-            {/* FIX 6: Both ebData and dgData check karo */}
-            {ebData.length < 2 || dgData.length < 2 ? (
-              <LottieView
-                source={require('../Images/no-data.json')}
-                style={{
-                  height: responsiveScreenHeight(30),
-                  width: responsiveScreenWidth(100),
-                }}
-                autoPlay
-                loop
-                hardwareAccelerationAndroid
-              />
-            ) : (
-              <View style={{ paddingVertical: 20, paddingLeft: 10 }}>
-                <LineChart
-                  data={ebData}
-                  data2={dgData}
-                  height={responsiveScreenHeight(30)}
-                  width={responsiveScreenWidth(85)}
-                  spacing={60}
-                  initialSpacing={20}
-                  color1={GRIDCOLOR}
-                  color2={DGCOLOR}
-                  textColor1={GRIDCOLOR}
-                  textColor2={DGCOLOR}
-                  dataPointsHeight={6}
-                  dataPointsWidth={6}
-                  dataPointsColor1={GRIDCOLOR}
-                  dataPointsColor2={DGCOLOR}
-                  textShiftY={-2}
-                  textShiftX={-5}
-                  textFontSize={10}
-                  thickness={3}
-                  hideRules
-                  yAxisColor="lightgray"
-                  xAxisColor="lightgray"
-                  yAxisTextStyle={{ color: 'gray', fontSize: 10 }}
-                  noOfSections={5}
-                  curved
-                  isAnimated
-                  animationDuration={1500}
-                  pointerConfig={{
-                    pointerStripHeight: 160,
-                    pointerStripColor: 'lightgray',
-                    pointerStripWidth: 2,
-                    pointerColor: 'lightgray',
-                    radius: 6,
-                    pointerLabelWidth: 100,
-                    pointerLabelHeight: 90,
-                    activatePointersOnLongPress: true,
-                    autoAdjustPointerLabelPosition: false,
-                    pointerLabelComponent: items => {
-                      return (
-                        <View
-                          style={{
-                            height: 90,
-                            width: 100,
-                            justifyContent: 'center',
-                            marginTop: -30,
-                            marginLeft: -40,
-                          }}>
+            <ScrollView
+              showsHorizontalScrollIndicator={false}
+              horizontal={true}
+              style={Styles.scrollView}
+              contentContainerStyle={{
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}>
+              {ebData.length < 2 || dgData.length < 2 ? (
+                <LottieView
+                  source={require('../Images/no-data.json')}
+                  style={{
+                    height: responsiveScreenHeight(30),
+                    width: responsiveScreenWidth(100),
+                  }}
+                  autoPlay
+                  loop
+                />
+              ) : (
+                <View style={{ paddingVertical: 20, paddingLeft: 10 }}>
+                  <LineChart
+                    data={ebData}
+                    data2={dgData}
+                    height={
+                      isSmallScreen
+                        ? responsiveScreenHeight(37)
+                        : responsiveScreenHeight(30)
+                    }
+                    width={responsiveScreenWidth(400)}
+                    spacing={60}
+                    initialSpacing={20}
+                    color1={GRIDCOLOR}
+                    color2={DGCOLOR}
+                    textColor1={GRIDCOLOR}
+                    textColor2={DGCOLOR}
+                    dataPointsHeight={6}
+                    dataPointsWidth={6}
+                    dataPointsColor1={GRIDCOLOR}
+                    dataPointsColor2={DGCOLOR}
+                    textShiftY={-2}
+                    textShiftX={-5}
+                    textFontSize={10}
+                    thickness={3}
+                    hideRules
+                    yAxisColor="lightgray"
+                    xAxisColor="lightgray"
+                    yAxisTextStyle={{ color: 'gray', fontSize: 10 }}
+                    noOfSections={5}
+                    curved
+                    isAnimated
+                    animationDuration={1500}
+                    pointerConfig={{
+                      pointerStripHeight: 160,
+                      pointerStripColor: 'lightgray',
+                      pointerStripWidth: 2,
+                      pointerColor: 'lightgray',
+                      radius: 6,
+                      pointerLabelWidth: 100,
+                      pointerLabelHeight: 90,
+                      activatePointersOnLongPress: true,
+                      autoAdjustPointerLabelPosition: false,
+                      pointerLabelComponent: items => {
+                        return (
                           <View
                             style={{
-                              paddingHorizontal: 14,
-                              paddingVertical: 6,
-                              borderRadius: 16,
-                              backgroundColor: 'white',
-                              borderWidth: 1,
-                              borderColor: 'lightgray',
+                              height: 90,
+                              width: 100,
+                              justifyContent: 'center',
+                              marginTop: -30,
+                              marginLeft: -40,
                             }}>
-                            <Text style={{ fontWeight: 'bold', textAlign: 'center', fontSize: 10 }}>
-                              {items[0].label}
-                            </Text>
-                            <View style={{ height: 1, backgroundColor: 'lightgray', marginVertical: 4 }} />
-                            <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-                              <Text style={{ fontSize: 10, color: GRIDCOLOR }}>EB</Text>
-                              <Text style={{ fontWeight: 'bold', fontSize: 10 }}>{items[0].value}</Text>
-                            </View>
-                            {items[1] && (
-                              <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 2 }}>
-                                <Text style={{ fontSize: 10, color: DGCOLOR }}>DG</Text>
-                                <Text style={{ fontWeight: 'bold', fontSize: 10 }}>{items[1].value}</Text>
+                            <View
+                              style={{
+                                paddingHorizontal: 14,
+                                paddingVertical: 6,
+                                borderRadius: 16,
+                                backgroundColor: 'white',
+                                borderWidth: 1,
+                                borderColor: 'lightgray',
+                              }}>
+                              <Text
+                                style={{
+                                  fontWeight: 'bold',
+                                  textAlign: 'center',
+                                  fontSize: 10,
+                                }}>
+                                {items[0].label}
+                              </Text>
+                              <View
+                                style={{
+                                  height: 1,
+                                  backgroundColor: 'lightgray',
+                                  marginVertical: 4,
+                                }}
+                              />
+                              <View
+                                style={{
+                                  flexDirection: 'row',
+                                  justifyContent: 'space-between',
+                                }}>
+                                <Text style={{ fontSize: 10, color: GRIDCOLOR }}>
+                                  EB
+                                </Text>
+                                <Text style={{ fontWeight: 'bold', fontSize: 10 }}>
+                                  {items[0].value}
+                                </Text>
                               </View>
-                            )}
+                              {items[1] && (
+                                <View
+                                  style={{
+                                    flexDirection: 'row',
+                                    justifyContent: 'space-between',
+                                    marginTop: 2,
+                                  }}>
+                                  <Text style={{ fontSize: 10, color: DGCOLOR }}>
+                                    DG
+                                  </Text>
+                                  <Text
+                                    style={{ fontWeight: 'bold', fontSize: 10 }}>
+                                    {items[1].value}
+                                  </Text>
+                                </View>
+                              )}
+                            </View>
                           </View>
-                        </View>
-                      );
-                    },
-                  }}
-                />
-              </View>
-            )}
+                        );
+                      },
+                    }}
+                  />
+                </View>
+              )}
+            </ScrollView>
 
             <View style={Styles.usagesView}>
               <Pressable
@@ -541,6 +599,9 @@ function Home({ route }) {
                 </View>
               </View>
             </View>
+
+            {/*//////////////////////// Recharge History Component ////////////////////////////// */}
+            <Recharge_History rechargeData={userData} />
           </View>
         </ScrollView>
       )}

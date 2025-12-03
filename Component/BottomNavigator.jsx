@@ -217,7 +217,7 @@ import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityI
 
 import Home from './Home';
 // import Live_Data from './Live_Data';
-// import Profile from './Profile';
+import Profile from './Profile';
 // import Recharge from './Recharge';
 // import Statement from './Statement';
 import getEnvVars from '../config/env.js';
@@ -269,20 +269,16 @@ function BottomNavigator({ route }) {
     };
   }, [dispatch]);
 
-  const renderScreen = () => {
-    switch (activeTab) {
-      case 'Home':
-        return <Home responseData={responseData} />;
-      // case 'Profile':
-      //   return <Profile responseData={responseData} />;
-      default:
-        return <Home responseData={responseData} />;
-    }
-  };
-
   return (
     <View style={{ flex: 1 }}>
-      <View style={{ flex: 1 }}>{renderScreen()}</View>
+      <View style={{ flex: 1 }}>
+        <View style={{ flex: 1, display: activeTab === 'Home' ? 'flex' : 'none' }}>
+          <Home responseData={responseData} />
+        </View>
+        <View style={{ flex: 1, display: activeTab === 'Profile' ? 'flex' : 'none' }}>
+          <Profile responseData={responseData} />
+        </View>
+      </View>
 
       {/* Custom Tab Bar */}
       <View style={[styles.tabBar, { height: getTabBarHeight() + insets.bottom, paddingBottom: insets.bottom }]}>
@@ -298,7 +294,7 @@ function BottomNavigator({ route }) {
         </TouchableOpacity>
 
         {/* Example additional tabs */}
-        {/* <TouchableOpacity style={styles.tabItem} onPress={() => setActiveTab('Profile')}>
+        <TouchableOpacity style={styles.tabItem} onPress={() => setActiveTab('Profile')}>
           <MaterialCommunityIcons
             name="account"
             size={activeTab === 'Profile' ? normalize(28) : normalize(24)}
@@ -307,14 +303,13 @@ function BottomNavigator({ route }) {
           <Text style={[styles.tabLabel, { color: activeTab === 'Profile' ? themeColor : themeColorSecondary }]}>
             Profile
           </Text>
-        </TouchableOpacity> */}
+        </TouchableOpacity>
       </View>
     </View>
   );
 }
 
 export default BottomNavigator;
-
 const styles = StyleSheet.create({
   tabBar: {
     flexDirection: 'row',
@@ -344,3 +339,4 @@ const styles = StyleSheet.create({
     marginTop: 4,
   },
 });
+

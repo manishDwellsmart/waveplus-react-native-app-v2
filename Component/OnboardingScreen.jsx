@@ -5,7 +5,6 @@ import {
     StyleSheet,
     TouchableOpacity,
     Dimensions,
-    Image,
     StatusBar,
 } from 'react-native';
 import LinearGradient from 'react-native-linear-gradient';
@@ -23,7 +22,6 @@ const OnboardingScreen = ({ navigation }) => {
                 style={styles.background}
             >
                 <View style={styles.header}>
-                    {/* Placeholder for Logo if available, otherwise text */}
                     <Animatable.Text
                         animation="fadeInDown"
                         duration={1500}
@@ -37,8 +35,8 @@ const OnboardingScreen = ({ navigation }) => {
                     style={styles.footer}
                     animation="fadeInUpBig"
                 >
-                    <Text style={styles.title}>Manage your finances with ease</Text>
-                    <Text style={styles.text}>Sign in to get started with the most secure and seamless banking experience.</Text>
+                    <Text style={styles.title}>Smart Prepaid Electricity</Text>
+                    <Text style={styles.text}>Monitor your power consumption, recharge instantly, and manage your prepaid meter with complete control—anytime, anywhere.</Text>
 
                     <View style={styles.buttonContainer}>
                         <TouchableOpacity onPress={() => navigation.replace('LoginPage')}>
@@ -73,42 +71,51 @@ const styles = StyleSheet.create({
     footer: {
         flex: 1,
         backgroundColor: '#fff',
-        borderTopLeftRadius: 30,
-        borderTopRightRadius: 30,
+        borderTopLeftRadius: 35,
+        borderTopRightRadius: 35,
         paddingVertical: 50,
         paddingHorizontal: 30,
     },
     logoText: {
         color: '#fff',
-        fontSize: responsiveFontSize(5),
+        fontSize: responsiveFontSize(5.5),
         fontWeight: 'bold',
+        letterSpacing: 1.5,
     },
     title: {
         color: '#05375a',
-        fontSize: responsiveFontSize(3.5),
+        fontSize: responsiveFontSize(3.2),
         fontWeight: 'bold',
+        lineHeight: responsiveFontSize(4),
     },
     text: {
-        color: 'grey',
-        marginTop: 15,
-        fontSize: responsiveFontSize(2),
+        color: '#6c757d',
+        marginTop: 18,
+        fontSize: responsiveFontSize(1.9),
+        lineHeight: responsiveFontSize(2.8),
     },
     buttonContainer: {
         alignItems: 'flex-end',
-        marginTop: 30,
+        marginTop: 35,
     },
     button: {
         width: responsiveScreenWidth(40),
-        height: responsiveScreenHeight(6),
+        height: responsiveScreenHeight(6.5),
         justifyContent: 'center',
         alignItems: 'center',
-        borderRadius: 50,
+        borderRadius: 30,
         flexDirection: 'row',
+        shadowColor: '#F47A26',
+        shadowOffset: { width: 0, height: 4 },
+        shadowOpacity: 0.3,
+        shadowRadius: 8,
+        elevation: 6,
     },
     buttonText: {
         color: 'white',
         fontWeight: 'bold',
         fontSize: responsiveFontSize(2.2),
+        letterSpacing: 0.5,
     },
 });
 

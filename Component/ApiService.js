@@ -12,6 +12,7 @@ const refreshTokenKey = envVars.REFRESH_TOKEN_KEY;
 
 const ApiService = axios.create({
   baseURL: apiUrl,
+  timeout: 30000, // 30 seconds timeout to prevent hanging requests
   headers: {
     'Content-Type': 'application/json',
   },
@@ -60,19 +61,21 @@ export async function getFromSharedPref(key) {
       value = await AsyncStorage.getItem(key);
     }
 
-    if (value === null) {
-      return false;
+    if (value === null || value === undefined) {
+      return null;
     }
 
     try {
-      return JSON.parse(value);
+      const parsed = JSON.parse(value);
+      return parsed;
     } catch (parseError) {
       console.warn(`Failed to parse value for key "${key}":`, value);
-      return false;
+      // Return the raw value if it's a string (might be already parsed)
+      return value;
     }
   } catch (error) {
-    console.error('Error retrieving data:', error);
-    return false;
+    console.error(`Error retrieving data for key "${key}":`, error);
+    return null;
   }
 }
 

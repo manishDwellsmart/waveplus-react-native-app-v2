@@ -29,7 +29,13 @@ const config = {
       ext => ext !== 'svg'
     ),
     sourceExts: [...getDefaultConfig(__dirname).resolver.sourceExts, 'svg'],
+    blockList: [
+      // Exclude build directories to prevent watch errors
+      /node_modules\/.*\/android\/build\/.*/,
+      /node_modules\/.*\/android\/\.gradle\/.*/,
+    ],
   },
+  watchFolders: [__dirname],
 };
 
 module.exports = mergeConfig(getDefaultConfig(__dirname), config);

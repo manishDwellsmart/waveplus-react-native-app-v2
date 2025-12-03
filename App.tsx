@@ -28,6 +28,9 @@ import { store } from './Component/UpdateDataStore';
 import Login_Pin from './Component/LoginPin';
 import Register_Pin from './Component/RegisterPin';
 import OnboardingScreen from './Component/OnboardingScreen';
+import ReadingStatement from './Component/ReadingStatement';
+import AllTransaction from './Component/AllTransections';
+import CustomDropdown from './Component/CustomDropDown';
 
 // PIN Screens - UNCOMMENT THESE
 
@@ -236,6 +239,25 @@ function App() {
             }}
           />
 
+          <Stack.Screen
+            name="ReadingStatement"
+            component={ReadingStatement}
+            options={getHeaderOptions('Reading History')}
+          />
+
+          <Stack.Screen
+            name="All Transaction"
+            component={AllTransaction}
+            options={getHeaderOptions('Transactions', {
+              headerTitleAlign: 'center',
+              headerTitleStyle: {
+                fontWeight: 'bold',
+                fontSize: responsiveFontSize(2.3),
+              },
+              headerRight: () => <CustomDropdown />,
+            })}
+          />
+
           {/* ========== COMMENTED SCREENS - Uncomment as needed ========== */}
 
           {/* Onboarding / Splash Screens
@@ -285,25 +307,6 @@ function App() {
             name="Statements"
             component={Statement}
             options={getHeaderOptions('Statements')}
-          />
-
-          <Stack.Screen
-            name="All Transaction"
-            component={AllTransaction}
-            options={getHeaderOptions('Transactions', {
-              headerTitleAlign: 'center',
-              headerTitleStyle: {
-                fontWeight: 'bold',
-                fontSize: responsiveFontSize(2.3),
-              },
-              headerRight: () => <CustomDropdown />,
-            })}
-          />
-
-          <Stack.Screen
-            name="Reading_Statement"
-            component={Reading_Statement}
-            options={getHeaderOptions('Reading History')}
           />
           */}
 
