@@ -30,7 +30,7 @@ import Register_Pin from './Component/RegisterPin';
 import OnboardingScreen from './Component/OnboardingScreen';
 import ReadingStatement from './Component/ReadingStatement';
 import AllTransaction from './Component/AllTransections';
-import CustomDropdown from './Component/CustomDropDown';
+import CustomDropdown from './Component/CustomDropdown';
 
 // PIN Screens - UNCOMMENT THESE
 

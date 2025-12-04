@@ -128,7 +128,9 @@ function Recharge_History(props) {
                                         <View style={styles.amtContainer}>
                                             <Text style={styles.rupeeSymbol}>₹</Text>
                                             <Text style={styles.amtText} numberOfLines={1}>
-                                                {userData.txnAmt}
+                                                {parseFloat(userData.txnAmt) % 1 === 0
+                                                    ? parseFloat(userData.txnAmt).toFixed(0)
+                                                    : parseFloat(userData.txnAmt).toFixed(2)}
                                             </Text>
                                         </View>
                                     </View>
@@ -215,8 +217,8 @@ const styles = StyleSheet.create({
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
-        minWidth: responsiveWidth(16), // Responsive minimum width
-        maxWidth: responsiveWidth(20), // Maximum width to prevent stretching
+        minWidth: responsiveWidth(16),
+        maxWidth: responsiveWidth(20),
     },
     iconWrapper: {
         position: 'relative',
@@ -239,7 +241,7 @@ const styles = StyleSheet.create({
         backgroundColor: themeColor,
     },
     cardDebit: {
-        backgroundColor: '#FF6B6B',
+        backgroundColor: '#e01717ff',
     },
     glowEffect: {
         position: 'absolute',
@@ -266,18 +268,18 @@ const styles = StyleSheet.create({
         borderColor: '#e9ecef',
     },
     rupeeSymbol: {
-        fontSize: responsiveScreenFontSize(1.6),
-        fontWeight: '700',
+        fontSize: responsiveScreenFontSize(1.5),
+        fontWeight: '600',
         color: '#495057',
         marginRight: 2,
     },
     amtText: {
         textAlign: 'center',
         color: '#212529',
-        fontWeight: '700',
-        fontSize: responsiveScreenFontSize(1.6),
-        letterSpacing: 0.3,
-        flexShrink: 1, // Allow text to shrink if needed
+        fontWeight: '600',
+        fontSize: responsiveScreenFontSize(1.5),
+        // letterSpacing: 0.3,
+        flexShrink: 1,
     },
     emptyState: {
         width: '100%',
