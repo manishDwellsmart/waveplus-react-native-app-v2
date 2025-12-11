@@ -31,28 +31,26 @@ import OnboardingScreen from './Component/OnboardingScreen';
 import ReadingStatement from './Component/ReadingStatement';
 import AllTransaction from './Component/AllTransections';
 import CustomDropdown from './Component/CustomDropdown';
-
-// PIN Screens - UNCOMMENT THESE
+import Statement from './Component/Statement';
 
 // Commented Screens - Uncomment as needed
 // import Splace from './Component/Splace';
 // import AllTransaction from './Component/AllTransactions';
-// import Recharge from './Component/Recharge';
-// import WebviewComponent from './Component/WebviewComponent';
-// import PaymentStatus from './Component/PaymentStatus';
-// import EditEmail from './Component/EditEmail';
-// import EditPhone from './Component/EditPhone';
+import Recharge from './Component/Recharge';
+import WebviewComponent from './Component/WebviewComponent';
 // import Live_Data from './Component/Live_Data';
 // import ChangePassword from './Component/ChangePassword';
 // import Admin from './Component/Admin';
 // import Reading_Statement from './Component/Reading_Statement';
 // import Notification_screen from './Component/Notification_screen';
-// import Statement from './Component/Statement';
-// import UserInfo from './Component/UserInfo';
+import UserInfo from './Component/UserInfo';
 // import CustomDropdown from './Component/CustomDropdown';
-// import EditEmailPreference from './Component/EditEmailPreference';
-// import EditSmsPreference from './Component/EditSmsPreference';
-// import Payment from './Component/Payment';
+import Payment from './Component/Payment';
+import EditEmail from './Component/EditEmail';
+import EditEmailPreference from './Component/EditEmailPreference';
+import EditPhone from './Component/EditPhone';
+import EditSmsPreference from './Component/EditSmsPreference';
+import PaymentStatus from './Component/PaymentStatus';
 
 const Stack = createNativeStackNavigator();
 const themeColor = getEnvVars().THEMECOLOR;
@@ -258,78 +256,52 @@ function App() {
             })}
           />
 
-          {/* ========== COMMENTED SCREENS - Uncomment as needed ========== */}
-
-          {/* Onboarding / Splash Screens
-          {isFirstLaunch ? (
-            <Stack.Screen
-              name="Onboarding"
-              component={OnboardingScreen}
-              options={{ headerShown: false }}
-            />
-          ) : (
-            <Stack.Screen
-              name="Splace"
-              component={Splace}
-              options={{ headerShown: false }}
-            />
-          )}
-          */}
-
-          {/* Recharge & Payments
-          <Stack.Screen
-            name="Recharge"
-            component={Recharge}
-            options={getHeaderOptions('Recharge')}
-          />
-
-          <Stack.Screen
-            name="Payment"
-            component={Payment}
-            options={getHeaderOptions(' ')}
-          />
-
-          <Stack.Screen
-            name="WebviewComponent"
-            component={WebviewComponent}
-            options={getHeaderOptions(' ')}
-          />
-
-          <Stack.Screen
-            name="Payment Status"
-            component={PaymentStatus}
-            options={{ headerShown: false }}
-          />
-          */}
-
-          {/* Statements & Transactions
           <Stack.Screen
             name="Statements"
             component={Statement}
             options={getHeaderOptions('Statements')}
           />
-          */}
 
-          {/* Live Data
+          {/* Recharge is now part of BottomNavigator tabs, not a separate screen
           <Stack.Screen
-            name="Live_Data"
-            component={Live_Data}
-            options={getHeaderOptions('Live Data')}
+            name="Recharge"
+            component={Recharge}
+            options={getHeaderOptions('Recharge')}
           />
           */}
 
-          {/* Profile & Settings
+          <Stack.Screen
+            name="Payment"
+            component={Payment}
+            options={getHeaderOptions('Payment')}
+          />
+
+          <Stack.Screen
+            name="WebviewComponent"
+            component={WebviewComponent}
+            options={getHeaderOptions('Recharge')}
+          />
+
+
+          {/* <Stack.Screen
+            name="Live_Data"
+            component={Live_Data}
+            options={getHeaderOptions('Live Data')}
+          /> */}
+
+
+
           <Stack.Screen
             name="UserInfo"
             component={UserInfo}
             options={getHeaderOptions('Details')}
           />
 
-          <Stack.Screen
+          {/* <Stack.Screen
             name="Change Password"
             component={ChangePassword}
             options={{ headerShown: false }}
-          />
+          /> */}
 
           <Stack.Screen
             name="Change Email ID"
@@ -354,7 +326,13 @@ function App() {
             component={EditSmsPreference}
             options={getHeaderOptions('Edit SMS Preference')}
           />
-          */}
+
+          <Stack.Screen
+            name="PymentStatus"
+            component={PaymentStatus}
+            options={getHeaderOptions('Payment Status')}
+          />
+
 
           {/* Notifications
           <Stack.Screen

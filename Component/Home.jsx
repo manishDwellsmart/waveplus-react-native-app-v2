@@ -300,6 +300,7 @@ function Home(props) {
         </View>
       ) : (
         <ScrollView
+          nestedScrollEnabled={true}
           contentContainerStyle={{
             paddingBottom: scrollViewBottomPadding,
           }}
@@ -621,7 +622,7 @@ const Styles = StyleSheet.create({
     flexDirection: 'row',
     backgroundColor: 'whitesmoke',
     borderBottomWidth: 1,
-    borderBottomColor: themeColor,
+    borderBottomColor: '#F97316',
     paddingVertical: isSmallScreen ? 5 : 15,
   },
   topViewInsideView: {
@@ -763,7 +764,7 @@ const Styles = StyleSheet.create({
   },
   usageTitle: {
     fontWeight: 'bold',
-    color: themeColor,
+    color: '#F97316',
     fontSize: responsiveFontSize(2),
     letterSpacing: 0.8,
   },

@@ -2,7 +2,6 @@ import {
     View,
     Text,
     FlatList,
-    // SafeAreaView,
     RefreshControl,
     StatusBar,
     StyleSheet,
@@ -15,7 +14,6 @@ import ArrowUp from '../Images/arrow_up.svg';
 import ArrowDown from '../Images/arrow_down.svg';
 import InfoIcon from '../Images/info.svg';
 import CloseIcon from '../Images/close.svg';
-// import { responsiveFontSize } from 'react-native-responsive-dimensions';
 import { useState } from 'react';
 import { post } from './ApiService';
 import getEnvVars from '../config/env';
@@ -26,13 +24,9 @@ import dayjs from 'dayjs';
 import utc from 'dayjs/plugin/utc';
 dayjs.extend(utc);
 
-// Screen dimensions
 const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get('window');
 
-// Responsive helpers
 const responsiveFontSize = (percentage) => Math.round((SCREEN_HEIGHT * percentage) / 100);
-const responsiveScreenHeight = (percentage) => (SCREEN_HEIGHT * percentage) / 100;
-const responsiveScreenWidth = (percentage) => (SCREEN_WIDTH * percentage) / 100;
 
 const themeColor = getEnvVars().THEMECOLOR;
 
@@ -98,28 +92,44 @@ function Transactions({ route }) {
             <View>
                 {txnNotesData.charges && txnNotesData.charges.length > 0 && (
                     txnNotesData.charges.map((item, index) => (
-                        <View key={index}>
-                            <Text style={Styles.detailsDataStyle}>{item.cT}</Text>
-                            <View style={Styles.detailsData}>
-                                {item.amt != null && <Text style={Styles.detailsDataStyle}>&#8377;{item.amt}</Text>}
-                                {item.gst != null && <Text style={Styles.detailsDataStyle}>GST: &#8377;{item.gst}</Text>}
-                                {item.units != null && <Text style={Styles.detailsDataStyle}>Units: {item.units}</Text>}
+                        <View key={index} style={Styles.chargeItemContainer}>
+                            <Text style={Styles.chargeTitle}>{item.cT}</Text>
+                            <View style={Styles.chargeDetails}>
+                                {item.amt != null && (
+                                    <View style={Styles.chargeRow}>
+                                        <Text style={Styles.chargeLabel}>Amount</Text>
+                                        <Text style={Styles.chargeValue}>&#8377;{item.amt}</Text>
+                                    </View>
+                                )}
+                                {item.gst != null && (
+                                    <View style={Styles.chargeRow}>
+                                        <Text style={Styles.chargeLabel}>GST</Text>
+                                        <Text style={Styles.chargeValue}>&#8377;{item.gst}</Text>
+                                    </View>
+                                )}
+                                {item.units != null && (
+                                    <View style={Styles.chargeRow}>
+                                        <Text style={Styles.chargeLabel}>Units</Text>
+                                        <Text style={Styles.chargeValue}>{item.units}</Text>
+                                    </View>
+                                )}
                             </View>
-                        </View>)
+                        </View>
                     ))
-                }
+                )}
             </View>
-            <View>{
-                txnNotesData.noOfDays != null && txnNotesData.noOfDays > 1 && (
-                    <View style={Styles.detailsData}>
-                        <Text style={Styles.detailsDataStyle}>Number of Days</Text>
-                        <Text style={Styles.detailsDataStyle}>{txnNotesData.noOfDays} days</Text>
-                    </View>)
-            }
+            <View>
+                {txnNotesData.noOfDays != null && txnNotesData.noOfDays > 1 && (
+                    <View style={Styles.daysContainer}>
+                        <Text style={Styles.daysLabel}>Duration</Text>
+                        <Text style={Styles.daysValue}>{txnNotesData.noOfDays} days</Text>
+                    </View>
+                )}
             </View>
         </>;
         return JSX;
     }
+
     return (
         <>
             {(debit.length > 0 || credit.length > 0 || recharge.length > 0 || userdata.length > 0) ? (
@@ -142,51 +152,72 @@ function Transactions({ route }) {
                         keyExtractor={(item, index) => index.toString()}
                         renderItem={({ item }) => (
                             <View style={Styles.itemView}>
-                                <View style={{ marginLeft: 10, width: '72%' }}>
-                                    <View style={{ flexDirection: 'row', alignItems: "center" }}>
-                                        <Text
-                                            style={{
-                                                margin: 0,
-                                                fontSize: 20,
-                                                fontWeight: 'bold',
-                                                color:
-                                                    item.txnType === 'Recharge' || item.txnType === 'Credit'
-                                                        ? '#36AE7C'
-                                                        : '#D82148',
-                                            }}>
-                                            {item.txnType === 'Recharge' || item.txnType === 'Credit'
-                                                ? '+₹' + item.txnAmt
-                                                : '-₹' + item.txnAmt}
-                                        </Text>
-                                        <Pressable onPress={() => {
-                                            setModalVisible(true);
-                                            setSelectedTxnNotes(item.txnNotes);
-                                        }}>
-                                            <InfoIcon style={{ marginLeft: 5 }} />
-                                        </Pressable>
+                                <View style={Styles.leftSection}>
+                                    <View style={[
+                                        Styles.iconContainer,
+                                        {
+                                            backgroundColor: item.txnType === 'Recharge' || item.txnType === 'Credit'
+                                                ? '#E8F5E9'
+                                                : '#FFEBEE'
+                                        }
+                                    ]}>
+                                        {item.txnType === 'Recharge' || item.txnType === 'Credit' ? (
+                                            <ArrowUp width={24} height={24} />
+                                        ) : (
+                                            <ArrowDown width={24} height={24} />
+                                        )}
                                     </View>
-
-                                    {item.accountBalance ? (
-                                        <Text style={Styles.txt}>
-                                            Balance : &#8377;{item.accountBalance}
+                                    <View style={Styles.txnDetails}>
+                                        <View style={Styles.amountRow}>
+                                            <Text style={[
+                                                Styles.amountText,
+                                                {
+                                                    color: item.txnType === 'Recharge' || item.txnType === 'Credit'
+                                                        ? '#36AE7C'
+                                                        : '#D82148'
+                                                }
+                                            ]}>
+                                                {item.txnType === 'Recharge' || item.txnType === 'Credit'
+                                                    ? '+₹' + item.txnAmt
+                                                    : '-₹' + item.txnAmt}
+                                            </Text>
+                                            <Pressable
+                                                onPress={() => {
+                                                    setModalVisible(true);
+                                                    setSelectedTxnNotes(item.txnNotes);
+                                                }}
+                                                style={Styles.infoButton}
+                                            >
+                                                <InfoIcon width={18} height={18} />
+                                            </Pressable>
+                                        </View>
+                                        <Text style={Styles.txnType}>
+                                            {item.txnType === 'AutoDebit' ? 'Debit' : item.txnType}
                                         </Text>
-                                    ) : null}
-
-                                    {item.prevBalance ? (
-                                        <Text style={Styles.txt}>
-                                            Prev Bal : &#8377;{item.prevBalance}
-                                        </Text>
-                                    ) : null}
+                                        <View style={Styles.balanceContainer}>
+                                            {item.prevBalance && (
+                                                <Text style={Styles.balanceText}>
+                                                    Prev: ₹{item.prevBalance}
+                                                </Text>
+                                            )}
+                                            {item.accountBalance && (
+                                                <Text style={Styles.balanceText}>
+                                                    Bal: ₹{item.accountBalance}
+                                                </Text>
+                                            )}
+                                        </View>
+                                    </View>
                                 </View>
-                                <View style={Styles.rightView}>
-                                    <Text style={{ margin: 0, color: 'black', fontSize: responsiveFontSize(1.5) }}>
-                                        {formatDate(item.txnTime)}
+                                <View style={Styles.rightSection}>
+                                    <Text style={Styles.dateText}>
+                                        {dayjs.utc(item.txnTime).utcOffset(330).format('DD MMM')}
                                     </Text>
-                                    {item.txnType === 'Recharge' || item.txnType === 'Credit' ? (
-                                        <ArrowUp />
-                                    ) : (
-                                        <ArrowDown />
-                                    )}
+                                    <Text style={Styles.timeText}>
+                                        {dayjs.utc(item.txnTime).utcOffset(330).format('YYYY')}
+                                    </Text>
+                                    <Text style={Styles.timeText}>
+                                        {dayjs.utc(item.txnTime).utcOffset(330).format('HH:00')}
+                                    </Text>
                                 </View>
                             </View>
                         )}
@@ -201,7 +232,7 @@ function Transactions({ route }) {
                 </SafeAreaView>
             ) : (
                 <View style={Styles.noDataView}>
-                    <Text>Data Not Found</Text>
+                    <Text style={Styles.noDataText}>No Transactions Found</Text>
                 </View>
             )}
             <Modal
@@ -212,15 +243,26 @@ function Transactions({ route }) {
                 <TouchableWithoutFeedback onPress={() => setModalVisible(false)}>
                     <View style={Styles.modalContainer}>
                         <TouchableWithoutFeedback>
-                            <View style={Styles.detailsDataCover}>
-                                <Text style={Styles.modalText}>Detailed Breakup</Text>
-                                <Pressable onPress={() => setModalVisible(false)} style={Styles.closeButton}>
-                                    <CloseIcon />
-                                </Pressable>
-                                {
-                                    isJsonString(selectedTxnNotes) ? printData(selectedTxnNotes) : (
-                                        <Text style={Styles.detailsDataStyle}>{selectedTxnNotes ? selectedTxnNotes : "No Data Found"}</Text>)
-                                }
+                            <View style={Styles.modalContent}>
+                                <View style={Styles.modalHeader}>
+                                    <Text style={Styles.modalTitle}>Transaction Details</Text>
+                                    <Pressable
+                                        onPress={() => setModalVisible(false)}
+                                        style={Styles.closeButton}
+                                        hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+                                    >
+                                        <CloseIcon width={20} height={20} />
+                                    </Pressable>
+                                </View>
+                                <View style={Styles.modalBody}>
+                                    {isJsonString(selectedTxnNotes) ? (
+                                        printData(selectedTxnNotes)
+                                    ) : (
+                                        <Text style={Styles.noDataModalText}>
+                                            {selectedTxnNotes || "No details available"}
+                                        </Text>
+                                    )}
+                                </View>
                             </View>
                         </TouchableWithoutFeedback>
                     </View>
@@ -229,92 +271,179 @@ function Transactions({ route }) {
         </>
     );
 }
-export default Transactions;
 
+export default Transactions;
 
 const Styles = StyleSheet.create({
     mainView: {
         height: '100%',
-        backgroundColor: 'white',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
+        backgroundColor: '#F5F5F5',
         width: '100%',
-        // paddingTop: -30
     },
     itemView: {
         backgroundColor: 'white',
-        borderRadius: 5,
-        borderColor: 'gray',
-        borderWidth: 0.3,
-        padding: 5,
-        margin: 5,
-        width: '95%',
-        elevation: 5,
-        shadowColor: 'black',
-        display: 'flex',
+        borderRadius: 12,
+        padding: 12,
+        marginHorizontal: 16,
+        marginVertical: 6,
+        elevation: 2,
+        shadowColor: '#000',
+        shadowOffset: { width: 0, height: 1 },
+        shadowOpacity: 0.1,
+        shadowRadius: 3,
         flexDirection: 'row',
         justifyContent: 'space-between',
         alignItems: 'center',
-        shadowOffset: { height: 2, width: 3 },
-        shadowOpacity: 0.3,
-        alignSelf: 'center',
     },
-    txt: {
-        margin: 0,
-        fontSize: 15,
-        color: 'black',
+    leftSection: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        flex: 1,
     },
-    rightView: {
-        marginRight: 10,
-        width: '25%',
-        display: 'flex',
+    iconContainer: {
+        width: 48,
+        height: 48,
+        borderRadius: 24,
         justifyContent: 'center',
         alignItems: 'center',
+        marginRight: 12,
+    },
+    txnDetails: {
+        flex: 1,
+    },
+    amountRow: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        marginBottom: 4,
+    },
+    amountText: {
+        fontSize: 17,
+        fontWeight: '700',
+        marginRight: 8,
+    },
+    infoButton: {
+        padding: 4,
+    },
+    txnType: {
+        fontSize: 14,
+        color: '#666',
+        marginBottom: 4,
+    },
+    balanceContainer: {
+        flexDirection: 'row',
+        gap: 12,
+    },
+    balanceText: {
+        fontSize: 12,
+        color: '#999',
+    },
+    rightSection: {
+        alignItems: 'flex-end',
+        justifyContent: 'center',
+        marginLeft: 12,
+    },
+    dateText: {
+        fontSize: 14,
+        fontWeight: '600',
+        color: '#333',
+        marginBottom: 2,
+    },
+    timeText: {
+        fontSize: 12,
+        color: '#999',
     },
     noDataView: {
-        height: '100%',
-        width: '100%',
-        display: 'flex',
+        flex: 1,
         justifyContent: 'center',
         alignItems: 'center',
+        backgroundColor: '#F5F5F5',
+    },
+    noDataText: {
+        fontSize: 16,
+        color: '#999',
     },
     modalContainer: {
+        flex: 1,
         justifyContent: 'center',
         backgroundColor: 'rgba(0, 0, 0, 0.5)',
-        height: "100%",
+        paddingHorizontal: 20,
     },
-    modalText: {
-        fontSize: 16,
-        fontWeight: 'bold',
-        color: '#939597',
-        paddingBottom: 7,
-        textAlign: 'center'
+    modalContent: {
+        backgroundColor: 'white',
+        borderRadius: 16,
+        overflow: 'hidden',
+        maxHeight: '80%',
     },
-    closeButton: {
-        position: 'absolute',
-        right: 0,
-        top: -2,
-        borderRadius: 20,
-        elevation: 0,
-        padding: 5,
-    },
-    detailsDataCover: {
-        padding: 5,
-        backgroundColor: '#ffff',
-        padding: 20,
-        marginLeft: 15,
-        marginRight: 15,
-        borderRadius: 10
-    },
-    detailsData: {
+    modalHeader: {
         flexDirection: 'row',
         justifyContent: 'space-between',
-        marginBottom: 10,
-
+        alignItems: 'center',
+        paddingHorizontal: 20,
+        paddingVertical: 16,
+        borderBottomWidth: 1,
+        borderBottomColor: '#E0E0E0',
     },
-    detailsDataStyle: {
-        fontWeight: "bold",
-        color: "#939597"
-    }
+    modalTitle: {
+        fontSize: 18,
+        fontWeight: '600',
+        color: '#333',
+    },
+    closeButton: {
+        padding: 4,
+    },
+    modalBody: {
+        padding: 20,
+    },
+    chargeItemContainer: {
+        backgroundColor: '#F9F9F9',
+        borderRadius: 8,
+        padding: 12,
+        marginBottom: 12,
+    },
+    chargeTitle: {
+        fontSize: 15,
+        fontWeight: '600',
+        color: '#333',
+        marginBottom: 8,
+    },
+    chargeDetails: {
+        gap: 6,
+    },
+    chargeRow: {
+        flexDirection: 'row',
+        justifyContent: 'space-between',
+        alignItems: 'center',
+    },
+    chargeLabel: {
+        fontSize: 10,
+        color: '#666',
+    },
+    chargeValue: {
+        fontSize: 12,
+        fontWeight: '600',
+        color: '#333',
+    },
+    daysContainer: {
+        flexDirection: 'row',
+        justifyContent: 'space-between',
+        alignItems: 'center',
+        backgroundColor: '#F0F0F0',
+        borderRadius: 8,
+        padding: 12,
+        marginTop: 8,
+    },
+    daysLabel: {
+        fontSize: 14,
+        color: '#666',
+    },
+    daysValue: {
+        fontSize: 14,
+        fontWeight: '600',
+        color: '#333',
+    },
+    noDataModalText: {
+        fontSize: 14,
+        color: '#999',
+        textAlign: 'center',
+    },
 });

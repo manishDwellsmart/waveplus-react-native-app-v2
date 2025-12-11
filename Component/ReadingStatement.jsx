@@ -8,10 +8,6 @@ import {
     Dimensions,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-// import {
-//     responsiveFontSize,
-//     responsiveScreenWidth,
-// } from 'react-native-responsive-dimensions';
 
 import dayjs from 'dayjs';
 import utc from 'dayjs/plugin/utc';
@@ -21,27 +17,28 @@ import getEnvVars from '../config/env.js';
 import Ic_eb from '../Images/ic_eb.svg';
 import Ic_dg from '../Images/ic_dg_24.svg';
 
-// Screen dimensions
 const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get('window');
 
-// Responsive helpers
 const responsiveFontSize = (percentage) => Math.round((SCREEN_HEIGHT * percentage) / 100);
-const responsiveScreenHeight = (percentage) => (SCREEN_HEIGHT * percentage) / 100;
 const responsiveScreenWidth = (percentage) => (SCREEN_WIDTH * percentage) / 100;
-
-// ENV
-const themeColor = getEnvVars().THEMECOLOR;
 
 function formatDate(ts) {
     return dayjs
         .utc(ts)
         .utcOffset(330)
-        .format('DD MMM YYYY:HH:00');
+        .format('DD MMM YYYY');
+}
+
+function formatTime(ts) {
+    return dayjs
+        .utc(ts)
+        .utcOffset(330)
+        .format('HH:mm');
 }
 
 function Reading_Statement({ route }) {
-    const { responseData } = route.params;
-    const [readingData, setReadingData] = useState(responseData);
+    const { responseData } = route.params || {};
+    const [readingData, setReadingData] = useState(responseData || []);
 
     return (
         <SafeAreaView style={styles.mainView} edges={['bottom', 'left', 'right']}>
@@ -51,68 +48,65 @@ function Reading_Statement({ route }) {
                 keyExtractor={(item, index) => index.toString()}
                 renderItem={({ item: value }) => (
                     <View style={styles.card}>
-                        {/* 🔹 Top Values */}
-                        <View style={styles.topInsideView}>
-                            <View style={styles.cardItem}>
-                                <Ic_eb width="22" />
+                        {/* Readings Section */}
+                        <View style={styles.readingsContainer}>
+                            {/* EB Reading */}
+                            <View style={styles.readingBlock}>
+                                <View style={styles.iconWrapper}>
+                                    <Ic_eb width={20} height={20} />
+                                </View>
+                                <View style={styles.readingContent}>
+                                    <Text style={styles.readingLabel} numberOfLines={1}>EB</Text>
+                                    <Text style={styles.readingValue} numberOfLines={1}>
+                                        {value.gridReading ?? 0}
+                                    </Text>
+                                    <Text style={styles.unitText} numberOfLines={1}>kWh</Text>
+                                </View>
                             </View>
 
-                            <View style={styles.cardItem}>
-                                <Text style={styles.readingValue}>
-                                    {value.gridReading ?? 0}
-                                </Text>
-                            </View>
+                            {/* Divider */}
+                            <View style={styles.divider} />
 
-                            <View style={styles.cardItem}>
-                                <Ic_dg width="22" />
-                            </View>
-
-                            <View style={styles.cardItem}>
-                                <Text style={styles.readingValue}>
-                                    {value.dgReading ?? 0}
-                                </Text>
+                            {/* DG Reading */}
+                            <View style={styles.readingBlock}>
+                                <View style={styles.iconWrapper}>
+                                    <Ic_dg width={20} height={20} />
+                                </View>
+                                <View style={styles.readingContent}>
+                                    <Text style={styles.readingLabel} numberOfLines={1}>DG</Text>
+                                    <Text style={styles.readingValue} numberOfLines={1}>
+                                        {value.dgReading ?? 0}
+                                    </Text>
+                                    <Text style={styles.unitText} numberOfLines={1}>kWh</Text>
+                                </View>
                             </View>
                         </View>
 
-                        {/* 🔹 EB / DG labels */}
-                        <View style={styles.topInsideView}>
-                            <View style={styles.cardItem}>
-                                <Text style={styles.title}>EB</Text>
-                            </View>
-                            <View style={styles.cardItem}>
-                                <Text style={styles.k}>k</Text>
-                            </View>
-                            <View style={styles.cardItem}>
-                                <Text style={styles.title}>DG</Text>
-                            </View>
-                            <View style={styles.cardItem}>
-                                <Text style={styles.k}>k</Text>
-                            </View>
-                        </View>
-
-                        {/* 🔹 Bottom Row */}
-                        <View style={styles.bottomInsideView}>
-                            <View
-                                style={{
-                                    width: '75%',
-                                    alignItems: 'flex-start',
-                                }}>
-                                <Text style={styles.dateText}>
+                        {/* Footer Section */}
+                        <View style={styles.footer}>
+                            <View style={styles.dateTimeContainer}>
+                                <Text style={styles.dateText} numberOfLines={1}>
                                     {formatDate(value.ts)}
                                 </Text>
+                                <Text style={styles.timeText} numberOfLines={1}>
+                                    {formatTime(value.ts)}
+                                </Text>
                             </View>
-
-                            <View style={styles.cardItem}>
-                                <Text style={styles.modeText}>
-                                    {value.readingMode ?? 0}
+                            <View style={styles.modeContainer}>
+                                <Text style={styles.modeText} numberOfLines={2}>
+                                    {value.readingMode ?? 'N/A'}
                                 </Text>
                             </View>
                         </View>
                     </View>
                 )}
-                ListEmptyComponent={<Text>No Data Found...</Text>}
+                ListEmptyComponent={
+                    <View style={styles.emptyContainer}>
+                        <Text style={styles.emptyText}>No readings found</Text>
+                    </View>
+                }
                 showsVerticalScrollIndicator={false}
-                contentContainerStyle={{ paddingBottom: 20, alignItems: 'center' }}
+                contentContainerStyle={styles.listContent}
             />
         </SafeAreaView>
     );
@@ -121,68 +115,126 @@ function Reading_Statement({ route }) {
 const styles = StyleSheet.create({
     mainView: {
         flex: 1,
-        alignItems: 'center',
-        backgroundColor: 'whitesmoke',
+        backgroundColor: '#F5F5F5',
     },
-
+    listContent: {
+        paddingBottom: 20,
+        paddingTop: 8,
+        paddingHorizontal: responsiveScreenWidth(2.5),
+    },
     card: {
-        marginTop: 10,
-        width: responsiveScreenWidth(95),
+        width: '100%',
+        marginVertical: 6,
         backgroundColor: 'white',
-        paddingVertical: 10,
-        paddingHorizontal: 5,
-        borderRadius: 7,
-        elevation: 2.5,
-        alignItems: 'center',
-        flexDirection: 'column',
+        borderRadius: 12,
+        paddingVertical: 8,
+        paddingHorizontal: 8,
+        elevation: 2,
+        shadowColor: '#000',
+        shadowOffset: { width: 0, height: 1 },
+        shadowOpacity: 0.1,
+        shadowRadius: 3,
     },
-
-    topInsideView: {
+    readingsContainer: {
         flexDirection: 'row',
+        alignItems: 'center',
+        marginBottom: 12,
+        paddingHorizontal: 4,
+    },
+    readingBlock: {
+        flex: 1,
+        flexDirection: 'row',
+        alignItems: 'center',
+        minWidth: 0,
+    },
+    iconWrapper: {
+        width: 36,
+        height: 36,
+        borderRadius: 18,
+        backgroundColor: '#F0F0F0',
         justifyContent: 'center',
         alignItems: 'center',
+        marginRight: 8,
+        flexShrink: 0,
     },
-
-    cardItem: {
-        width: '25%',
-        alignItems: 'center',
-        justifyContent: 'center',
+    readingContent: {
+        flex: 1,
+        minWidth: 0,
     },
-
+    readingLabel: {
+        fontSize: responsiveFontSize(1.3),
+        color: '#999',
+        fontWeight: '600',
+        marginBottom: 2,
+    },
     readingValue: {
-        color: 'black',
-        fontSize: responsiveFontSize(2),
+        fontSize: responsiveFontSize(1.9),
+        color: '#333',
         fontWeight: '700',
+        marginBottom: 1,
     },
-
-    title: {
-        color: 'gray',
-        fontSize: responsiveFontSize(1.7),
-        fontWeight: '700',
+    unitText: {
+        fontSize: responsiveFontSize(1.2),
+        color: '#999',
+        fontWeight: '500',
     },
-
-    k: {
-        color: 'black',
-        fontSize: responsiveFontSize(1.6),
+    divider: {
+        width: 1,
+        height: 32,
+        backgroundColor: '#E0E0E0',
+        marginHorizontal: 10,
+        flexShrink: 0,
     },
-
-    bottomInsideView: {
-        flexDirection: 'row',
+    footer: {
         justifyContent: 'space-between',
         alignItems: 'center',
-        width: '100%',
-        marginTop: 5,
+        paddingTop: 4,
+        paddingHorizontal: 4,
+        borderTopWidth: 1,
+        borderTopColor: '#F0F0F0',
+        minHeight: 40,
     },
-
+    dateTimeContainer: {
+        flexDirection: 'row',
+        justifyContent: 'space-between',
+        gap: 10,
+        minWidth: 0,
+        marginVertical: 4,
+    },
     dateText: {
-        color: 'black',
-        fontSize: responsiveFontSize(1.5),
+        fontSize: responsiveFontSize(1.4),
+        color: '#333',
+        fontWeight: '600',
+        marginBottom: 2,
     },
-
+    timeText: {
+        fontSize: responsiveFontSize(1.4),
+        color: '#666',
+    },
+    modeContainer: {
+        backgroundColor: '#F0F0F0',
+        paddingHorizontal: 10,
+        paddingVertical: 6,
+        marginBottom: 4,
+        borderRadius: 6,
+        minWidth: 50,
+        alignItems: 'center',
+        flexShrink: 0,
+    },
     modeText: {
-        color: 'black',
         fontSize: responsiveFontSize(1.2),
-        textAlign: 'center',
+        color: '#333',
+        fontWeight: '600',
+    },
+    emptyContainer: {
+        flex: 1,
+        justifyContent: 'center',
+        alignItems: 'center',
+        paddingTop: 100,
+    },
+    emptyText: {
+        fontSize: responsiveFontSize(1.8),
+        color: '#999',
     },
 });
 

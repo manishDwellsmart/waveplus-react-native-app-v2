@@ -171,7 +171,7 @@ const styles = StyleSheet.create({
         position: 'relative',
     },
     header: {
-        color: themeColor,
+        color: '#F97316',
         fontWeight: 'bold',
         fontSize: responsiveFontSize(2.2),
         letterSpacing: 0.5,
@@ -180,12 +180,12 @@ const styles = StyleSheet.create({
         paddingVertical: 6,
         paddingHorizontal: 12,
         borderRadius: 20,
-        backgroundColor: `${themeColor}15`,
+        backgroundColor: '#F9731615',
         borderWidth: 1,
-        borderColor: `${themeColor}30`,
+        borderColor: '#F9731630',
     },
     seeAllText: {
-        color: themeColor,
+        color: '#F97316',
         letterSpacing: 0.5,
         fontWeight: '700',
         fontSize: responsiveFontSize(1.5),
@@ -238,7 +238,7 @@ const styles = StyleSheet.create({
         elevation: 5,
     },
     cardCredit: {
-        backgroundColor: themeColor,
+        backgroundColor: '#36AE7C',
     },
     cardDebit: {
         backgroundColor: '#e01717ff',
@@ -248,7 +248,7 @@ const styles = StyleSheet.create({
         width: responsiveWidth(12.8),
         height: responsiveWidth(12.8),
         borderRadius: responsiveWidth(6.4),
-        backgroundColor: themeColor,
+        backgroundColor: '#F97316',
         opacity: 0.2,
         top: -2,
         left: -2,

@@ -129,8 +129,8 @@ function LoginPage() {
 
             setIsLoading(true);
             setErr('');
-                setNameColor('white');
-                setPassColor('white');
+            setNameColor('white');
+            setPassColor('white');
 
             // 2) Device token
             console.log("Getting device token...");
@@ -138,7 +138,7 @@ function LoginPage() {
 
             if (!deviceId) {
                 setErr('Unable to get device information. Please try again.');
-                                setIsLoading(false);
+                setIsLoading(false);
                 Alert.alert(
                     'Device Token Error',
                     'Could not retrieve device information. Please restart the app and try again.',
