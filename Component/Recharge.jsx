@@ -246,8 +246,8 @@ const Recharge = ({ route }) => {
             if (!parsed.isValid()) return false;
 
             const monthName = parsed.utc().tz('Asia/Kolkata').format('MMMM').toLowerCase();
-            const monthNumber = parsed.utc().tz('Asia/Kolkata').format('M'); 
-            
+            const monthNumber = parsed.utc().tz('Asia/Kolkata').format('M');
+
             if (monthName === sel) return true;
             if (monthNumber === sel) return true;
             if (String(Number(monthNumber)) === sel) return true;
@@ -455,10 +455,21 @@ const Recharge = ({ route }) => {
                                                         <Text style={styles.amountLarge}>₹{data.txnAmt}</Text>
                                                         <Text style={styles.transactionDate}>{handleDate(data.txnDte)}</Text>
                                                     </View>
-                                                    <View style={[styles.statusBadge,{ backgroundColor: getStatusBgColor(data.status)}]}>
-                                                        <Text style={[styles.statusText,{ color: getStatusColor(data.status)}]}>
-                                                            {data.status}
-                                                        </Text>
+                                                    <View style={styles.statusActionContainer}>
+                                                        <View style={[styles.statusBadge, { backgroundColor: getStatusBgColor(data.status) }]}>
+                                                            <Text style={[styles.statusText, { color: getStatusColor(data.status) }]}>
+                                                                {data.status}
+                                                            </Text>
+                                                        </View>
+                                                        {data.status === 'Failed' && (
+                                                            <TouchableOpacity
+                                                                onPress={() => handleInflight(data.gatewaytxnid)}
+                                                                style={styles.retryButtonCompact}
+                                                                activeOpacity={0.7}>
+                                                                <Refresh1 width={14} height={14} fill={themeColor || '#F97316'} />
+                                                                <Text style={styles.retryButtonCompactText}>Retry</Text>
+                                                            </TouchableOpacity>
+                                                        )}
                                                     </View>
                                                 </View>
 
@@ -478,17 +489,6 @@ const Recharge = ({ route }) => {
                                                         </View>
                                                     )}
                                                 </View>
-
-                                                {/* Retry Button for Failed Transactions */}
-                                                {data.status === 'Failed' && (
-                                                    <TouchableOpacity
-                                                        onPress={() => handleInflight(data.gatewaytxnid)}
-                                                        style={styles.retryButton}
-                                                        activeOpacity={0.7}>
-                                                        <Refresh1 width={18} height={18} fill={themeColor || '#F97316'} />
-                                                        <Text style={styles.retryButtonText}>Retry</Text>
-                                                    </TouchableOpacity>
-                                                )}
                                             </View>
                                         ))
                                     ) : (
@@ -731,16 +731,13 @@ const styles = StyleSheet.create({
     transactionHeader: {
         flexDirection: 'row',
         justifyContent: 'space-between',
-        alignItems: 'flex-start',
+        alignItems: 'center',
         marginBottom: 10,
         paddingBottom: 8,
         borderBottomWidth: 1,
         borderBottomColor: '#F3F4F6',
     },
     amountContainer: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        justifyContent: 'flex-start',
         flex: 1,
     },
     amountLarge: {
@@ -752,13 +749,19 @@ const styles = StyleSheet.create({
         fontSize: 12,
         color: '#6B7280',
         fontWeight: '500',
-        textAlign: 'center',
+    },
+    statusActionContainer: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 8,
     },
     statusBadge: {
         paddingHorizontal: 12,
         paddingVertical: 6,
         borderRadius: 20,
-        alignSelf: 'flex-start',
+        minWidth: 70,
+        alignItems: 'center',
+        justifyContent: 'center',
     },
     statusText: {
         fontSize: 10,
@@ -825,6 +828,25 @@ const styles = StyleSheet.create({
         color: themeColor || '#F97316',
         letterSpacing: 0.3,
     },
+    retryButtonCompact: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'center',
+        backgroundColor: '#FFF7ED',
+        paddingVertical: 6,
+        paddingHorizontal: 10,
+        borderRadius: 20,
+        borderWidth: 1,
+        borderColor: themeColor || '#F97316',
+        minWidth: 70,
+    },
+    retryButtonCompactText: {
+        marginLeft: 5,
+        fontSize: 11,
+        fontWeight: '700',
+        color: themeColor || '#F97316',
+        letterSpacing: 0.2,
+    },
     noDataContainer: {
         backgroundColor: '#FFFFFF',
         borderRadius: 16,
@@ -863,7 +885,6 @@ const dropdownStyles = StyleSheet.create({
         borderRadius: 12,
         borderWidth: 1.5,
         borderColor: '#E5E7EB',
-        // maxHeight: 280,
         shadowColor: '#000',
         shadowOffset: { width: 0, height: 4 },
         shadowOpacity: 0.15,

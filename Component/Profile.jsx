@@ -110,11 +110,11 @@ function Profile({ route, responseData: propResponseData }) {
     };
 
     const handleLogOut = async () => {
-        await removeFromSharedPref(refreshTokenKey);
+        // await removeFromSharedPref(refreshTokenKey);
         await removeFromSharedPref('authKey');
-        await removeFromSharedPref('mPin');
+        // await removeFromSharedPref('mPin');
         await removeFromSharedPref('fingerprintRegistered');
-        navigation.replace('LoginPage');
+        navigation.replace('Login_Pin');
     };
 
     const data = [

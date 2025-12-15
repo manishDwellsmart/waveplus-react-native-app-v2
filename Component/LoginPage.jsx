@@ -1,15 +1,16 @@
 import {
     StyleSheet,
     View,
-    Image,
     Text,
     TextInput,
     TouchableOpacity,
     ActivityIndicator,
     Alert,
     BackHandler,
-    Dimensions,
     StatusBar,
+    KeyboardAvoidingView,
+    Platform,
+    ScrollView,
 } from 'react-native';
 import React, { useEffect, useState } from 'react';
 import { useNavigation } from '@react-navigation/native';
@@ -25,14 +26,15 @@ import { updateBalance } from './Redux-toolkit-reducer/updateBalance';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import OpenEye from '../Images/eye-open.svg';
 import CloseEye from '../Images/eye-close.svg';
-import {
-    responsiveFontSize,
-    responsiveScreenHeight,
-} from 'react-native-responsive-dimensions';
 import Key from "../Images/key1.svg";
 import User from '../Images/user.svg';
 import { GetDeviceToken } from '../utils/GetDeviceToken';
 import ForgotPassword from './ForgetPassword.jsx';
+
+const THEMECOLOR = '#F47A26';
+const THEMECOLOR_SECONDARY = '#939597';
+const THEMECOLOR_VARIANT1 = '#F9A76A'; // lighter variant
+const THEMECOLOR_VARIANT2 = '#D66A1F'; // darker variant
 
 const refreshTokenKey = getEnvVars().REFRESH_TOKEN_KEY;
 const themeColor = getEnvVars().THEMECOLOR;
@@ -45,11 +47,10 @@ function LoginPage() {
     const [Err, setErr] = useState('');
     const [isLoading, setIsLoading] = useState(false);
     const [userType, setUserType] = useState(false);
-    const [nameColor, setNameColor] = useState('white');
-    const [passColor, setPassColor] = useState('white');
     const [forgotPass, setForgotPass] = useState(false);
     const [isVisible, setIsVisible] = useState(false);
-
+    const [usernameFocused, setUsernameFocused] = useState(false);
+    const [passwordFocused, setPasswordFocused] = useState(false);
 
     const trimmedUsername = username.trim();
     const trimmedPassword = passWord.trim();
@@ -89,9 +90,7 @@ function LoginPage() {
 
     useEffect(() => {
         removeFromSharedPref('authKey');
-        // removeFromSharedPref('mPin');
         removeFromSharedPref('fingerprintRegistered');
-
     }, [])
 
     const getValidDeviceToken = async (retries = 2, delay = 1000) => {
@@ -112,27 +111,21 @@ function LoginPage() {
 
     const handleLogin = async () => {
         try {
-            // 1) Basic validation
             if (trimmedUsername.length < 2) {
                 setErr('Please enter a valid username');
-                setNameColor('red');
                 setIsLoading(false);
                 return;
             }
 
             if (trimmedPassword.length < 2) {
                 setErr('Please enter a valid password');
-                setPassColor('red');
                 setIsLoading(false);
                 return;
             }
 
             setIsLoading(true);
             setErr('');
-            setNameColor('white');
-            setPassColor('white');
 
-            // 2) Device token
             console.log("Getting device token...");
             const deviceId = await getValidDeviceToken();
 
@@ -149,11 +142,9 @@ function LoginPage() {
 
             console.log("Device ID obtained:", deviceId);
 
-            // 3) Saved PIN check
             const mpin = await getFromSharedPref('mPin');
             console.log("Saved PIN exists:", !!mpin);
 
-            // 4) Login call
             console.log("Attempting login with:", {
                 username: trimmedUsername,
                 hasPassword: !!trimmedPassword,
@@ -185,35 +176,19 @@ function LoginPage() {
                     await putInSharedPref(refreshTokenKey, response.refreshToken.trim());
 
                     if (mpin) {
-                        // PIN already set → full data + home
-                        const userResponse = await post('/userservice/userfullview');
-                        if (userResponse?.data?.entityObject) {
-                            dispatch(
-                                updateBalance(
-                                    userResponse.data.entityObject.customer.accountId.accountBalance,
-                                ),
-                            );
-                            navigation.replace('BottomNavigator', {
-                                responseData: userResponse.data,
-                            });
-                        } else {
-                            throw new Error('Invalid user data received');
-                        }
+                        navigation.replace('Login_Pin');
                     } else {
-                        // PIN nahi hai → PIN register screen
                         navigation.replace('Register_Pin');
                     }
 
                     setIsLoading(false);
                 } else {
-                    // Admin
                     setIsLoading(false);
                     navigation.navigate('Admin');
                     setUsername('');
                     setPassword('');
                 }
             } else {
-                // ❌ Yahan dubara LoginPage pe navigate NAHI karna
                 setIsLoading(false);
                 const errorMessage =
                     response.message || response.error || 'Invalid username or password';
@@ -238,11 +213,9 @@ function LoginPage() {
         }
     };
 
-
     function handleNameValue(enteredName) {
         setUsername(enteredName);
         if (enteredName.length > 3) {
-            setNameColor('white');
             setErr(null);
         }
     }
@@ -250,7 +223,6 @@ function LoginPage() {
     function handlePasswordValue(enteredPassword) {
         setPassword(enteredPassword);
         if (enteredPassword.length > 3) {
-            setPassColor('white');
             setErr(null);
         }
     }
@@ -261,103 +233,139 @@ function LoginPage() {
     }
 
     return (
-        <View showsVerticalScrollIndicator={false} style={styles.main}>
-            <StatusBar backgroundColor={'#00042a'} />
+        <View style={styles.main}>
+            <StatusBar
+                barStyle="light-content"
+                backgroundColor="transparent"
+                translucent
+            />
             {isLoading ? (
                 <View style={styles.indicatorContainer}>
-                    <ActivityIndicator size="large" color="#F47A26" />
+                    <ActivityIndicator size="large" color={THEMECOLOR} />
+                    <Text style={styles.loadingText}>Signing you in...</Text>
                 </View>
             ) : (
-                <>
-                    <View showsVerticalScrollIndicator={false} >
+                <KeyboardAvoidingView
+                    behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+                    style={styles.keyboardView}>
+                    <ScrollView
+                        contentContainerStyle={styles.scrollContent}
+                        showsVerticalScrollIndicator={false}
+                        keyboardShouldPersistTaps="handled">
                         <LinearGradient
-                            colors={['#000428', '#6dd5ed']}
-                            start={{ x: 1, y: 0.4 }}
+                            colors={[THEMECOLOR, THEMECOLOR_VARIANT1, THEMECOLOR_VARIANT2]}
+                            start={{ x: 0, y: 0 }}
                             end={{ x: 1, y: 1 }}
                             style={styles.linearGradient}>
-                            <View style={{ width: '80%', marginTop: 70 }}>
-                                <Text style={styles.continue}>Login</Text>
-                                <Text style={{ color: 'white' }}>Please login to continue!</Text>
+
+                            {/* Header Section */}
+                            <View style={styles.headerSection}>
+                                <Text style={styles.welcomeText}>Welcome Back</Text>
+                                <Text style={styles.subtitleText}>
+                                    Sign in to continue to your account
+                                </Text>
                             </View>
 
-                            <View style={styles.inputview}>
-                                <User height={30} width={30} stroke={"black"} />
-                                <TextInput
-                                    style={styles.input}
-                                    autoCapitalize="none"
-                                    placeholder="username"
-                                    cursorColor={'#939597'}
-                                    placeholderTextColor={'gray'}
-                                    autoComplete="off"
-                                    value={username}
-                                    onChangeText={enteredName => handleNameValue(enteredName)}
-                                />
-                            </View>
-
-                            <View style={styles.passwordinputview}>
-                                <Key stroke={"black"} />
-                                <TextInput
-                                    textAlign="left"
-                                    secureTextEntry={!isVisible}
-                                    style={styles.passwordinput}
-                                    autoCapitalize="none"
-                                    placeholder="password"
-                                    cursorColor={'#939597'}
-                                    placeholderTextColor={'gray'}
-                                    autoComplete="off"
-                                    value={passWord}
-                                    onChangeText={enteredPassword =>
-                                        handlePasswordValue(enteredPassword)
-                                    }
-                                />
-                                <TouchableOpacity
-                                    onPress={() => setIsVisible(!isVisible)}
-                                    hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-                                    activeOpacity={0.7}
-
-                                >
-                                    {isVisible ? (
-                                        <OpenEye
-                                            height={27}
-                                            width={27}
-                                            style={{ width: 27, height: 27 }}
+                            {/* Form Section */}
+                            <View style={styles.formContainer}>
+                                {/* Username Input */}
+                                <View style={styles.inputWrapper}>
+                                    <Text style={styles.inputLabel}>Username</Text>
+                                    <View style={[
+                                        styles.inputContainer,
+                                        usernameFocused && styles.inputContainerFocused,
+                                        Err && trimmedUsername.length < 2 && styles.inputContainerError
+                                    ]}>
+                                        <View style={styles.iconContainer}>
+                                            <User height={20} width={20} stroke={THEMECOLOR} />
+                                        </View>
+                                        <TextInput
+                                            style={styles.input}
+                                            autoCapitalize="none"
+                                            placeholder="Enter your username"
+                                            cursorColor={THEMECOLOR}
+                                            placeholderTextColor={THEMECOLOR_SECONDARY}
+                                            autoComplete="off"
+                                            value={username}
+                                            onChangeText={handleNameValue}
+                                            onFocus={() => setUsernameFocused(true)}
+                                            onBlur={() => setUsernameFocused(false)}
                                         />
-                                    ) : (
-                                        <CloseEye
-                                            height={27}
-                                            width={27}
-                                            style={{ width: 27, height: 27 }}
+                                    </View>
+                                </View>
+
+                                {/* Password Input */}
+                                <View style={styles.inputWrapper}>
+                                    <Text style={styles.inputLabel}>Password</Text>
+                                    <View style={[
+                                        styles.inputContainer,
+                                        passwordFocused && styles.inputContainerFocused,
+                                        Err && trimmedPassword.length < 2 && styles.inputContainerError
+                                    ]}>
+                                        <View style={styles.iconContainer}>
+                                            <Key height={20} width={20} stroke={THEMECOLOR} />
+                                        </View>
+                                        <TextInput
+                                            secureTextEntry={!isVisible}
+                                            style={styles.input}
+                                            autoCapitalize="none"
+                                            placeholder="Enter your password"
+                                            cursorColor={THEMECOLOR}
+                                            placeholderTextColor={THEMECOLOR_SECONDARY}
+                                            autoComplete="off"
+                                            value={passWord}
+                                            onChangeText={handlePasswordValue}
+                                            onFocus={() => setPasswordFocused(true)}
+                                            onBlur={() => setPasswordFocused(false)}
                                         />
-                                    )}
-                                </TouchableOpacity>
-                            </View>
-                            <View style={styles.forgotpasscont}>
+                                        <TouchableOpacity
+                                            onPress={() => setIsVisible(!isVisible)}
+                                            hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+                                            activeOpacity={0.7}
+                                            style={styles.eyeIcon}>
+                                            {isVisible ? (
+                                                <OpenEye height={22} width={22} />
+                                            ) : (
+                                                <CloseEye height={22} width={22} />
+                                            )}
+                                        </TouchableOpacity>
+                                    </View>
+                                </View>
+
+                                {/* Forgot Password */}
                                 <TouchableOpacity
                                     onPress={() => setForgotPass(true)}
-                                    style={[styles.forgetbtn, { alignItems: 'flex-end' }]}>
-                                    <Text style={{ color: themeColor, fontSize: 14 }}>
-                                        Forgot Password?
-                                    </Text>
+                                    style={styles.forgotButton}
+                                    activeOpacity={0.7}>
+                                    <Text style={styles.forgotText}>Forgot Password?</Text>
                                 </TouchableOpacity>
-                            </View>
 
+                                {/* Error Message */}
+                                {Err ? (
+                                    <View style={styles.errorContainer}>
+                                        <Text style={styles.errorText}>{Err}</Text>
+                                    </View>
+                                ) : null}
 
-
-                            {Err ? <Text style={styles.Err}>{Err}</Text> : ''}
-
-                            <View style={styles.btnview}>
+                                {/* Login Button */}
                                 <TouchableOpacity
-                                    activeOpacity={0.7}
-                                    onPress={() => handleLogin()}
-                                    style={styles.loginbtn}>
-                                    <Text style={styles.btntext}>Sign In</Text>
+                                    activeOpacity={0.8}
+                                    onPress={handleLogin}
+                                    style={styles.loginButton}>
+                                    <LinearGradient
+                                        colors={[THEMECOLOR, THEMECOLOR_VARIANT1]}
+                                        start={{ x: 0, y: 0 }}
+                                        end={{ x: 1, y: 0 }}
+                                        style={styles.buttonGradient}>
+                                        <Text style={styles.loginButtonText}>Sign In</Text>
+                                    </LinearGradient>
                                 </TouchableOpacity>
                             </View>
                         </LinearGradient>
-                    </View>
-                    <ForgotPassword isVisible={forgotPass} close={closeForgotPage} />
-                </>
+                    </ScrollView>
+                </KeyboardAvoidingView>
             )}
+            <ForgotPassword isVisible={forgotPass} close={closeForgotPage} />
         </View>
     );
 }
@@ -365,165 +373,183 @@ function LoginPage() {
 const styles = StyleSheet.create({
     main: {
         flex: 1,
-
+        backgroundColor: '#ffffff',
     },
-
-    login: {
-        display: 'flex',
-        justifyContent: 'flex-start',
-        alignItems: 'center',
-        width: '100%',
+    keyboardView: {
+        flex: 1,
     },
-
-    logo: {
-        display: 'flex',
-        justifyContent: 'center',
-        alignItems: 'center',
-        marginTop: 10
+    scrollContent: {
+        flexGrow: 1,
     },
-
-    continue: {
-        color: 'white',
-        textAlign: 'left',
-        width: '80%',
-        fontSize: responsiveFontSize(3.5),
-        fontWeight: 'bold',
-    },
-
-    inputview: {
-        width: '90%',
-        display: 'flex',
-        flexDirection: 'row',
-        justifyContent: 'space-around',
-        alignItems: 'center',
-        backgroundColor: 'white',
-        borderRadius: 5,
-        height: responsiveScreenHeight(6),
-        marginTop: 30
-    },
-
-    passwordinputview: {
-        width: '90%',
-        display: 'flex',
-        flexDirection: 'row',
-        justifyContent: 'space-around',
-        alignItems: 'center',
-        backgroundColor: 'white',
-        borderRadius: 5,
-        height: responsiveScreenHeight(6),
-        marginTop: -20
-
-    },
-
-    input: {
-        width: '81%',
-        color: 'black',
-        fontSize: responsiveFontSize(2),
-        textAlign: 'left',
-        borderLeftWidth: 1,
-        borderLeftColor: 'black',
-        paddingLeft: 15
-    },
-    passwordinput: {
-        width: '68%',
-        color: 'black',
-        fontSize: responsiveFontSize(2),
-        textAlign: 'left',
-        borderLeftWidth: 1,
-        borderLeftColor: 'black',
-        paddingLeft: 15,
-
-    },
-
-    logintxt: {
-        textAlign: 'left',
-        fontSize: 30,
-        color: 'black',
-        fontWeight: 'bold',
-        marginLeft: 20,
-    },
-
-    details: {
-        marginLeft: 20,
-        marginBottom: 15,
-        color: 'black',
-    },
-
-    usernamelogo: {
-        width: 40,
-        height: 40,
-        marginRight: -45,
-    },
-
-    Err: {
-        color: '#FF0303',
-        marginLeft: 20,
-        fontSize: 13,
-        height: 'auto',
-        letterSpacing: 0.3,
-    },
-    fieldname: {
-        marginTop: 10,
-        marginLeft: 20,
-        fontWeight: 'bold',
-    },
-
-    btnview: {
-        display: 'flex',
-        justifyContent: 'center',
-        alignItems: 'center',
-        flexDirection: 'column',
-        width: '100%',
-        gap: 10,
-    },
-
-    loginbtn: {
-        backgroundColor: '#fff',
-        paddingVertical: 13,
-        borderRadius: 50,
-        width: '80%',
-    },
-
-    btntext: {
-        color: '#F47A26',
-        fontSize: 20,
-        fontWeight: 'bold',
-        textAlign: 'center',
-    },
-    forgotpasscont: {
-        marginRight: -180,
-        marginTop: -30,
-
-
-    },
-    forgetbtn: {
-        alignItems: 'flex-end'
-    },
-
-
-    message: {
-        color: 'black',
-    },
-
-    indicatorContainer: {
-        height: '100%',
-        backgroundColor: 'white',
-        display: 'flex',
-        justifyContent: 'center',
-        alignItems: 'center',
-        width: '100%',
-    },
-
     linearGradient: {
-        display: 'flex',
-        alignItems: 'center',
-        width: Dimensions.get('window').width,
-        height: Dimensions.get('window').height,
-        gap: 40,
-
+        flex: 1,
+        minHeight: '100%',
+        paddingTop: Platform.OS === 'ios' ? 60 : 70,
     },
-
+    headerSection: {
+        alignItems: 'center',
+        paddingHorizontal: 24,
+        marginBottom: 40,
+    },
+    welcomeText: {
+        fontSize: 32,
+        fontWeight: '700',
+        color: '#ffffff',
+        marginBottom: 8,
+        letterSpacing: 0.5,
+    },
+    subtitleText: {
+        fontSize: 16,
+        color: 'rgba(255, 255, 255, 0.8)',
+        textAlign: 'center',
+        paddingHorizontal: 20,
+    },
+    formContainer: {
+        flex: 1,
+        backgroundColor: '#ffffff',
+        borderTopLeftRadius: 32,
+        borderTopRightRadius: 32,
+        paddingHorizontal: 24,
+        paddingTop: 30,
+        paddingBottom: 40,
+        ...Platform.select({
+            ios: {
+                shadowColor: '#000',
+                shadowOffset: { width: 0, height: -4 },
+                shadowOpacity: 0.1,
+                shadowRadius: 12,
+            },
+            android: {
+                elevation: 12,
+            },
+        }),
+    },
+    inputWrapper: {
+        marginBottom: 10,
+    },
+    inputLabel: {
+        fontSize: 14,
+        fontWeight: '600',
+        color: THEMECOLOR_SECONDARY,
+        marginBottom: 8,
+        marginLeft: 4,
+    },
+    inputContainer: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        backgroundColor: '#f8fafc',
+        borderRadius: 16,
+        borderWidth: 2,
+        borderColor: '#e2e8f0',
+        paddingHorizontal: 16,
+        height: 50,
+        ...Platform.select({
+            ios: {
+                shadowColor: '#000',
+                shadowOffset: { width: 0, height: 2 },
+                shadowOpacity: 0.05,
+                shadowRadius: 4,
+            },
+            android: {
+                elevation: 2,
+            },
+        }),
+    },
+    inputContainerFocused: {
+        borderColor: THEMECOLOR,
+        backgroundColor: '#ffffff',
+        ...Platform.select({
+            ios: {
+                shadowColor: THEMECOLOR,
+                shadowOffset: { width: 0, height: 4 },
+                shadowOpacity: 0.2,
+                shadowRadius: 8,
+            },
+            android: {
+                elevation: 4,
+            },
+        }),
+    },
+    inputContainerError: {
+        borderColor: '#ef4444',
+    },
+    iconContainer: {
+        marginRight: 12,
+    },
+    input: {
+        flex: 1,
+        fontSize: 14,
+        color: THEMECOLOR_SECONDARY,
+        padding: 0,
+    },
+    eyeIcon: {
+        padding: 8,
+        marginLeft: 8,
+    },
+    forgotButton: {
+        alignSelf: 'flex-end',
+        marginBottom: 24,
+        paddingVertical: 4,
+    },
+    forgotText: {
+        color: THEMECOLOR,
+        fontSize: 14,
+        fontWeight: '600',
+    },
+    errorContainer: {
+        backgroundColor: '#fef2f2',
+        borderRadius: 12,
+        padding: 12,
+        marginBottom: 20,
+        borderLeftWidth: 4,
+        borderLeftColor: '#ef4444',
+    },
+    errorText: {
+        color: '#dc2626',
+        fontSize: 14,
+        fontWeight: '500',
+    },
+    loginButton: {
+        borderRadius: 16,
+        overflow: 'hidden',
+        marginBottom: 24,
+        height: 50,
+        ...Platform.select({
+            ios: {
+                shadowColor: THEMECOLOR,
+                shadowOffset: { width: 0, height: 4 },
+                shadowOpacity: 0.3,
+                // shadowRadius: 8,
+            },
+            android: {
+                elevation: 6,
+            },
+        }),
+    },
+    buttonGradient: {
+        flex: 1,
+        height: '100%',
+        alignItems: 'center',
+        justifyContent: 'center',
+    },
+    loginButtonText: {
+        color: '#ffffff',
+        fontSize: 18,
+        fontWeight: '700',
+        letterSpacing: 0.5,
+    },
+    indicatorContainer: {
+        flex: 1,
+        backgroundColor: '#ffffff',
+        justifyContent: 'center',
+        alignItems: 'center',
+    },
+    loadingText: {
+        marginTop: 16,
+        color: THEMECOLOR,
+        fontSize: 16,
+        fontWeight: '600',
+    },
 });
 
 export default LoginPage;
-

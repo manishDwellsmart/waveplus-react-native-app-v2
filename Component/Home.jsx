@@ -39,13 +39,12 @@ import ShimmerEffect from './ShimmerEffect';
 import DeviceInfo from 'react-native-device-info';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Recharge_History from './RechargeHistory.jsx';
+import LinearGradient from 'react-native-linear-gradient';
 
-// Dayjs plugins ko extend karna ZAROORI hai
 dayjs.extend(utc);
 dayjs.extend(timezone);
 dayjs.extend(isBetween);
 
-///////////////////// Theme color  ///////////////////////////////////
 const themeColor = getEnvVars().THEMECOLOR;
 const THEMECOLOR_SECONDARY = getEnvVars().THEMECOLOR_SECONDARY;
 const GRIDCOLOR = getEnvVars().GRIDCOLOR;
@@ -55,22 +54,17 @@ const height = Dimensions.get('window').height;
 const Devicewidth = Dimensions.get('window').width;
 const isSmallScreen = Math.min(height) < 800;
 
-///////////////////////  Fixing the graph date  /////////////////////////////////
 function formatDate(ts) {
   return dayjs.utc(ts).tz('Asia/Kolkata').format('DD MMM HH:00   ');
 }
 
-///////////////////////  Computing if ts is from Current Month & week  /////////////////////////////////
 const isTimestampFromCurrentMonthOrWeekIST = timestamp => {
-  // Use dayjs for proper timezone handling instead of manual offset calculation
   const currentDateIST = dayjs().tz('Asia/Kolkata');
   const dateFromTimestamp = dayjs(timestamp).tz('Asia/Kolkata');
 
-  // Current week calculation (Sunday to Saturday)
   const currentWeekStartIST = currentDateIST.startOf('week');
   const currentWeekEndIST = currentDateIST.endOf('week');
 
-  // Current month calculation
   const currentMonthStartIST = currentDateIST.startOf('month');
   const currentMonthEndIST = currentDateIST.endOf('month');
 
@@ -80,7 +74,6 @@ const isTimestampFromCurrentMonthOrWeekIST = timestamp => {
   return { isCurrMonth, isCurrWeek };
 };
 
-///////////////////////  Showing the data on graph  //////////////////////////////////
 function setDataPoints(meterReadingHistory) {
   const ebData = [];
   const dgData = [];
@@ -129,9 +122,7 @@ function setDataPoints(meterReadingHistory) {
   };
 }
 
-///////////////////////////// Home Component Starting From Here  /////////////////////////////////////////
 function Home(props) {
-  // Handle both route.params.responseData and direct responseData prop safely
   const responseData = props?.route?.params?.responseData ?? props?.responseData;
   const [isLoading, setIsLoading] = useState(!responseData);
   const [userData, setUserData] = useState(responseData ?? null);
@@ -139,12 +130,9 @@ function Home(props) {
   const navigation = useNavigation();
   const balance = useSelector(state => state?.balance?.value ?? 0);
   const [Refreshbalance, setBalance] = useState(null);
-  const [scale, setScale] = useState(1);
   const [shimmer, setShimmer] = useState(false);
-
   const [refreshing, setRefreshing] = useState(false);
 
-  // Fetch data if not provided via params/props
   useEffect(() => {
     if (!responseData) {
       post('/userservice/userfullview')
@@ -165,7 +153,6 @@ function Home(props) {
     }
   }, [responseData]);
 
-  ////////////////////////////// Close the app ////////////////////////////////
   useFocusEffect(
     React.useCallback(() => {
       const backAction = () => {
@@ -199,11 +186,10 @@ function Home(props) {
     }, []),
   );
 
-  // Early return if userData not loaded yet
   if (!userData) {
     return (
       <SafeAreaView style={[Styles.mainView, { justifyContent: 'center', alignItems: 'center' }]}>
-        <StatusBar backgroundColor="whitesmoke" barStyle="dark-content" />
+        <StatusBar backgroundColor="#F8FAFC" barStyle="dark-content" />
         <ActivityIndicator size="large" color={themeColor} />
       </SafeAreaView>
     );
@@ -221,7 +207,6 @@ function Home(props) {
     [userData?.entityObject?.meterReadingHistory],
   );
 
-  /////////////////////////////  Reading Statement ////////////////////////////////
   function handleReadingStatement() {
     if (!userData?.entityObject?.meterReadingHistory) {
       Alert.alert('Error', 'Reading history not available');
@@ -264,46 +249,52 @@ function Home(props) {
   };
 
   const scrollViewBottomPadding = getTabBarHeight() + (insets.bottom || 0) + 20;
+  const chartWidth = Math.max(responsiveScreenWidth(100), ebData.length * 60);
 
-  /////////////////////////////  Return The Data   ///////////////////////////////
   return (
-    <SafeAreaView style={[Styles.mainView, { marginTop: (insets.top || 0) + 10 }]}>
-      <StatusBar backgroundColor="whitesmoke" barStyle="dark-content" />
+    <SafeAreaView style={Styles.mainView} edges={['top', 'bottom', 'left', 'right']}>
+      <StatusBar backgroundColor="#F8FAFC" barStyle="dark-content" />
+
+      {/* Modern Header */}
       <View style={Styles.topView}>
-        <View>
-          <Animatable.Image
-            animation={'zoomIn'}
-            duration={3000}
-            source={require('../Images/w+.png')}
-            style={{ width: 48, height: 40 }}
-          />
-        </View>
-        <View style={Styles.topViewInsideView}>
-          <Ic_eb stroke={GRIDCOLOR} />
-          <Text style={{ fontSize: 14, color: 'black' }}>
-            {userData?.entityObject?.customer?.accountId?.lastGridReading ?? 0}{' '}
-            k
-          </Text>
-        </View>
-        <View style={Styles.topViewInsideView}>
-          <Ic_dg fill={DGCOLOR} stroke={DGCOLOR} />
-          <Text style={{ fontSize: 14, color: 'black' }}>
-            {userData?.entityObject?.customer?.accountId?.lastDgReading ?? 0}{' '}
-            k
-          </Text>
+        <Animatable.Image
+          animation={'fadeIn'}
+          duration={1000}
+          source={require('../Images/w+.png')}
+          style={[
+            Styles.logo,
+            { width: Devicewidth > 600 ? 60 : 42, height: Devicewidth > 600 ? 50 : 35 },
+          ]}
+        />
+        <View style={Styles.readingsContainer}>
+          <View style={Styles.readingBadge}>
+            <Ic_eb stroke={GRIDCOLOR} width={16} height={16} />
+            <Text style={Styles.readingText}>
+              {userData?.entityObject?.customer?.accountId?.lastGridReading ?? 0}k
+            </Text>
+          </View>
+          <View style={[Styles.readingBadge, { backgroundColor: '#FEF3C7' }]}>
+            <Ic_dg fill={DGCOLOR} stroke={DGCOLOR} width={16} height={16} />
+            <Text style={Styles.readingText}>
+              {userData?.entityObject?.customer?.accountId?.lastDgReading ?? 0}k
+            </Text>
+          </View>
         </View>
       </View>
 
       {isLoading ? (
         <View style={Styles.indicatorContainer}>
-          <ActivityIndicator size="large" color="#F47A26" />
+          <ActivityIndicator size="large" color={themeColor} />
         </View>
       ) : (
         <ScrollView
+          style={{ flex: 1 }}
           nestedScrollEnabled={true}
-          contentContainerStyle={{
-            paddingBottom: scrollViewBottomPadding,
-          }}
+          showsVerticalScrollIndicator={false}
+          bounces={true}
+          alwaysBounceVertical={true}
+          scrollEnabled={true}
+          contentContainerStyle={{ flexGrow: 1, paddingBottom: scrollViewBottomPadding }}
           refreshControl={
             <RefreshControl
               refreshing={refreshing}
@@ -312,296 +303,174 @@ function Home(props) {
             />
           }>
           <View style={Styles.secondMainView}>
-            <Text style={Styles.walletText}>Wallet Balance </Text>
-            <View style={Styles.rupaiView}>
-              <Text style={Styles.rupai}>&#8377;</Text>
-              <Text style={Styles.rupai}>
-                {Refreshbalance === null ? balance : Refreshbalance}
-              </Text>
-            </View>
 
-            <Text
-              style={{
-                fontWeight: '700',
-                color: THEMECOLOR_SECONDARY,
-                letterSpacing: 1,
-                fontSize: responsiveFontSize(2),
-              }}>
-              Consumption Trend
-            </Text>
+            {/* Modern Wallet Balance Card */}
+            <Animatable.View animation="fadeInUp" duration={800} style={Styles.walletCard}>
+              <Text style={Styles.walletLabel}>Wallet Balance</Text>
+              <View style={Styles.balanceContainer}>
+                <Text style={Styles.currencySymbol}>₹</Text>
+                <Text style={Styles.balanceAmount}>
+                  {Refreshbalance === null ? balance : Refreshbalance}
+                </Text>
+              </View>
+              <View style={Styles.balanceDecorator} />
+            </Animatable.View>
 
-            <ScrollView
-              showsHorizontalScrollIndicator={false}
-              horizontal={true}
-              style={Styles.scrollView}
-              contentContainerStyle={{
-                alignItems: 'center',
-                justifyContent: 'center',
-              }}>
-              {ebData.length < 2 || dgData.length < 2 ? (
-                <LottieView
-                  source={require('../Images/no-data.json')}
-                  style={{
-                    height: responsiveScreenHeight(30),
-                    width: responsiveScreenWidth(100),
-                  }}
-                  autoPlay
-                  loop
-                />
-              ) : (
-                <View style={{ paddingVertical: 20, paddingLeft: 10 }}>
-                  <LineChart
-                    data={ebData}
-                    data2={dgData}
-                    height={
-                      isSmallScreen
-                        ? responsiveScreenHeight(37)
-                        : responsiveScreenHeight(30)
-                    }
-                    width={responsiveScreenWidth(400)}
-                    spacing={60}
-                    initialSpacing={20}
-                    color1={GRIDCOLOR}
-                    color2={DGCOLOR}
-                    textColor1={GRIDCOLOR}
-                    textColor2={DGCOLOR}
-                    dataPointsHeight={6}
-                    dataPointsWidth={6}
-                    dataPointsColor1={GRIDCOLOR}
-                    dataPointsColor2={DGCOLOR}
-                    textShiftY={-2}
-                    textShiftX={-5}
-                    textFontSize={10}
-                    thickness={3}
-                    hideRules
-                    yAxisColor="lightgray"
-                    xAxisColor="lightgray"
-                    yAxisTextStyle={{ color: 'gray', fontSize: 10 }}
-                    noOfSections={5}
-                    curved
-                    isAnimated
-                    animationDuration={1500}
-                    pointerConfig={{
-                      pointerStripHeight: 160,
-                      pointerStripColor: 'lightgray',
-                      pointerStripWidth: 2,
-                      pointerColor: 'lightgray',
-                      radius: 6,
-                      pointerLabelWidth: 100,
-                      pointerLabelHeight: 90,
-                      activatePointersOnLongPress: true,
-                      autoAdjustPointerLabelPosition: false,
-                      pointerLabelComponent: items => {
-                        return (
-                          <View
-                            style={{
-                              height: 90,
-                              width: 100,
-                              justifyContent: 'center',
-                              marginTop: -30,
-                              marginLeft: -40,
-                            }}>
-                            <View
-                              style={{
-                                paddingHorizontal: 14,
-                                paddingVertical: 6,
-                                borderRadius: 16,
-                                backgroundColor: 'white',
-                                borderWidth: 1,
-                                borderColor: 'lightgray',
-                              }}>
-                              <Text
-                                style={{
-                                  fontWeight: 'bold',
-                                  textAlign: 'center',
-                                  fontSize: 10,
-                                }}>
-                                {items[0].label}
-                              </Text>
-                              <View
-                                style={{
-                                  height: 1,
-                                  backgroundColor: 'lightgray',
-                                  marginVertical: 4,
-                                }}
-                              />
-                              <View
-                                style={{
-                                  flexDirection: 'row',
-                                  justifyContent: 'space-between',
-                                }}>
-                                <Text style={{ fontSize: 10, color: GRIDCOLOR }}>
-                                  EB
-                                </Text>
-                                <Text style={{ fontWeight: 'bold', fontSize: 10 }}>
-                                  {items[0].value}
-                                </Text>
-                              </View>
-                              {items[1] && (
-                                <View
-                                  style={{
-                                    flexDirection: 'row',
-                                    justifyContent: 'space-between',
-                                    marginTop: 2,
-                                  }}>
-                                  <Text style={{ fontSize: 10, color: DGCOLOR }}>
-                                    DG
-                                  </Text>
-                                  <Text
-                                    style={{ fontWeight: 'bold', fontSize: 10 }}>
-                                    {items[1].value}
-                                  </Text>
-                                </View>
-                              )}
-                            </View>
-                          </View>
-                        );
-                      },
-                    }}
-                  />
+            {/* Consumption Trend Section */}
+            <Animatable.View animation="fadeInUp" duration={800} delay={200} style={Styles.trendSection}>
+              <View style={Styles.sectionHeaderRow}>
+                <Text style={Styles.sectionTitle}>Consumption Trend</Text>
+                <View style={Styles.trendBadge}>
+                  <View style={[Styles.trendDot, { backgroundColor: GRIDCOLOR }]} />
+                  <Text style={Styles.trendLabel}>EB</Text>
+                  <View style={[Styles.trendDot, { backgroundColor: DGCOLOR }]} />
+                  <Text style={Styles.trendLabel}>DG</Text>
                 </View>
-              )}
-            </ScrollView>
+              </View>
 
-            <View style={Styles.usagesView}>
-              <Pressable
-                onPress={handleReadingStatement}
-                style={Styles.titleView}>
+              <View style={Styles.chartContainer}>
+                {ebData.length < 2 || dgData.length < 2 ? (
+                  <LottieView
+                    source={require('../Images/no-data.json')}
+                    style={{
+                      height: responsiveScreenHeight(30),
+                      width: responsiveScreenWidth(100),
+                    }}
+                    autoPlay
+                    loop
+                  />
+                ) : (
+                  <ScrollView
+                    horizontal
+                    nestedScrollEnabled={true}
+                    showsHorizontalScrollIndicator={false}
+                    bounces={true}
+                    scrollEnabled={true}
+                    contentContainerStyle={{ paddingVertical: 20, paddingLeft: 10 }}>
+                    <LineChart
+                      data={ebData}
+                      data2={dgData}
+                      height={isSmallScreen ? responsiveScreenHeight(37) : responsiveScreenHeight(30)}
+                      width={chartWidth}
+                      spacing={60}
+                      initialSpacing={20}
+                      color1={GRIDCOLOR}
+                      color2={DGCOLOR}
+                      textColor1={GRIDCOLOR}
+                      textColor2={DGCOLOR}
+                      dataPointsHeight={6}
+                      dataPointsWidth={6}
+                      dataPointsColor1={GRIDCOLOR}
+                      dataPointsColor2={DGCOLOR}
+                      textShiftY={-2}
+                      textShiftX={-5}
+                      textFontSize={10}
+                      thickness={3}
+                      hideRules
+                      yAxisColor="lightgray"
+                      xAxisColor="lightgray"
+                      yAxisTextStyle={{ color: 'gray', fontSize: 10 }}
+                      noOfSections={5}
+                      curved
+                      isAnimated
+                      animationDuration={1500}
+                      pointerConfig={{
+                        pointerStripHeight: 160,
+                        pointerStripColor: 'lightgray',
+                        pointerStripWidth: 2,
+                        pointerColor: 'lightgray',
+                        radius: 6,
+                        pointerLabelWidth: 100,
+                        pointerLabelHeight: 90,
+                        activatePointersOnLongPress: true,
+                        autoAdjustPointerLabelPosition: false,
+                        pointerLabelComponent: items => {
+                          return (
+                            <View style={Styles.pointerContainer}>
+                              <View style={Styles.pointerCard}>
+                                <Text style={Styles.pointerDate}>{items[0].label}</Text>
+                                <View style={Styles.pointerDivider} />
+                                <View style={Styles.pointerRow}>
+                                  <Text style={{ fontSize: 10, color: GRIDCOLOR, fontWeight: '600' }}>EB</Text>
+                                  <Text style={{ fontWeight: 'bold', fontSize: 10 }}>{items[0].value}</Text>
+                                </View>
+                                {items[1] && (
+                                  <View style={[Styles.pointerRow, { marginTop: 2 }]}>
+                                    <Text style={{ fontSize: 10, color: DGCOLOR, fontWeight: '600' }}>DG</Text>
+                                    <Text style={{ fontWeight: 'bold', fontSize: 10 }}>{items[1].value}</Text>
+                                  </View>
+                                )}
+                              </View>
+                            </View>
+                          );
+                        },
+                      }}
+                    />
+                  </ScrollView>
+                )}
+              </View>
+            </Animatable.View>
+
+            {/* Modern Energy Usage Card */}
+            <Animatable.View animation="fadeInUp" duration={800} delay={400} style={Styles.usageCard}>
+              <Pressable onPress={handleReadingStatement} style={Styles.usageHeader}>
                 <Text style={Styles.usageTitle}>Energy Usage</Text>
-                <Right_Arrow />
+                <View style={Styles.arrowButton}>
+                  <Right_Arrow />
+                </View>
               </Pressable>
 
-              <View style={Styles.hrule}></View>
+              <View style={Styles.usagePeriodLabels}>
+                <Text style={Styles.periodLabel}>This Week</Text>
+                <Text style={Styles.periodLabel}>This Month</Text>
+              </View>
 
-              <View style={Styles.energyInsideView}>
-                <View
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-around',
-                    flexDirection: 'row',
-                    width: '100%',
-                  }}>
-                  <Text style={Styles.subTitle}>This Week</Text>
-                  <Text style={Styles.subTitle}>This Month</Text>
-                </View>
-                <View
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    flexDirection: 'row',
-                    gap: 4,
-                  }}>
-                  <View style={Styles.energyCard}>
-                    <View style={Styles.cardInsideBox}>
-                      <View style={Styles.insideCardMainView}>
-                        <View style={Styles.insideCardTopView}>
-                          <Ic_eb width={20} height={20} />
-                          <Text
-                            style={{
-                              fontSize: responsiveFontSize(2.5),
-                              color: THEMECOLOR_SECONDARY,
-                            }}>
-                            {thisWeekGrid}
-                          </Text>
-                        </View>
-
-                        <View style={Styles.insideCardTopView}>
-                          <Ic_dg width={20} height={20} />
-                          <Text
-                            style={{
-                              fontSize: responsiveFontSize(2.5),
-                              color: THEMECOLOR_SECONDARY,
-                            }}>
-                            {thisWeekDG}
-                          </Text>
-                        </View>
+              <View style={Styles.usageCardsContainer}>
+                {/* This Week Card */}
+                <View style={Styles.periodCard}>
+                  <View style={Styles.periodCardContent}>
+                    <View style={Styles.usageRow}>
+                      <View style={[Styles.iconCircle, { backgroundColor: '#E0F2FE' }]}>
+                        <Ic_eb width={18} height={18} stroke={GRIDCOLOR} />
                       </View>
-
-                      <View
-                        style={{
-                          width: '20%',
-                          justifyContent: 'flex-end',
-                          alignItems: 'flex-end',
-                          height: responsiveHeight(7.2),
-                        }}>
-                        <Text
-                          style={{
-                            color: THEMECOLOR_SECONDARY,
-                            fontSize: responsiveFontSize(1.5),
-                          }}>
-                          k
-                        </Text>
+                      <Text style={Styles.usageValue}>{thisWeekGrid}</Text>
+                      <Text style={Styles.usageUnit}>k</Text>
+                    </View>
+                    <View style={[Styles.usageRow, { marginTop: 8 }]}>
+                      <View style={[Styles.iconCircle, { backgroundColor: '#FEF3C7' }]}>
+                        <Ic_dg width={18} height={18} fill={DGCOLOR} />
                       </View>
+                      <Text style={Styles.usageValue}>{thisWeekDG}</Text>
+                      <Text style={Styles.usageUnit}>k</Text>
                     </View>
                   </View>
+                </View>
 
-                  <View style={Styles.devider}></View>
+                <View style={Styles.verticalDivider} />
 
-                  <View style={Styles.energyCard}>
-                    <View style={Styles.cardInsideBox}>
-                      <View style={Styles.insideCardMainView}>
-                        <View
-                          style={{
-                            display: 'flex',
-                            flexDirection: 'row',
-                            alignItems: 'center',
-                            justifyContent: 'space-between',
-                            width: '80%',
-                          }}>
-                          <Ic_eb width={20} height={20} />
-                          <Text
-                            style={{
-                              fontSize: responsiveFontSize(2.5),
-                              color: THEMECOLOR_SECONDARY,
-                            }}>
-                            {thisMonthGrid}
-                          </Text>
-                        </View>
-
-                        <View
-                          style={{
-                            display: 'flex',
-                            flexDirection: 'row',
-                            alignItems: 'center',
-                            justifyContent: 'space-between',
-                            width: '80%',
-                            marginTop: 5,
-                          }}>
-                          <Ic_dg width={20} height={20} />
-                          <Text
-                            style={{
-                              fontSize: responsiveFontSize(2.5),
-                              color: THEMECOLOR_SECONDARY,
-                            }}>
-                            {thisMonthDG}
-                          </Text>
-                        </View>
+                {/* This Month Card */}
+                <View style={Styles.periodCard}>
+                  <View style={Styles.periodCardContent}>
+                    <View style={Styles.usageRow}>
+                      <View style={[Styles.iconCircle, { backgroundColor: '#E0F2FE' }]}>
+                        <Ic_eb width={18} height={18} stroke={GRIDCOLOR} />
                       </View>
-
-                      <View
-                        style={{
-                          width: '20%',
-                          justifyContent: 'flex-end',
-                          alignItems: 'flex-end',
-                          height: responsiveHeight(7.2),
-                        }}>
-                        <Text
-                          style={{
-                            color: THEMECOLOR_SECONDARY,
-                            fontSize: responsiveFontSize(1.5),
-                          }}>
-                          k
-                        </Text>
+                      <Text style={Styles.usageValue}>{thisMonthGrid}</Text>
+                      <Text style={Styles.usageUnit}>k</Text>
+                    </View>
+                    <View style={[Styles.usageRow, { marginTop: 8 }]}>
+                      <View style={[Styles.iconCircle, { backgroundColor: '#FEF3C7' }]}>
+                        <Ic_dg width={18} height={18} fill={DGCOLOR} />
                       </View>
+                      <Text style={Styles.usageValue}>{thisMonthDG}</Text>
+                      <Text style={Styles.usageUnit}>k</Text>
                     </View>
                   </View>
                 </View>
               </View>
-            </View>
+            </Animatable.View>
 
-            {/*//////////////////////// Recharge History Component ////////////////////////////// */}
+            {/* Recharge History */}
             <Recharge_History rechargeData={userData} />
           </View>
         </ScrollView>
@@ -613,172 +482,266 @@ function Home(props) {
 const Styles = StyleSheet.create({
   mainView: {
     flex: 1,
-    backgroundColor: 'whitesmoke',
+    backgroundColor: '#F8FAFC',
+    marginBottom: Platform.OS === 'android' ? 15 : 0,
+    marginTop: Platform.OS === 'android' ? StatusBar.currentHeight : 10,
   },
   topView: {
-    display: 'flex',
-    justifyContent: 'space-around',
-    alignItems: 'center',
     flexDirection: 'row',
-    backgroundColor: 'whitesmoke',
-    borderBottomWidth: 1,
-    borderBottomColor: '#F97316',
-    paddingVertical: isSmallScreen ? 5 : 15,
-  },
-  topViewInsideView: {
-    display: 'flex',
+    justifyContent: 'space-between',
     alignItems: 'center',
-    justifyContent: 'center',
-  },
-  scrollView: {
-    width: '95%',
-    backgroundColor: 'white',
-    borderRadius: 15,
-    elevation: 3,
-    shadowColor: 'black',
-    shadowOpacity: 0.3,
-    shadowOffset: { height: 3, width: 4 },
-    paddingTop: 10,
-    paddingRight: 15,
-    marginBottom: 10,
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    backgroundColor: '#FFFFFF',
+    borderBottomWidth: 1,
+    borderBottomColor: '#E2E8F0',
   },
   logo: {
-    height: 40,
-    width: 40,
+    width: 42,
+    height: 35,
   },
-  rupaiView: {
-    display: 'flex',
-    justifyContent: 'center',
-    alignItems: 'center',
+  readingsContainer: {
     flexDirection: 'row',
-    backgroundColor: 'whitesmoke',
-    color: 'black',
-    width: '100%',
+    gap: 8,
   },
-  rupai: {
-    fontSize: responsiveFontSize(4),
-    fontWeight: 'bold',
-    color: THEMECOLOR_SECONDARY,
-    letterSpacing: 0.5,
-    fontFamily: Platform.OS === 'android' ? 'Droid Sans' : 'Arial',
-    marginTop: 0,
+  readingBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#E0F2FE',
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: 20,
+    gap: 5,
   },
-  walletText: {
-    fontSize: responsiveFontSize(2),
-    fontWeight: 'bold',
-    color: THEMECOLOR_SECONDARY,
-    letterSpacing: 0.5,
-    fontFamily: Platform.OS === 'android' ? 'Droid Sans' : 'Arial',
-    marginTop: 10,
+  readingText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: '#0F172A',
   },
   secondMainView: {
-    width: '100%',
-    display: 'flex',
-    flexDirection: 'column',
+    paddingHorizontal: 14,
+    paddingTop: 16,
+    gap: 14,
+  },
+  walletCard: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 18,
+    padding: 15,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.08,
+    shadowRadius: 12,
+    elevation: 4,
+    position: 'relative',
+    overflow: 'hidden',
+  },
+  walletLabel: {
+    fontSize: 15,
+    fontWeight: '600',
+    color: '#64748B',
+    letterSpacing: 0.5,
+  },
+  balanceContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  currencySymbol: {
+    fontSize: 25,
+    fontWeight: '800',
+    color: themeColor || '#F97316',
+    marginRight: 4,
+  },
+  balanceAmount: {
+    fontSize: 25,
+    fontWeight: '800',
+    color: '#0F172A',
+    letterSpacing: -0.5,
+  },
+  balanceDecorator: {
+    position: 'absolute',
+    right: -20,
+    top: -20,
+    width: 100,
+    height: 100,
+    backgroundColor: themeColor || '#F97316',
+    opacity: 0.05,
+    borderRadius: 50,
+  },
+  trendSection: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 18,
+    padding: 12,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.08,
+    shadowRadius: 12,
+    elevation: 4,
+  },
+  sectionHeaderRow: {
+    flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    backgroundColor: 'whitesmoke',
-    gap: isSmallScreen ? 10 : 10,
-    height: '100%',
+    marginBottom: 14,
   },
-  indicatorContainer: {
-    display: 'flex',
-    justifyContent: 'center',
-    alignItems: 'center',
-    height: '90%',
-    width: '100%',
+  sectionTitle: {
+    fontSize: 16,
+    fontWeight: '700',
+    color: '#64748B',
+    letterSpacing: -0.3,
   },
-  usagesView: {
-    display: 'flex',
-    justifyContent: 'center',
+  trendBadge: {
+    flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: 'white',
-    width: '95%',
-    gap: 10,
-    paddingVertical: 10,
+    backgroundColor: '#F1F5F9',
+    paddingHorizontal: 10,
+    paddingVertical: 5,
     borderRadius: 20,
+    gap: 5,
+  },
+  trendDot: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+  },
+  trendLabel: {
+    fontSize: 10,
+    fontWeight: '600',
+    color: '#64748B',
+  },
+  chartContainer: {
+    backgroundColor: '#F8FAFC',
+    borderRadius: 16,
+    overflow: 'hidden',
+  },
+  pointerContainer: {
+    height: responsiveScreenHeight(12),
+    width: responsiveScreenWidth(25),
+    justifyContent: 'center',
+    marginTop: -30,
+    marginLeft: -40,
+  },
+  pointerCard: {
+    paddingHorizontal: responsiveScreenWidth(3),
+    paddingVertical: responsiveScreenHeight(1.2),
+    borderRadius: 12,
+    backgroundColor: 'white',
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 8,
     elevation: 3,
-    shadowColor: 'gray',
-    shadowOpacity: 0.3,
-    shadowOffset: { height: 3, width: 4 },
+  },
+  pointerDate: {
+    fontWeight: '700',
+    textAlign: 'center',
+    fontSize: 10,
+    color: '#0F172A',
+  },
+  pointerDivider: {
+    height: 1,
+    backgroundColor: '#E2E8F0',
+    marginVertical: 6,
+  },
+  pointerRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+  },
+  usageCard: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 18,
+    padding: 12,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.08,
+    shadowRadius: 12,
+    elevation: 4,
+  },
+  usageHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
     marginBottom: 8,
   },
-  energyInsideView: {
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'space-around',
-    width: '100%',
-    padding: 5,
-    gap: 10,
-  },
-  energyCard: {
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-    flexDirection: 'column',
-    width: '50%',
-    padding: 10,
-    borderRadius: 10,
-  },
-  cardInsideBox: {
-    display: 'flex',
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  insideCardMainView: {
-    display: 'flex',
-    flexDirection: 'column',
-    alignItems: 'center',
-    justifyContent: 'center',
-    width: '80%',
-  },
-  insideCardTopView: {
-    display: 'flex',
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    width: '80%',
-  },
-  cardData: {
-    display: 'flex',
-    justifyContent: 'space-around',
-    alignItems: 'center',
-    flexDirection: 'row',
-    width: '100%',
-    backgroundColor: 'white',
-  },
-  hrule: {
-    width: '95%',
-    height: 0.5,
-    backgroundColor: 'lightgray',
-  },
-  titleView: {
-    display: 'flex',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    flexDirection: 'row',
-    width: '95%',
-    paddingHorizontal: 5,
-    paddingVertical: 5,
-  },
   usageTitle: {
-    fontWeight: 'bold',
-    color: '#F97316',
-    fontSize: responsiveFontSize(2),
-    letterSpacing: 0.8,
+    fontSize: 16,
+    fontWeight: '700',
+    color: themeColor || '#F97316',
+    letterSpacing: -0.3,
   },
-  subTitle: {
-    width: '48%',
-    textAlign: 'center',
-    color: 'gray',
-    fontWeight: 'bold',
+  arrowButton: {
+    width: 28,
+    height: 28,
+    borderRadius: 15,
+    backgroundColor: '#FFF7ED',
+    justifyContent: 'center',
+    alignItems: 'center',
   },
-  devider: {
-    height: '60%',
+  usagePeriodLabels: {
+    flexDirection: 'row',
+    justifyContent: 'space-around',
+    marginBottom: 10,
+  },
+  periodLabel: {
+    fontSize: 11,
+    fontWeight: '600',
+    color: '#64748B',
+    textTransform: 'uppercase',
+    letterSpacing: 0.5,
+  },
+  usageCardsContainer: {
+    flexDirection: 'row',
+    gap: 12,
+  },
+  periodCard: {
+    flex: 1,
+    backgroundColor: '#F8FAFC',
+    borderRadius: 14,
+    padding: 14,
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+  },
+  periodCardContent: {
+    gap: 4,
+  },
+  usageRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  iconCircle: {
+    width: responsiveScreenWidth(9),
+    height: responsiveScreenWidth(9),
+    borderRadius: responsiveScreenWidth(4.5),
+    justifyContent: 'center',
+    alignItems: 'center',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 4,
+    elevation: 2,
+  },
+  usageValue: {
+    fontSize: 18,
+    fontWeight: '700',
+    color: '#0F172A',
+    flex: 1,
+  },
+  usageUnit: {
+    fontSize: 13,
+    fontWeight: '600',
+    color: '#64748B',
+  },
+  verticalDivider: {
     width: 2,
-    backgroundColor: 'lightgray',
-    borderRadius: 10,
+    backgroundColor: '#E2E8F0',
+    borderRadius: 1,
+  },
+  indicatorContainer: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
   },
 });
 

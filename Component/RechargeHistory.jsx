@@ -1,10 +1,8 @@
 const {
-    ScrollView,
     Text,
     View,
     StyleSheet,
     Dimensions,
-    Alert,
     TouchableOpacity
 } = require('react-native');
 import React from 'react';
@@ -73,9 +71,9 @@ function Recharge_History(props) {
 
     function handlePaymentMode(mode) {
         if (mode === 'Auto') {
-            return <Down width={24} height={24} />;
+            return <Down width={20} height={20} />;
         } else {
-            return <Up width={24} height={24} />;
+            return <Up width={20} height={20} />;
         }
     }
 
@@ -83,13 +81,11 @@ function Recharge_History(props) {
 
     return (
         <>
-            <View animation={'slideInUp'} duration={2500} style={styles.mainView}>
-                {/* Header Section with Gradient-like effect */}
+            <View style={styles.mainView}>
+                {/* Header Section */}
                 <View style={styles.headerContainer}>
                     <View style={styles.topView}>
-                        <View style={styles.titleWrapper}>
-                            <Text style={styles.header}>Recent Transactions</Text>
-                        </View>
+                        <Text style={styles.header}>Recent Transactions</Text>
                         <TouchableOpacity
                             style={styles.seeAllButton}
                             onPress={transactionHandler}
@@ -99,52 +95,44 @@ function Recharge_History(props) {
                     </View>
                 </View>
 
-                {/* Transactions Card */}
+                {/* Transactions Card - NO SCROLL */}
                 <View style={styles.cardMainView}>
-                    <ScrollView
-                        horizontal
-                        showsHorizontalScrollIndicator={false}
-                        contentContainerStyle={[styles.scrollContent, { paddingBottom: 20 }]}
-                    >
-                        <View style={styles.cardMain}>
-                            {displayData.length > 0 ? (
-                                displayData.map((userData, id) => (
-                                    <View key={id} style={styles.transactionItem}>
-                                        {/* Icon with circular background */}
-                                        <View style={styles.iconWrapper}>
-                                            <View style={[
-                                                styles.card,
-                                                userData.txnMode === 'Auto'
-                                                    ? styles.cardDebit
-                                                    : styles.cardCredit
-                                            ]}>
-                                                {handlePaymentMode(userData.txnMode)}
-                                            </View>
-                                            {/* Subtle glow effect */}
-                                            <View style={styles.glowEffect} />
+                    <View style={styles.cardMain}>
+                        {displayData.length > 0 ? (
+                            displayData.map((userData, id) => (
+                                <View key={id} style={styles.transactionItem}>
+                                    {/* Icon with better circular design */}
+                                    <View style={styles.iconWrapper}>
+                                        <View style={[
+                                            styles.card,
+                                            userData.txnMode === 'Auto'
+                                                ? styles.cardDebit
+                                                : styles.cardCredit
+                                        ]}>
+                                            {handlePaymentMode(userData.txnMode)}
                                         </View>
+                                    </View>
 
-                                        {/* Amount with badge style */}
-                                        <View style={styles.amtContainer}>
-                                            <Text style={styles.rupeeSymbol}>₹</Text>
-                                            <Text style={styles.amtText} numberOfLines={1}>
-                                                {parseFloat(userData.txnAmt) % 1 === 0
-                                                    ? parseFloat(userData.txnAmt).toFixed(0)
-                                                    : parseFloat(userData.txnAmt).toFixed(2)}
-                                            </Text>
-                                        </View>
+                                    {/* Amount with improved badge */}
+                                    <View style={styles.amtContainer}>
+                                        <Text style={styles.rupeeSymbol}>₹</Text>
+                                        <Text style={styles.amtText} numberOfLines={1}>
+                                            {parseFloat(userData.txnAmt) % 1 === 0
+                                                ? parseFloat(userData.txnAmt).toFixed(0)
+                                                : parseFloat(userData.txnAmt).toFixed(2)}
+                                        </Text>
                                     </View>
-                                ))
-                            ) : (
-                                <View style={styles.emptyState}>
-                                    <View style={styles.emptyIcon}>
-                                        <Text style={styles.emptyIconText}>💳</Text>
-                                    </View>
-                                    <Text style={styles.emptyText}>No transactions yet</Text>
                                 </View>
-                            )}
-                        </View>
-                    </ScrollView>
+                            ))
+                        ) : (
+                            <View style={styles.emptyState}>
+                                <View style={styles.emptyIcon}>
+                                    <Text style={styles.emptyIconText}>💳</Text>
+                                </View>
+                                <Text style={styles.emptyText}>No transactions yet</Text>
+                            </View>
+                        )}
+                    </View>
                 </View>
             </View>
         </>
@@ -154,11 +142,10 @@ function Recharge_History(props) {
 const styles = StyleSheet.create({
     mainView: {
         width: '100%',
-        backgroundColor: 'whitesmoke',
     },
     headerContainer: {
-        paddingHorizontal: 10,
-        marginBottom: 12,
+        paddingHorizontal: 6,
+        marginBottom: 10,
     },
     topView: {
         display: 'flex',
@@ -167,141 +154,127 @@ const styles = StyleSheet.create({
         flexDirection: 'row',
         width: '100%',
     },
-    titleWrapper: {
-        position: 'relative',
-    },
     header: {
         color: '#F97316',
-        fontWeight: 'bold',
-        fontSize: responsiveFontSize(2.2),
-        letterSpacing: 0.5,
+        fontWeight: '700',
+        fontSize: responsiveFontSize(2),
+        letterSpacing: -0.3,
     },
     seeAllButton: {
-        paddingVertical: 6,
-        paddingHorizontal: 12,
-        borderRadius: 20,
-        backgroundColor: '#F9731615',
+        paddingVertical: 5,
+        paddingHorizontal: 10,
+        borderRadius: 16,
+        backgroundColor: '#FFF7ED',
         borderWidth: 1,
-        borderColor: '#F9731630',
+        borderColor: '#FDBA74',
     },
     seeAllText: {
         color: '#F97316',
-        letterSpacing: 0.5,
+        letterSpacing: 0.3,
         fontWeight: '700',
-        fontSize: responsiveFontSize(1.5),
+        fontSize: responsiveFontSize(1.4),
     },
     cardMainView: {
         width: '100%',
     },
-    scrollContent: {
-        paddingHorizontal: responsiveWidth(2.5),
-        flexGrow: 1,
-    },
     cardMain: {
         flexDirection: 'row',
         backgroundColor: 'white',
-        borderRadius: 16,
-        paddingHorizontal: responsiveWidth(1),
-        paddingVertical: 20,
-        elevation: 3,
-        shadowColor: 'gray',
-        shadowOffset: { width: 0, height: 3 },
-        shadowOpacity: 0.3,
+        borderRadius: 18,
+        paddingHorizontal: responsiveWidth(2.5),
+        paddingVertical: 16,
+        shadowColor: '#000',
+        shadowOffset: { width: 0, height: 4 },
+        shadowOpacity: 0.08,
         shadowRadius: 12,
+        elevation: 4,
         borderWidth: 1,
-        borderColor: '#f0f0f0',
-        minWidth: '95%',
-        gap: responsiveWidth(3),
+        borderColor: '#E2E8F0',
+        gap: responsiveWidth(1.8),
+        justifyContent: 'space-between',
     },
     transactionItem: {
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
-        minWidth: responsiveWidth(16),
-        maxWidth: responsiveWidth(20),
+        flex: 1,
+        minWidth: 0,
     },
     iconWrapper: {
         position: 'relative',
-        marginBottom: 8,
+        marginBottom: 6,
     },
     card: {
-        width: responsiveWidth(12),
-        height: responsiveWidth(12),
-        borderRadius: responsiveWidth(6),
+        width: responsiveWidth(10),
+        height: responsiveWidth(10),
+        borderRadius: responsiveWidth(5),
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
         shadowColor: '#000',
         shadowOffset: { width: 0, height: 3 },
-        shadowOpacity: 0.25,
-        shadowRadius: 6,
-        elevation: 5,
+        shadowOpacity: 0.2,
+        shadowRadius: 5,
+        elevation: 4,
+        borderWidth: 3,
+        borderColor: 'rgba(255, 255, 255, 0.3)',
     },
     cardCredit: {
-        backgroundColor: '#36AE7C',
+        backgroundColor: '#10B981',
     },
     cardDebit: {
-        backgroundColor: '#e01717ff',
-    },
-    glowEffect: {
-        position: 'absolute',
-        width: responsiveWidth(12.8),
-        height: responsiveWidth(12.8),
-        borderRadius: responsiveWidth(6.4),
-        backgroundColor: '#F97316',
-        opacity: 0.2,
-        top: -2,
-        left: -2,
+        backgroundColor: '#EF4444',
     },
     amtContainer: {
         flexDirection: 'row',
         alignItems: 'center',
         justifyContent: 'center',
-        backgroundColor: '#f8f9fa',
-        paddingHorizontal: responsiveWidth(2),
-        paddingVertical: 5,
-        borderRadius: 12,
-        marginTop: 4,
-        minWidth: responsiveWidth(14),
-        maxWidth: responsiveWidth(18),
+        backgroundColor: '#F8FAFC',
+        paddingHorizontal: responsiveWidth(1.5),
+        paddingVertical: 4,
+        borderRadius: 10,
+        marginTop: 2,
+        minWidth: 0,
+        maxWidth: '100%',
         borderWidth: 1,
-        borderColor: '#e9ecef',
+        borderColor: '#E2E8F0',
     },
     rupeeSymbol: {
-        fontSize: responsiveScreenFontSize(1.5),
-        fontWeight: '600',
-        color: '#495057',
-        marginRight: 2,
+        fontSize: responsiveScreenFontSize(1.3),
+        fontWeight: '700',
+        color: '#64748B',
+        marginRight: 1,
     },
     amtText: {
         textAlign: 'center',
-        color: '#212529',
-        fontWeight: '600',
-        fontSize: responsiveScreenFontSize(1.5),
-        // letterSpacing: 0.3,
+        color: '#0F172A',
+        fontWeight: '700',
+        fontSize: responsiveScreenFontSize(1.3),
         flexShrink: 1,
     },
     emptyState: {
         width: '100%',
-        paddingVertical: 30,
+        paddingVertical: 24,
         alignItems: 'center',
         justifyContent: 'center',
     },
     emptyIcon: {
-        width: 60,
-        height: 60,
-        borderRadius: 30,
-        backgroundColor: '#f8f9fa',
+        width: 56,
+        height: 56,
+        borderRadius: 28,
+        backgroundColor: '#F1F5F9',
         alignItems: 'center',
         justifyContent: 'center',
-        marginBottom: 12,
+        marginBottom: 10,
+        borderWidth: 2,
+        borderColor: '#E2E8F0',
     },
     emptyIconText: {
-        fontSize: 30,
+        fontSize: 28,
     },
     emptyText: {
-        color: '#adb5bd',
-        fontSize: responsiveFontSize(1.7),
+        color: '#94A3B8',
+        fontSize: responsiveFontSize(1.6),
         fontWeight: '600',
     },
 });

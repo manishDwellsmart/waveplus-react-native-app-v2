@@ -34,7 +34,7 @@ import CustomDropdown from './Component/CustomDropdown';
 import Statement from './Component/Statement';
 
 // Commented Screens - Uncomment as needed
-// import Splace from './Component/Splace';
+import Splace from './Component/Splace';
 // import AllTransaction from './Component/AllTransactions';
 import Recharge from './Component/Recharge';
 import WebviewComponent from './Component/WebviewComponent';
@@ -122,7 +122,6 @@ function App() {
       try {
         // Get device token
         await GetDeviceToken();
-        console.log("Device Token: ", await GetDeviceToken());
         // Check if app was launched before
         const hasLaunched = await AsyncStorage.getItem(
           STORAGE_KEYS.ALREADY_LAUNCHED
@@ -142,12 +141,18 @@ function App() {
         const refreshToken = await AsyncStorage.getItem(STORAGE_KEYS.REFRESH_TOKEN);
         const mPin = await AsyncStorage.getItem(STORAGE_KEYS.M_PIN);
 
-        if (refreshToken && mPin) {
+        if (hasLaunched === null) {
+          // First launch
+          setInitialRoute('Onboarding');
+        } else if (refreshToken && mPin) {
           // User is logged in and has PIN set - go to Login_Pin
           setInitialRoute('Login_Pin');
+        } else if (refreshToken) {
+          // User is logged in but no PIN - go to Register_Pin
+          setInitialRoute('Register_Pin');
         } else {
-          // User needs to login - show Onboarding first
-          setInitialRoute('Onboarding');
+          // User needs to login - show Splace first
+          setInitialRoute('Splace');
         }
 
       } catch (error) {
@@ -191,13 +196,15 @@ function App() {
     <Provider store={store}>
       <NavigationContainer>
         <Stack.Navigator initialRouteName={initialRoute}>
-
-          {/* ========== AUTHENTICATION FLOW ========== */}
-
-          {/* Step 0: Onboarding / Get Started */}
           <Stack.Screen
             name="Onboarding"
             component={OnboardingScreen}
+            options={{ headerShown: false }}
+          />
+
+          <Stack.Screen
+            name="Splace"
+            component={Splace}
             options={{ headerShown: false }}
           />
 
@@ -214,7 +221,7 @@ function App() {
             component={Register_Pin}
             options={{
               headerShown: false,
-              gestureEnabled: false, // Prevent back gesture
+              gestureEnabled: false,
             }}
           />
 
@@ -328,7 +335,7 @@ function App() {
           />
 
           <Stack.Screen
-            name="PymentStatus"
+            name="PaymentStatus"
             component={PaymentStatus}
             options={getHeaderOptions('Payment Status')}
           />

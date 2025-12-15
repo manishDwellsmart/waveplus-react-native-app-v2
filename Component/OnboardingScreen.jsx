@@ -11,6 +11,11 @@ import LinearGradient from 'react-native-linear-gradient';
 import { responsiveFontSize, responsiveScreenHeight, responsiveScreenWidth } from 'react-native-responsive-dimensions';
 import * as Animatable from 'react-native-animatable';
 
+const THEMECOLOR = '#F47A26';
+const THEMECOLOR_SECONDARY = '#939597';
+const THEMECOLOR_VARIANT1 = '#F9A76A'; // lighter variant
+const THEMECOLOR_VARIANT2 = '#D66A1F'; // darker variant
+
 const { width, height } = Dimensions.get('window');
 
 const OnboardingScreen = ({ navigation }) => {
@@ -18,7 +23,7 @@ const OnboardingScreen = ({ navigation }) => {
         <View style={styles.container}>
             <StatusBar backgroundColor="#000428" barStyle="light-content" />
             <LinearGradient
-                colors={['#000428', '#004e92']}
+                colors={[THEMECOLOR, THEMECOLOR_VARIANT1, THEMECOLOR_VARIANT2]}
                 style={styles.background}
             >
                 <View style={styles.header}>
@@ -41,7 +46,7 @@ const OnboardingScreen = ({ navigation }) => {
                     <View style={styles.buttonContainer}>
                         <TouchableOpacity onPress={() => navigation.replace('LoginPage')}>
                             <LinearGradient
-                                colors={['#F47A26', '#F58F45']}
+                                colors={[THEMECOLOR, THEMECOLOR_VARIANT1]}
                                 style={styles.button}
                             >
                                 <Text style={styles.buttonText}>Get Started</Text>
@@ -105,7 +110,7 @@ const styles = StyleSheet.create({
         alignItems: 'center',
         borderRadius: 30,
         flexDirection: 'row',
-        shadowColor: '#F47A26',
+        shadowColor: THEMECOLOR,
         shadowOffset: { width: 0, height: 4 },
         shadowOpacity: 0.3,
         shadowRadius: 8,

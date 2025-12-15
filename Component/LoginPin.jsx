@@ -1,385 +1,318 @@
+import React, { useState, useRef, useEffect } from 'react';
 import {
-  StyleSheet,
   View,
-  Image,
   Text,
   TextInput,
+  StyleSheet,
   TouchableOpacity,
   ActivityIndicator,
   Alert,
-  BackHandler,
-  Dimensions,
+  Keyboard,
   StatusBar,
+  SafeAreaView,
+  Platform,
+  Dimensions,
 } from 'react-native';
-import React, { useEffect, useState } from 'react';
-import { useNavigation } from '@react-navigation/native';
-import { post } from './ApiService';
-import { login, setAuthKey } from './AuthService';
-import { useFocusEffect } from '@react-navigation/native';
-import LinearGradient from 'react-native-linear-gradient';
-import jwtDecodeLib from 'jwt-decode';
 import { useDispatch } from 'react-redux';
-import getEnvVars from '../config/env.js';
-import { putInSharedPref, getFromSharedPref, removeFromSharedPref } from './ApiService';
+import { useNavigation } from '@react-navigation/native';
 import { updateBalance } from './Redux-toolkit-reducer/updateBalance';
-import AsyncStorage from '@react-native-async-storage/async-storage';
-import ForgotPassword from './ForgetPassword';
-import OpenEye from '../Images/eye-open.svg';
-import CloseEye from '../Images/eye-close.svg';
+import getEnvVars from '../config/env.js';
 import {
   responsiveFontSize,
   responsiveScreenHeight,
+  responsiveScreenWidth,
 } from 'react-native-responsive-dimensions';
-import Key from "../Images/key1.svg";
-import User from '../Images/user.svg';
-import { GetDeviceToken } from '../utils/GetDeviceToken';
+import { post, getFromSharedPref, removeFromSharedPref } from './ApiService';
+import { FontAwesomeIcon } from '@fortawesome/react-native-fontawesome';
+import { faKey, faFingerprint } from '@fortawesome/free-solid-svg-icons';
+import * as Animatable from 'react-native-animatable';
+import ReactNativeBiometrics from 'react-native-biometrics';
+import LinearGradient from 'react-native-linear-gradient';
 
-const refreshTokenKey = getEnvVars().REFRESH_TOKEN_KEY;
+const THEMECOLOR = '#F47A26';
+const THEMECOLOR_SECONDARY = '#939597';
+const THEMECOLOR_VARIANT1 = '#F9A76A'; // lighter variant
+const THEMECOLOR_VARIANT2 = '#D66A1F'; // darker variant
+
 const themeColor = getEnvVars().THEMECOLOR;
+const refreshTokenKey = getEnvVars().REFRESH_TOKEN_KEY;
+const authKey = getEnvVars().AUTH_KEY;
 
-function LoginPage() {
+const { width, height } = Dimensions.get('window');
+const isSmallDevice = width < 375;
+const isTablet = width >= 768;
+
+export default function Login_Pin() {
   const dispatch = useDispatch();
+  const [pin, setPin] = useState(['', '', '', '']);
+  const [err, setErr] = useState(null);
+  const [loading, setLoading] = useState(false);
+  const [showBiometric, setShowBiometric] = useState(false);
+  const inputRefs = [useRef(), useRef(), useRef(), useRef()];
   const navigation = useNavigation();
-  var [username, setUsername] = useState('');
-  var [passWord, setPassword] = useState('');
-  const [Err, setErr] = useState('');
-  const [isLoading, setIsLoading] = useState(false);
-  const [userType, setUserType] = useState(false);
-  const [nameColor, setNameColor] = useState('white');
-  const [passColor, setPassColor] = useState('white');
-  const [forgotPass, setForgotPass] = useState(false);
-  const [isVisible, setIsVisible] = useState(false);
 
-  const trimmedUsername = username.trim();
-  const trimmedPassword = passWord.trim();
-
-  useFocusEffect(
-    React.useCallback(() => {
-      const backAction = () => {
-        Alert.alert(
-          'Exit App',
-          'Are you sure you want to exit?',
-          [
-            {
-              text: 'Cancel',
-              onPress: () => null,
-              style: 'cancel',
-            },
-            {
-              text: 'Exit',
-              onPress: () => BackHandler.exitApp(),
-              style: 'destructive',
-            },
-          ],
-          { cancelable: false },
-        );
-        return true;
-      };
-
-      const backHandler = BackHandler.addEventListener(
-        'hardwareBackPress',
-        backAction,
-      );
-      return () => {
-        backHandler.remove();
-      };
-    }, []),
-  );
 
   useEffect(() => {
-    removeFromSharedPref('authKey');
-    removeFromSharedPref('mPin');
-    removeFromSharedPref('fingerprintRegistered');
-  }, [])
+    const checkBiometricAvailability = async () => {
+      try {
+        const rnBiometrics = new ReactNativeBiometrics();
+        const { available, biometryType } = await rnBiometrics.isSensorAvailable();
 
-  const getValidDeviceToken = async (retries = 3, delay = 1000) => {
-    try {
-      let token = await AsyncStorage.getItem('deviceToken');
-      if (__DEV__) console.log("Initial device token:", token);
+        console.log('Biometric available:', available, 'Type:', biometryType);
 
-      if (!token) {
-        if (__DEV__) console.log("Device token not found, fetching...");
-        await GetDeviceToken();
-
-        // Retry logic to get token
-        for (let i = 0; i < retries; i++) {
-          await new Promise(res => setTimeout(res, delay));
-          token = await AsyncStorage.getItem('deviceToken');
-          if (__DEV__) console.log(`Attempt ${i + 1}: Token =`, token);
-
-          if (token) {
-            if (__DEV__) console.log("Device token retrieved successfully");
-            return token;
+        if (available) {
+          setShowBiometric(true);
+          const fingerprintRegistered = await getFromSharedPref('fingerprintRegistered');
+          if (fingerprintRegistered) {
+            setTimeout(() => handleFingerprintLogin(), 500);
           }
         }
+      } catch (error) {
+        console.error('Biometric check error:', error);
+      }
+    };
 
-        // If still no token after retries
-        if (__DEV__) console.log("Failed to get device token after retries");
-        return null;
+    checkBiometricAvailability();
+  }, []);
+
+  const handleFingerprintLogin = async () => {
+    try {
+      const rnBiometrics = new ReactNativeBiometrics();
+      const result = await rnBiometrics.simplePrompt({ promptMessage: 'Unlock WavePlus' });
+
+      if (!result.success) {
+        setLoading(false);
+        return;
       }
 
-      return token;
+      await authenticateAndFetchUser();
     } catch (error) {
-      console.error("Error getting device token:", error);
-      return null;
+      console.error('Fingerprint login error:', error);
+      setLoading(false);
     }
   };
 
-  const handleLogin = async () => {
+  const handlePinSubmit = async () => {
     try {
-      // Validation checks
-      if (trimmedUsername.length < 2) {
-        setErr('Please enter a valid username');
-        setNameColor('red');
-        setIsLoading(false);
+      const savedPin = await getFromSharedPref('mPin');
+      const completePin = pin.join('');
+
+      if (savedPin !== completePin) {
+        setErr('Incorrect PIN. Please try again.');
+        setPin(['', '', '', '']);
+        inputRefs[0].current?.focus();
+        setLoading(false);
         return;
       }
 
-      if (trimmedPassword.length < 2) {
-        setErr('Please enter a valid password');
-        setPassColor('red');
-        setIsLoading(false);
-        return;
-      }
-
-      setIsLoading(true);
-      setErr('');
-      setNameColor('white');
-      setPassColor('white');
-
-      // Get device token
-      if (__DEV__) console.log("Getting device token...");
-      const deviceId = await getValidDeviceToken();
-
-      if (!deviceId) {
-        setErr('Unable to get device information. Please try again.');
-        setIsLoading(false);
-        Alert.alert(
-          'Device Token Error',
-          'Could not retrieve device information. Please restart the app and try again.',
-          [{ text: 'OK' }]
-        );
-        return;
-      }
-
-      if (__DEV__) console.log("Device ID obtained:", deviceId);
-
-      // Get saved PIN
-      const mpin = await getFromSharedPref('mPin');
-      if (__DEV__) console.log("Saved PIN exists:", !!mpin);
-
-      // Attempt login
-      if (__DEV__) {
-        console.log("Attempting login with:", {
-          username: trimmedUsername,
-          hasPassword: !!trimmedPassword,
-          hasDeviceId: !!deviceId
-        });
-      }
-
-      const response = await login(trimmedUsername, trimmedPassword, deviceId);
-
-      if (__DEV__) console.log('Login response status:', response?.status);
-
-      if (!response) {
-        throw new Error('No response from server');
-      }
-
-      if (response.status === 'OK') {
-        const decoder = jwtDecodeLib?.default ?? jwtDecodeLib;
-        let decodedToken = null;
-        try {
-          decodedToken = decoder ? decoder(response.authKey) : null;
-        } catch (decodeErr) {
-          console.error('JWT decode failed (login PIN):', decodeErr);
-        }
-
-        const role = decodedToken?.roles?.[0] ?? 'user';
-        if (__DEV__) console.log('User role:', role);
-
-        if (role === 'user') {
-          setUserType('User');
-
-          // Set auth key
-          await setAuthKey(response.authKey);
-          await putInSharedPref(refreshTokenKey, response.refreshToken.trim());
-
-          if (mpin) {
-            // User has PIN, fetch user data and navigate
-            if (__DEV__) console.log("User has PIN, fetching full view...");
-            const userResponse = await post('/userservice/userfullview');
-
-            if (userResponse?.data?.entityObject) {
-              dispatch(
-                updateBalance(
-                  userResponse.data.entityObject.customer.accountId.accountBalance,
-                ),
-              );
-              navigation.replace('BottomNavigator', {
-                responseData: userResponse.data,
-              });
-            } else {
-              throw new Error('Invalid user data received');
-            }
-          } else {
-            // No PIN set, navigate to PIN registration
-            if (__DEV__) console.log("No PIN found, navigating to Register_Pin");
-            navigation.replace('Register_Pin');
-          }
-
-          setIsLoading(false);
-        } else {
-          // Admin user
-          setIsLoading(false);
-          navigation.navigate('Admin');
-          setUsername('');
-          setPassword('');
-        }
-      } else {
-        // Login failed
-        setIsLoading(false);
-        const errorMessage = response.message || response.error || 'Invalid username or password';
-        setErr(errorMessage);
-        if (__DEV__) console.log('Login failed:', errorMessage);
-      }
-
+      setLoading(true);
+      await authenticateAndFetchUser();
     } catch (error) {
-      setIsLoading(false);
-      console.error('Login error:', error);
-
-      // Better error messages
-      let errorMessage = 'Login failed. Please try again.';
-
-      if (error.message.includes('Network')) {
-        errorMessage = 'Network error. Please check your connection.';
-      } else if (error.message.includes('timeout')) {
-        errorMessage = 'Request timeout. Please try again.';
-      } else if (error.message) {
-        errorMessage = error.message;
-      }
-
-      setErr(errorMessage);
-      Alert.alert('Login Error', errorMessage, [{ text: 'OK' }]);
+      console.error('PIN login error:', error);
+      setLoading(false);
     }
   };
 
-  function handleNameValue(enteredName) {
-    setUsername(enteredName);
-    if (enteredName.length > 3) {
-      setNameColor('white');
-      setErr('');
-    }
-  }
+  const authenticateAndFetchUser = async () => {
+    try {
+      const refreshToken = await getFromSharedPref(refreshTokenKey);
 
-  function handlePasswordValue(enteredPassword) {
-    setPassword(enteredPassword);
-    if (enteredPassword.length > 3) {
-      setPassColor('white');
-      setErr('');
-    }
-  }
+      await post('/authenticate/refreshToken', { refreshToken });
+      const response = await post('/userservice/userfullview');
 
-  function closeForgotPage() {
+      dispatch(
+        updateBalance(response.data.entityObject.customer.accountId.accountBalance),
+      );
+
+      navigation.replace('BottomNavigator', { responseData: response.data });
+    } catch (error) {
+      handleSessionExpired();
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleSessionExpired = () => {
+    Alert.alert('Session Expired', 'Please login again to continue.', [
+      { text: 'OK', onPress: () => { } }
+    ]);
+    removeFromSharedPref(authKey);
+    removeFromSharedPref(refreshTokenKey);
     navigation.replace('LoginPage');
-    setForgotPass(false);
-  }
+  };
+
+  const handlePinChange = async (index, value) => {
+    const newPin = [...pin];
+    newPin[index] = value;
+    setPin(newPin);
+    setErr(null);
+
+    if (value.length === 1 && index < 3) {
+      if (inputRefs[index + 1] && inputRefs[index + 1].current) {
+        inputRefs[index + 1].current.focus();
+      }
+    } else if (index === 3 && value.length === 1) {
+      Keyboard.dismiss();
+    }
+  };
+
+  useEffect(() => {
+    const isAllDigitsEntered = pin.every(digit => digit.length === 1);
+    if (isAllDigitsEntered) {
+      handlePinSubmit();
+    }
+  }, [pin]);
+
+  const handleBackspace = (inputArray, setInputArray, inputRefs) => {
+    for (let i = inputArray.length - 1; i >= 0; i--) {
+      if (i === 0 || inputArray[i] !== '') {
+        const newInputArray = [...inputArray];
+        newInputArray[i] = '';
+        setInputArray(newInputArray);
+
+        if (inputRefs[i] && inputRefs[i].current) {
+          inputRefs[i].current.focus();
+        }
+        break;
+      }
+    }
+  };
+
+  const forgotPin = async () => {
+    Alert.alert(
+      'Forgot PIN?',
+      'You will be logged out and need to login again with your credentials.',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Continue',
+          style: 'destructive',
+          onPress: async () => {
+            await removeFromSharedPref('mPin');
+            await removeFromSharedPref(refreshTokenKey);
+            await removeFromSharedPref('authKey');
+            await removeFromSharedPref('fingerprintRegistered');
+            navigation.replace('LoginPage');
+          }
+        }
+      ]
+    );
+  };
 
   return (
-    <View showsVerticalScrollIndicator={false} style={styles.main}>
-      <StatusBar backgroundColor={'#00042a'} />
-      {isLoading ? (
-        <View style={styles.indicatorContainer}>
-          <ActivityIndicator size="large" color="#F47A26" />
-          <Text style={styles.loadingText}>Logging in...</Text>
+    <View style={styles.main}>
+      <StatusBar
+        barStyle="light-content"
+        backgroundColor="transparent"
+        translucent
+      />
+      {loading ? (
+        <View style={styles.loadingView}>
+          <ActivityIndicator color={THEMECOLOR} size="large" />
+          <Text style={styles.loadingText}>Authenticating...</Text>
         </View>
       ) : (
-        <>
-          <View showsVerticalScrollIndicator={false}>
-            <LinearGradient
-              colors={['#000428', '#6dd5ed']}
-              start={{ x: 1, y: 0.4 }}
-              end={{ x: 1, y: 1 }}
-              style={styles.linearGradient}>
-              <View style={{ width: '80%', marginTop: 70 }}>
-                <Text style={styles.continue}>Login</Text>
-                <Text style={{ color: 'white' }}>Please login to continue!</Text>
+        <LinearGradient
+          colors={[THEMECOLOR, THEMECOLOR_VARIANT1, THEMECOLOR_VARIANT2]}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 1, y: 1 }}
+          style={styles.linearGradient}>
+
+          {/* Header Section */}
+          <Animatable.View
+            animation={'fadeInDown'}
+            duration={1000}
+            style={styles.headerSection}>
+            <View style={styles.iconContainer}>
+              <FontAwesomeIcon
+                color={THEMECOLOR}
+                size={isTablet ? 50 : isSmallDevice ? 25 : 35}
+                icon={faKey}
+              />
+            </View>
+            <Text style={styles.welcomeText}>Welcome Back</Text>
+            <Text style={styles.subtitleText}>Enter your PIN to continue</Text>
+          </Animatable.View>
+
+          {/* Form Container */}
+          <View style={styles.formContainer}>
+            {/* PIN Input Section */}
+            <Animatable.View
+              animation={'fadeInUp'}
+              duration={1000}
+              delay={200}
+              style={styles.pinSection}>
+              <View style={styles.pinInputContainer}>
+                {pin.map((digit, index) => (
+                  <View key={index} style={styles.pinInputWrapper}>
+                    <TextInput
+                      ref={inputRefs[index]}
+                      style={[
+                        styles.pinInput,
+                        digit !== '' && styles.pinInputFilled,
+                        err && styles.pinInputError
+                      ]}
+                      value={digit}
+                      onChangeText={value => handlePinChange(index, value)}
+                      onKeyPress={({ nativeEvent }) => {
+                        if (nativeEvent.key === 'Backspace') {
+                          handleBackspace(pin, setPin, inputRefs);
+                        }
+                      }}
+                      maxLength={1}
+                      keyboardType="number-pad"
+                      secureTextEntry={true}
+                    />
+                    {digit !== '' && <View style={styles.pinDot} />}
+                  </View>
+                ))}
               </View>
 
-              <View style={styles.inputview}>
-                <User height={30} width={30} stroke={"black"} />
-                <TextInput
-                  style={styles.input}
-                  autoCapitalize="none"
-                  placeholder="username"
-                  cursorColor={'#939597'}
-                  placeholderTextColor={'gray'}
-                  autoComplete="off"
-                  value={username}
-                  onChangeText={enteredName => handleNameValue(enteredName)}
-                />
-              </View>
+              {err && (
+                <Animatable.View animation={'shake'} duration={500}>
+                  <View style={styles.errorContainer}>
+                    <Text style={styles.errorText}> {err}</Text>
+                  </View>
+                </Animatable.View>
+              )}
 
-              <View style={styles.passwordinputview}>
-                <Key stroke={"black"} />
-                <TextInput
-                  textAlign="left"
-                  secureTextEntry={!isVisible}
-                  style={styles.passwordinput}
-                  autoCapitalize="none"
-                  placeholder="password"
-                  cursorColor={'#939597'}
-                  placeholderTextColor={'gray'}
-                  autoComplete="off"
-                  value={passWord}
-                  onChangeText={enteredPassword =>
-                    handlePasswordValue(enteredPassword)
-                  }
-                />
+              {/* Forgot PIN */}
+              <TouchableOpacity
+                onPress={forgotPin}
+                activeOpacity={0.7}
+                style={styles.forgotButton}>
+                <Text style={styles.forgotText}>Forgot PIN?</Text>
+              </TouchableOpacity>
+            </Animatable.View>
+
+            {/* Biometric Button */}
+            {showBiometric && (
+              <Animatable.View
+                animation={'fadeIn'}
+                duration={1000}
+                delay={400}
+                style={styles.biometricSection}>
                 <TouchableOpacity
-                  onPress={() => setIsVisible(!isVisible)}
-                  hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+                  style={styles.biometricButton}
+                  onPress={handleFingerprintLogin}
                   activeOpacity={0.7}>
-                  {isVisible ? (
-                    <OpenEye
-                      height={27}
-                      width={27}
-                      style={{ width: 27, height: 27 }}
+                  <LinearGradient
+                    colors={[THEMECOLOR, THEMECOLOR_VARIANT1]}
+                    start={{ x: 0, y: 0 }}
+                    end={{ x: 1, y: 0 }}
+                    style={styles.biometricGradient}>
+                    <FontAwesomeIcon
+                      color="#ffffff"
+                      size={isTablet ? 28 : 24}
+                      icon={faFingerprint}
                     />
-                  ) : (
-                    <CloseEye
-                      height={27}
-                      width={27}
-                      style={{ width: 27, height: 27 }}
-                    />
-                  )}
+                    <Text style={styles.biometricText}>Use Biometric</Text>
+                  </LinearGradient>
                 </TouchableOpacity>
-              </View>
-
-              <View style={styles.forgotpasscont}>
-                <TouchableOpacity
-                  onPress={() => setForgotPass(true)}
-                  style={[styles.forgetbtn, { alignItems: 'flex-end' }]}>
-                  <Text style={{ color: themeColor, fontSize: 14 }}>
-                    Forgot Password?
-                  </Text>
-                </TouchableOpacity>
-              </View>
-
-              {Err ? <Text style={styles.Err}>{Err}</Text> : null}
-
-              <View style={styles.btnview}>
-                <TouchableOpacity
-                  activeOpacity={0.7}
-                  onPress={() => handleLogin()}
-                  style={styles.loginbtn}
-                  disabled={isLoading}>
-                  <Text style={styles.btntext}>Sign In</Text>
-                </TouchableOpacity>
-              </View>
-            </LinearGradient>
+              </Animatable.View>
+            )}
           </View>
-          <ForgotPassword isVisible={forgotPass} close={closeForgotPage} />
-        </>
+        </LinearGradient>
       )}
     </View>
   );
@@ -389,168 +322,199 @@ const styles = StyleSheet.create({
   main: {
     flex: 1,
   },
-
-  login: {
-    display: 'flex',
-    justifyContent: 'flex-start',
-    alignItems: 'center',
-    width: '100%',
-  },
-
-  logo: {
-    display: 'flex',
+  loadingView: {
+    flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
-    marginTop: 10
+    backgroundColor: '#ffffff',
   },
-
-  continue: {
-    color: 'white',
-    textAlign: 'left',
-    width: '80%',
-    fontSize: responsiveFontSize(3.5),
-    fontWeight: 'bold',
-  },
-
-  inputview: {
-    width: '90%',
-    display: 'flex',
-    flexDirection: 'row',
-    justifyContent: 'space-around',
-    alignItems: 'center',
-    backgroundColor: 'white',
-    borderRadius: 5,
-    height: responsiveScreenHeight(6),
-    marginTop: 30
-  },
-
-  passwordinputview: {
-    width: '90%',
-    display: 'flex',
-    flexDirection: 'row',
-    justifyContent: 'space-around',
-    alignItems: 'center',
-    backgroundColor: 'white',
-    borderRadius: 5,
-    height: responsiveScreenHeight(6),
-    marginTop: -20
-  },
-
-  input: {
-    width: '81%',
-    color: 'black',
-    fontSize: responsiveFontSize(2),
-    textAlign: 'left',
-    borderLeftWidth: 1,
-    borderLeftColor: 'black',
-    paddingLeft: 15
-  },
-
-  passwordinput: {
-    width: '68%',
-    color: 'black',
-    fontSize: responsiveFontSize(2),
-    textAlign: 'left',
-    borderLeftWidth: 1,
-    borderLeftColor: 'black',
-    paddingLeft: 15,
-  },
-
-  logintxt: {
-    textAlign: 'left',
-    fontSize: 30,
-    color: 'black',
-    fontWeight: 'bold',
-    marginLeft: 20,
-  },
-
-  details: {
-    marginLeft: 20,
-    marginBottom: 15,
-    color: 'black',
-  },
-
-  usernamelogo: {
-    width: 40,
-    height: 40,
-    marginRight: -45,
-  },
-
-  Err: {
-    color: '#FF0303',
-    marginLeft: 20,
-    fontSize: 13,
-    height: 'auto',
-    letterSpacing: 0.3,
-    marginTop: -20,
-    marginBottom: 10,
-    textAlign: 'center',
-  },
-
-  fieldname: {
-    marginTop: 10,
-    marginLeft: 20,
-    fontWeight: 'bold',
-  },
-
-  btnview: {
-    display: 'flex',
-    justifyContent: 'center',
-    alignItems: 'center',
-    flexDirection: 'column',
-    width: '100%',
-    gap: 10,
-  },
-
-  loginbtn: {
-    backgroundColor: '#fff',
-    paddingVertical: 13,
-    borderRadius: 50,
-    width: '80%',
-  },
-
-  btntext: {
-    color: '#F47A26',
-    fontSize: 20,
-    fontWeight: 'bold',
-    textAlign: 'center',
-  },
-
-  forgotpasscont: {
-    marginRight: -180,
-    marginTop: -30,
-  },
-
-  forgetbtn: {
-    alignItems: 'flex-end'
-  },
-
-  message: {
-    color: 'black',
-  },
-
-  indicatorContainer: {
-    height: '100%',
-    backgroundColor: 'white',
-    display: 'flex',
-    justifyContent: 'center',
-    alignItems: 'center',
-    width: '100%',
-  },
-
   loadingText: {
-    marginTop: 10,
-    color: '#F47A26',
-    fontSize: 16,
+    marginTop: 16,
+    color: THEMECOLOR,
+    fontSize: responsiveFontSize(2),
+    fontWeight: '600',
   },
-
   linearGradient: {
-    display: 'flex',
+    flex: 1,
+    paddingTop: Platform.OS === 'ios' ? responsiveScreenHeight(8) : responsiveScreenHeight(10),
+  },
+  headerSection: {
     alignItems: 'center',
-    width: Dimensions.get('window').width,
-    height: Dimensions.get('window').height,
-    gap: 40,
+    paddingHorizontal: responsiveScreenWidth(6),
+    marginBottom: isTablet ? responsiveScreenHeight(5) : responsiveScreenHeight(4),
+  },
+  iconContainer: {
+    width: isTablet ? 100 : isSmallDevice ? 50 : 70,
+    height: isTablet ? 100 : isSmallDevice ? 50 : 70,
+    borderRadius: isTablet ? 60 : isSmallDevice ? 40 : 50,
+    backgroundColor: '#ffffff',
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginBottom: isTablet ? 30 : 20,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.15,
+    shadowRadius: 12,
+    elevation: 8,
+  },
+  welcomeText: {
+    fontSize: isTablet ? responsiveFontSize(4) : responsiveFontSize(3.5),
+    fontWeight: '700',
+    color: '#ffffff',
+    marginBottom: 8,
+    letterSpacing: 0.5,
+  },
+  subtitleText: {
+    fontSize: isTablet ? responsiveFontSize(2.2) : responsiveFontSize(2),
+    color: 'rgba(255, 255, 255, 0.8)',
+    textAlign: 'center',
+    paddingHorizontal: responsiveScreenWidth(5),
+  },
+  formContainer: {
+    flex: 1,
+    backgroundColor: '#ffffff',
+    borderTopLeftRadius: 32,
+    borderTopRightRadius: 32,
+    paddingHorizontal: isTablet ? responsiveScreenWidth(15) : responsiveScreenWidth(6),
+    paddingTop: isTablet ? 50 : 40,
+    paddingBottom: 40,
+    ...Platform.select({
+      ios: {
+        shadowColor: '#000',
+        shadowOffset: { width: 0, height: -4 },
+        shadowOpacity: 0.1,
+        shadowRadius: 12,
+      },
+      android: {
+        elevation: 12,
+      },
+    }),
+  },
+  pinSection: {
+    alignItems: 'center',
+    marginBottom: 30,
+  },
+  pinInputContainer: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    width: '100%',
+    maxWidth: isTablet ? 400 : 280,
+    marginBottom: 20,
+  },
+  pinInputWrapper: {
+    position: 'relative',
+    width: isTablet ? 80 : isSmallDevice ? 50 : 60,
+    height: isTablet ? 80 : isSmallDevice ? 50 : 60,
+  },
+  pinInput: {
+    width: '100%',
+    height: '100%',
+    borderWidth: 2,
+    borderColor: '#e2e8f0',
+    borderRadius: isTablet ? 20 : 16,
+    textAlign: 'center',
+    fontSize: isTablet ? 28 : 24,
+    fontWeight: 'bold',
+    color: 'transparent',
+    backgroundColor: '#f8fafc',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.05,
+    shadowRadius: 4,
+    elevation: 2,
+  },
+  pinInputFilled: {
+    borderColor: THEMECOLOR,
+    borderWidth: 2,
+    backgroundColor: '#ffffff',
+    ...Platform.select({
+      ios: {
+        shadowColor: THEMECOLOR,
+        shadowOffset: { width: 0, height: 4 },
+        shadowOpacity: 0.2,
+        shadowRadius: 8,
+      },
+      android: {
+        elevation: 4,
+      },
+    }),
+  },
+  pinInputError: {
+    borderColor: '#ef4444',
+    borderWidth: 2,
+  },
+  pinDot: {
+    position: 'absolute',
+    width: isTablet ? 18 : 14,
+    height: isTablet ? 18 : 14,
+    borderRadius: isTablet ? 9 : 7,
+    backgroundColor: THEMECOLOR,
+    top: '50%',
+    left: '50%',
+    marginTop: isTablet ? -9 : -7,
+    marginLeft: isTablet ? -9 : -7,
+  },
+  errorContainer: {
+    backgroundColor: '#fef2f2',
+    paddingHorizontal: 20,
+    paddingVertical: 12,
+    borderRadius: 12,
+    borderLeftWidth: 4,
+    borderLeftColor: '#ef4444',
+    marginBottom: 15,
+    maxWidth: isTablet ? 400 : '100%',
+  },
+  errorText: {
+    color: '#dc2626',
+    fontSize: responsiveFontSize(1.8),
+    fontWeight: '500',
+  },
+  forgotButton: {
+    paddingVertical: 12,
+    paddingHorizontal: 20,
+    marginTop: 10,
+  },
+  forgotText: {
+    color: THEMECOLOR,
+    fontSize: responsiveFontSize(1.8),
+    fontWeight: '600',
+  },
+  biometricSection: {
+    alignItems: 'center',
+    marginTop: isTablet ? 30 : 20,
+  },
+  biometricButton: {
+    borderRadius: 16,
+    overflow: 'hidden',
+    width: isTablet ? responsiveScreenWidth(50) : '100%',
+    maxWidth: isTablet ? 400 : 320,
+    height: isTablet ? 60 : 50,
+    ...Platform.select({
+      ios: {
+        shadowColor: THEMECOLOR,
+        shadowOffset: { width: 0, height: 4 },
+        shadowOpacity: 0.3,
+        shadowRadius: 8,
+      },
+      android: {
+        elevation: 6,
+      },
+    }),
+  },
+  biometricGradient: {
+    flex: 1,
+    height: '100%',
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: isTablet ? 18 : 15,
+    // paddingHorizontal: 32,
+  },
+  biometricText: {
+    marginLeft: 12,
+    color: '#ffffff',
+    fontSize: isTablet ? responsiveFontSize(2.2) : responsiveFontSize(2),
+    fontWeight: '700',
+    letterSpacing: 0.5,
   },
 });
-
-export default LoginPage;
