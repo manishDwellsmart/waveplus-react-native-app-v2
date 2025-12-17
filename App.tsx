@@ -137,24 +137,6 @@ function App() {
           setIsFirstLaunch(false);
         }
 
-        // Determine initial route based on authentication state
-        const refreshToken = await AsyncStorage.getItem(STORAGE_KEYS.REFRESH_TOKEN);
-        const mPin = await AsyncStorage.getItem(STORAGE_KEYS.M_PIN);
-
-        if (hasLaunched === null) {
-          // First launch
-          setInitialRoute('Onboarding');
-        } else if (refreshToken && mPin) {
-          // User is logged in and has PIN set - go to Login_Pin
-          setInitialRoute('Login_Pin');
-        } else if (refreshToken) {
-          // User is logged in but no PIN - go to Register_Pin
-          setInitialRoute('Register_Pin');
-        } else {
-          // User needs to login - show Splace first
-          setInitialRoute('Splace');
-        }
-
       } catch (error) {
         console.error('Error initializing app:', error);
         setIsFirstLaunch(false);

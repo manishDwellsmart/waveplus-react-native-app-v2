@@ -3,10 +3,10 @@ const {
     View,
     StyleSheet,
     Dimensions,
-    TouchableOpacity
+    TouchableOpacity,
 } = require('react-native');
 import React from 'react';
-import { useNavigation } from '@react-navigation/native';
+import { useNavigation } from '@react-navigation/native'; 1
 import { useEffect, useState } from 'react';
 import { useSelector } from 'react-redux';
 import { post } from './ApiService';
@@ -18,6 +18,7 @@ import {
 } from 'react-native-responsive-dimensions';
 import Up from '../Images/up-arrowsvg.svg';
 import Down from '../Images/down-arrow.svg';
+import RightArrow from '../Images/rightArrow.svg';
 
 const themeColor = getEnvVars().THEMECOLOR;
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
@@ -90,7 +91,8 @@ function Recharge_History(props) {
                             style={styles.seeAllButton}
                             onPress={transactionHandler}
                             activeOpacity={0.7}>
-                            <Text style={styles.seeAllText}>See All →</Text>
+                            <Text style={styles.seeAllText}>See All </Text>
+                            <RightArrow width={10} height={10} />
                         </TouchableOpacity>
                     </View>
                 </View>
@@ -142,6 +144,7 @@ function Recharge_History(props) {
 const styles = StyleSheet.create({
     mainView: {
         width: '100%',
+        marginBottom: 80,
     },
     headerContainer: {
         paddingHorizontal: 6,
@@ -167,12 +170,17 @@ const styles = StyleSheet.create({
         backgroundColor: '#FFF7ED',
         borderWidth: 1,
         borderColor: '#FDBA74',
+        justifyContent: 'center',
+        alignItems: 'center',
+        flexDirection: 'row',
     },
     seeAllText: {
+        fontSize: responsiveFontSize(1.4),
         color: '#F97316',
         letterSpacing: 0.3,
         fontWeight: '700',
-        fontSize: responsiveFontSize(1.4),
+        textAlign: 'center',
+        textAlignVertical: 'center',
     },
     cardMainView: {
         width: '100%',
@@ -218,6 +226,7 @@ const styles = StyleSheet.create({
         elevation: 4,
         borderWidth: 3,
         borderColor: 'rgba(255, 255, 255, 0.3)',
+        padding: 0,
     },
     cardCredit: {
         backgroundColor: '#10B981',

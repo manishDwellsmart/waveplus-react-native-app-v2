@@ -20,8 +20,8 @@ import faceid from '../Images/face2.png';
 
 const THEMECOLOR = '#F47A26';
 const THEMECOLOR_SECONDARY = '#939597';
-const THEMECOLOR_VARIANT1 = '#F9A76A'; 
-const THEMECOLOR_VARIANT2 = '#D66A1F'; 
+const THEMECOLOR_VARIANT1 = '#F9A76A';
+const THEMECOLOR_VARIANT2 = '#D66A1F';
 
 const themeColor = getEnvVars().THEMECOLOR;
 const { width, height } = Dimensions.get('window');
@@ -358,6 +358,7 @@ export default function Register_Pin() {
 const styles = StyleSheet.create({
   main: {
     flex: 1,
+    backgroundColor: THEMECOLOR,
   },
   linearGradient: {
     flex: 1,

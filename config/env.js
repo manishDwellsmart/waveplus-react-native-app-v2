@@ -1,8 +1,8 @@
 const getEnvVars = () => {
   if (__DEV__) {
     return {
-      API_URL: 'https://uat.dwellsmart.co.in/rest',
-      // API_URL: 'https://waveplus.dwellsmart.co.in/rest',
+      // API_URL: 'https://uat.dwellsmart.co.in/rest',
+      API_URL: 'https://waveplus.dwellsmart.co.in/rest',
       THEMECOLOR: '#F47A26',
       THEMECOLOR_SECONDARY: '#939597',
       DGCOLOR: "#FFA500",
@@ -14,8 +14,8 @@ const getEnvVars = () => {
     };
   } else {
     return {
-      // API_URL: 'https://waveplus.dwellsmart.co.in/rest',
-      API_URL: 'https://uat.dwellsmart.co.in/rest',
+      API_URL: 'https://waveplus.dwellsmart.co.in/rest',
+      // API_URL: 'https://uat.dwellsmart.co.in/rest',
       THEMECOLOR: '#F47A26',
       THEMECOLOR_SECONDARY: '#939597',
       DGCOLOR: "#FFA500",

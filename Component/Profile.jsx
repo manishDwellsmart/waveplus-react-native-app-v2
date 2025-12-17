@@ -23,7 +23,9 @@ import User from '../Images/user.svg';
 import Noti from '../Images/noti_bell.svg';
 import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityIcons';
 import ReactNativeBiometrics from 'react-native-biometrics';
-import faceid from '../Images/face2.png'
+import faceid from '../Images/face2.png';
+import { useFocusEffect } from '@react-navigation/native';
+import { NotificationManager } from '../utils/NotificationManager';
 
 const refreshTokenKey = getEnvVars().REFRESH_TOKEN_KEY;
 const themeColor = getEnvVars().THEMECOLOR;
@@ -43,6 +45,17 @@ function Profile({ route, responseData: propResponseData }) {
     const [fingerprintRegistered, setFingerprintRegistered] = useState(false);
     const [loading, setLoading] = useState(false);
     const [isFaceID, setIsFaceID] = useState(false);
+    const [unreadCount, setUnreadCount] = useState(0);
+
+    useFocusEffect(
+        React.useCallback(() => {
+            const loadCount = async () => {
+                const count = await NotificationManager.getUnreadCount();
+                setUnreadCount(count);
+            };
+            loadCount();
+        }, [])
+    );
 
     useEffect(() => {
         if (Platform.OS === 'ios') {
@@ -110,11 +123,11 @@ function Profile({ route, responseData: propResponseData }) {
     };
 
     const handleLogOut = async () => {
-        // await removeFromSharedPref(refreshTokenKey);
+        await removeFromSharedPref(refreshTokenKey);
         await removeFromSharedPref('authKey');
-        // await removeFromSharedPref('mPin');
+        await removeFromSharedPref('mPin');
         await removeFromSharedPref('fingerprintRegistered');
-        navigation.replace('Login_Pin');
+        navigation.replace('LoginPage');
     };
 
     const data = [
@@ -175,6 +188,22 @@ function Profile({ route, responseData: propResponseData }) {
                                     <Text style={Styles.itemName}>{item.fieldName}</Text>
                                     <Text style={Styles.itemDescription}>{item.description}</Text>
                                 </View>
+                                {item.fieldName === 'Notification' && unreadCount > 0 && (
+                                    <View style={{
+                                        backgroundColor: 'red',
+                                        borderRadius: 10,
+                                        minWidth: 20,
+                                        height: 20,
+                                        justifyContent: 'center',
+                                        alignItems: 'center',
+                                        paddingHorizontal: 6,
+                                        marginRight: 10
+                                    }}>
+                                        <Text style={{ color: 'white', fontSize: 12, fontWeight: 'bold' }}>
+                                            {unreadCount > 99 ? '99+' : unreadCount}
+                                        </Text>
+                                    </View>
+                                )}
                                 <View style={Styles.arrowContainer}>
                                     <MaterialCommunityIcons
                                         name="chevron-right"

@@ -3,6 +3,8 @@ import {
     View,
     Text,
     ScrollView,
+    FlatList,
+    Modal,
     Alert,
     ActivityIndicator,
     StatusBar,
@@ -32,12 +34,18 @@ import { faSliders, faChevronDown } from '@fortawesome/free-solid-svg-icons';
 dayjs.extend(utc);
 dayjs.extend(timezone);
 
-const CustomDropdown = () => {
+const CustomDropdown = ({ onOpenChange }) => {
     const [selectedLabel, setSelectedLabel] = useState('All');
     const [value, setValue] = useState('all');
     const [isOpen, setIsOpen] = useState(false);
     const dispatch = useDispatch();
     const { THEMECOLOR } = getEnvVars();
+
+    useEffect(() => {
+        if (onOpenChange) {
+            onOpenChange(isOpen);
+        }
+    }, [isOpen, onOpenChange]);
 
     const data = [
         { label: 'All', value: 'all' },
@@ -66,7 +74,7 @@ const CustomDropdown = () => {
     };
 
     return (
-        <View style={dropdownStyles.container}>
+        <>
             <TouchableOpacity
                 style={dropdownStyles.iconButton}
                 onPress={() => setIsOpen(!isOpen)}
@@ -75,38 +83,51 @@ const CustomDropdown = () => {
                 <FontAwesomeIcon icon={faSliders} size={20} color={THEMECOLOR || '#F97316'} />
             </TouchableOpacity>
 
-            {isOpen && (
-                <View style={dropdownStyles.dropdownList}>
-                    <ScrollView
-                        nestedScrollEnabled={true}
-                        showsVerticalScrollIndicator={true}
-                        bounces={true}
-                    >
-                        {data.map((item, index) => (
-                            <TouchableOpacity
-                                key={index}
-                                style={[
-                                    dropdownStyles.dropdownItem,
-                                    item.value === value && dropdownStyles.dropdownItemSelected
-                                ]}
-                                onPress={() => handleSelect(item)}
-                                activeOpacity={0.7}
+            <Modal
+                visible={isOpen}
+                transparent={true}
+                animationType="fade"
+                onRequestClose={() => setIsOpen(false)}
+            >
+                <TouchableOpacity
+                    style={dropdownStyles.modalOverlay}
+                    activeOpacity={1}
+                    onPress={() => setIsOpen(false)}
+                >
+                    <View style={dropdownStyles.modalContent}>
+                        <View style={dropdownStyles.dropdownList}>
+                            <ScrollView
+                                showsVerticalScrollIndicator={true}
+                                bounces={Platform.OS === 'ios'}
+                                style={dropdownStyles.scrollViewStyle}
                             >
-                                <Text style={[
-                                    dropdownStyles.dropdownItemText,
-                                    item.value === value && dropdownStyles.dropdownItemTextSelected
-                                ]}>
-                                    {item.label}
-                                </Text>
-                                {item.value === value && (
-                                    <View style={[dropdownStyles.selectedDot, { backgroundColor: THEMECOLOR || '#F97316' }]} />
-                                )}
-                            </TouchableOpacity>
-                        ))}
-                    </ScrollView>
-                </View>
-            )}
-        </View>
+                                {data.map((item, index) => (
+                                    <TouchableOpacity
+                                        key={index}
+                                        style={[
+                                            dropdownStyles.dropdownItem,
+                                            item.value === value && dropdownStyles.dropdownItemSelected
+                                        ]}
+                                        onPress={() => handleSelect(item)}
+                                        activeOpacity={0.7}
+                                    >
+                                        <Text style={[
+                                            dropdownStyles.dropdownItemText,
+                                            item.value === value && dropdownStyles.dropdownItemTextSelected
+                                        ]}>
+                                            {item.label}
+                                        </Text>
+                                        {item.value === value && (
+                                            <View style={[dropdownStyles.selectedDot, { backgroundColor: THEMECOLOR || '#F97316' }]} />
+                                        )}
+                                    </TouchableOpacity>
+                                ))}
+                            </ScrollView>
+                        </View>
+                    </View>
+                </TouchableOpacity>
+            </Modal>
+        </>
     );
 };
 
@@ -123,6 +144,7 @@ const Recharge = ({ route }) => {
     const [dataFetched, setDataFetched] = useState(false);
     const insets = useSafeAreaInsets();
     const [selectedAmount, setSelectedAmount] = useState(null);
+    const [isDropdownOpen, setIsDropdownOpen] = useState(false);
 
     const selectedFilter = useSelector((state) => state.label?.label || 'all');
 
@@ -436,8 +458,8 @@ const Recharge = ({ route }) => {
                                 delay={600}
                                 style={styles.transactionsSection}>
                                 <View style={styles.sectionHeader}>
-                                    <Text style={styles.sectionTitle}>Recent Attempts</Text>
-                                    <CustomDropdown />
+                                    <Text style={styles.sectionTitle}>Recent Recharge Attempts</Text>
+                                    <CustomDropdown onOpenChange={setIsDropdownOpen} />
                                 </View>
 
                                 <ScrollView
@@ -445,6 +467,8 @@ const Recharge = ({ route }) => {
                                     style={styles.transactionsScrollView}
                                     contentContainerStyle={styles.transactionsScrollContent}
                                     nestedScrollEnabled={true}
+                                    scrollEnabled={!isDropdownOpen}
+                                    pointerEvents={isDropdownOpen ? 'none' : 'auto'}
                                 >
                                     {filteredTransactions.length > 0 ? (
                                         filteredTransactions.map((data, id) => (
@@ -562,8 +586,8 @@ const styles = StyleSheet.create({
     amountCard: {
         flex: 1,
         backgroundColor: '#FFFFFF',
-        borderRadius: 16,
-        paddingVertical: 10,
+        borderRadius: 10,
+        paddingVertical: 12,
         paddingHorizontal: 15,
         alignItems: 'center',
         justifyContent: 'center',
@@ -610,7 +634,7 @@ const styles = StyleSheet.create({
         flexDirection: 'row',
         alignItems: 'center',
         backgroundColor: '#FFFFFF',
-        borderRadius: 16,
+        borderRadius: 12,
         borderWidth: 2,
         borderColor: '#E5E7EB',
         paddingHorizontal: 20,
@@ -670,7 +694,7 @@ const styles = StyleSheet.create({
     },
     rechargeBtn: {
         backgroundColor: themeColor || '#F97316',
-        borderRadius: 16,
+        borderRadius: 12,
         paddingVertical: 10,
         alignItems: 'center',
         marginTop: 20,
@@ -696,12 +720,14 @@ const styles = StyleSheet.create({
         paddingHorizontal: 20,
         marginTop: 25,
         marginBottom: 40,
+        zIndex: 1,
     },
     sectionHeader: {
         flexDirection: 'row',
         alignItems: 'center',
         justifyContent: 'space-between',
         marginBottom: 6,
+        zIndex: 1,
     },
     sectionTitle: {
         fontSize: 20,
@@ -866,21 +892,25 @@ const styles = StyleSheet.create({
 });
 
 const dropdownStyles = StyleSheet.create({
-    container: {
-        position: 'relative',
-        zIndex: 1000,
-    },
     iconButton: {
         width: 30,
         height: 30,
         alignItems: 'center',
         justifyContent: 'center',
     },
+    modalOverlay: {
+        flex: 1,
+        backgroundColor: 'rgba(0, 0, 0, 0.3)',
+    },
+    modalContent: {
+        flex: 1,
+        alignItems: 'flex-end',
+        paddingTop: 120,
+        paddingRight: 20,
+    },
     dropdownList: {
-        position: 'absolute',
-        top: 8,
-        right: 0,
         width: 180,
+        maxHeight: 300,
         backgroundColor: '#FFFFFF',
         borderRadius: 12,
         borderWidth: 1.5,
@@ -890,13 +920,16 @@ const dropdownStyles = StyleSheet.create({
         shadowOpacity: 0.15,
         shadowRadius: 12,
         elevation: 8,
-        zIndex: 1001,
+        overflow: 'hidden',
+    },
+    scrollViewStyle: {
+        maxHeight: 300,
     },
     dropdownItem: {
         flexDirection: 'row',
         alignItems: 'center',
         justifyContent: 'space-between',
-        paddingVertical: 7,
+        paddingVertical: 12,
         paddingHorizontal: 16,
         borderBottomWidth: 1,
         borderBottomColor: '#F3F4F6',
@@ -905,7 +938,7 @@ const dropdownStyles = StyleSheet.create({
         backgroundColor: '#FFF7ED',
     },
     dropdownItemText: {
-        fontSize: 11,
+        fontSize: 14,
         fontWeight: '500',
         color: '#374151',
     },

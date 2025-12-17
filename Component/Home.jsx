@@ -1,18 +1,5 @@
-const {
-  View,
-  Text,
-  StyleSheet,
-  ScrollView,
-  BackHandler,
-  Alert,
-  SafeAreaView,
-  Dimensions,
-  ActivityIndicator,
-  StatusBar,
-  Platform,
-  RefreshControl,
-  Pressable,
-} = require('react-native');
+const { View, Text, StyleSheet, ScrollView, BackHandler, Alert, Dimensions, ActivityIndicator, StatusBar,
+  Platform, RefreshControl, Pressable, } = require('react-native');
 import { LineChart } from 'react-native-gifted-charts';
 import Ic_eb from '../Images/ic_eb.svg';
 import Ic_dg from '../Images/ic_dg_24.svg';
@@ -37,7 +24,7 @@ import LottieView from 'lottie-react-native';
 import * as Animatable from 'react-native-animatable';
 import ShimmerEffect from './ShimmerEffect';
 import DeviceInfo from 'react-native-device-info';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useSafeAreaInsets, SafeAreaView } from 'react-native-safe-area-context';
 import Recharge_History from './RechargeHistory.jsx';
 import LinearGradient from 'react-native-linear-gradient';
 
@@ -243,12 +230,12 @@ function Home(props) {
 
   const getTabBarHeight = () => {
     if (Platform.OS === 'ios') {
-      return height > 800 ? 85 : 75;
+      return height > 800 ? 0 : 75;
     }
-    return 40;
+    // return 60;
   };
 
-  const scrollViewBottomPadding = getTabBarHeight() + (insets.bottom || 0) + 20;
+  const scrollViewBottomPadding = getTabBarHeight() + 20;
   const chartWidth = Math.max(responsiveScreenWidth(100), ebData.length * 60);
 
   return (
@@ -260,7 +247,7 @@ function Home(props) {
         <Animatable.Image
           animation={'fadeIn'}
           duration={1000}
-          source={require('../Images/w+.png')}
+          source={require('../Images/w_plus.png')}
           style={[
             Styles.logo,
             { width: Devicewidth > 600 ? 60 : 42, height: Devicewidth > 600 ? 50 : 35 },
@@ -483,8 +470,7 @@ const Styles = StyleSheet.create({
   mainView: {
     flex: 1,
     backgroundColor: '#F8FAFC',
-    marginBottom: Platform.OS === 'android' ? 15 : 0,
-    marginTop: Platform.OS === 'android' ? StatusBar.currentHeight : 10,
+    // marginBottom: Platform.OS === 'android' ? 15 : 0,
   },
   topView: {
     flexDirection: 'row',

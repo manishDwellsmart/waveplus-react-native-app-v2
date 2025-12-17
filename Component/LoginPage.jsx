@@ -33,8 +33,8 @@ import ForgotPassword from './ForgetPassword.jsx';
 
 const THEMECOLOR = '#F47A26';
 const THEMECOLOR_SECONDARY = '#939597';
-const THEMECOLOR_VARIANT1 = '#F9A76A'; // lighter variant
-const THEMECOLOR_VARIANT2 = '#D66A1F'; // darker variant
+const THEMECOLOR_VARIANT1 = '#F9A76A';
+const THEMECOLOR_VARIANT2 = '#D66A1F';
 
 const refreshTokenKey = getEnvVars().REFRESH_TOKEN_KEY;
 const themeColor = getEnvVars().THEMECOLOR;
@@ -251,6 +251,7 @@ function LoginPage() {
                     <ScrollView
                         contentContainerStyle={styles.scrollContent}
                         showsVerticalScrollIndicator={false}
+                        contentInsetAdjustmentBehavior="never"
                         keyboardShouldPersistTaps="handled">
                         <LinearGradient
                             colors={[THEMECOLOR, THEMECOLOR_VARIANT1, THEMECOLOR_VARIANT2]}
@@ -373,7 +374,7 @@ function LoginPage() {
 const styles = StyleSheet.create({
     main: {
         flex: 1,
-        backgroundColor: '#ffffff',
+        backgroundColor: THEMECOLOR,
     },
     keyboardView: {
         flex: 1,

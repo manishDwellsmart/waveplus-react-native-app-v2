@@ -85,6 +85,7 @@ export default function Login_Pin() {
         return;
       }
 
+      setLoading(true);
       await authenticateAndFetchUser();
     } catch (error) {
       console.error('Fingerprint login error:', error);
@@ -321,6 +322,7 @@ export default function Login_Pin() {
 const styles = StyleSheet.create({
   main: {
     flex: 1,
+    backgroundColor: THEMECOLOR,
   },
   loadingView: {
     flex: 1,

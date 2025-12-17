@@ -19,7 +19,7 @@ import * as Animatable from "react-native-animatable";
 import { responsiveScreenHeight } from "react-native-responsive-dimensions";
 
 const themeColor = getEnvVars().THEMECOLOR;
-const GRIDCOLOR = "#2fa8bbff";
+const GRIDCOLOR = "#3183cbff";
 const DGCOLOR = "#FF6B35";
 
 const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get('window');

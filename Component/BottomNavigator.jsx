@@ -1,4 +1,3 @@
-
 import React, { useEffect, useState } from 'react';
 import { View, Text, TouchableOpacity, Platform, Dimensions, Alert, StyleSheet } from 'react-native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
@@ -8,12 +7,14 @@ import messaging from '@react-native-firebase/messaging';
 import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityIcons';
 
 import Home from './Home';
-// import Live_Data from './Live_Data';
+import Live_Data from './LiveData';
 import Profile from './Profile';
 import Recharge from './Recharge';
 import Statement from './Statement';
 import getEnvVars from '../config/env.js';
 import { showNotification } from './Redux-toolkit-reducer/notification';
+import { NotificationManager } from '../utils/NotificationManager';
+import { useFocusEffect } from '@react-navigation/native';
 
 const envVars = getEnvVars();
 const themeColor = envVars?.THEMECOLOR || '#F47A26';
@@ -34,25 +35,43 @@ function BottomNavigator({ route }) {
   const dispatch = useDispatch();
   const insets = useSafeAreaInsets();
   const [activeTab, setActiveTab] = useState('Home');
+  const [unreadCount, setUnreadCount] = useState(0);
+
+  const updateUnreadCount = async () => {
+    const count = await NotificationManager.getUnreadCount();
+    setUnreadCount(count);
+  };
+
+  useFocusEffect(
+    React.useCallback(() => {
+      updateUnreadCount();
+    }, [])
+  );
 
   // Firebase Notification Setup
   useEffect(() => {
     const unsubscribeForeground = messaging().onMessage(async remoteMessage => {
       if (remoteMessage?.notification) {
         dispatch(showNotification(remoteMessage.notification));
+        await NotificationManager.saveNotification(remoteMessage.notification);
+        updateUnreadCount();
         Alert.alert(remoteMessage.notification.title || 'Notification', remoteMessage.notification.body || '');
       }
     });
 
-    const unsubscribeBackground = messaging().onNotificationOpenedApp(remoteMessage => {
+    const unsubscribeBackground = messaging().onNotificationOpenedApp(async remoteMessage => {
       if (remoteMessage?.notification) {
         dispatch(showNotification(remoteMessage.notification));
+        await NotificationManager.saveNotification(remoteMessage.notification);
+        updateUnreadCount();
       }
     });
 
-    messaging().getInitialNotification().then(remoteMessage => {
+    messaging().getInitialNotification().then(async remoteMessage => {
       if (remoteMessage?.notification) {
         dispatch(showNotification(remoteMessage.notification));
+        await NotificationManager.saveNotification(remoteMessage.notification);
+        updateUnreadCount();
       }
     }).catch(error => console.log('Initial notification error:', error));
 
@@ -74,9 +93,13 @@ function BottomNavigator({ route }) {
         <View style={{ flex: 1, display: activeTab === 'Recharge' ? 'flex' : 'none' }}>
           <Recharge responseData={responseData} />
         </View>
+        <View style={{ flex: 1, display: activeTab === 'Live_Data' ? 'flex' : 'none' }}>
+          <Live_Data responseData={responseData} />
+        </View>
         <View style={{ flex: 1, display: activeTab === 'Profile' ? 'flex' : 'none' }}>
           <Profile responseData={responseData} />
         </View>
+
       </View>
 
       {/* Custom Tab Bar */}
@@ -115,12 +138,30 @@ function BottomNavigator({ route }) {
         </TouchableOpacity>
 
 
-        <TouchableOpacity style={styles.tabItem} onPress={() => setActiveTab('Profile')}>
+        <TouchableOpacity style={styles.tabItem} onPress={() => setActiveTab('Live_Data')}>
           <MaterialCommunityIcons
-            name="account"
-            size={activeTab === 'Profile' ? normalize(28) : normalize(24)}
-            color={activeTab === 'Profile' ? themeColor : themeColorSecondary}
+            name="pulse"
+            size={activeTab === 'Live_Data' ? normalize(28) : normalize(24)}
+            color={activeTab === 'Live_Data' ? themeColor : themeColorSecondary}
           />
+          <Text style={[styles.tabLabel, { color: activeTab === 'Live_Data' ? themeColor : themeColorSecondary }]}>
+            Live Data
+          </Text>
+        </TouchableOpacity>
+
+        <TouchableOpacity style={styles.tabItem} onPress={() => setActiveTab('Profile')}>
+          <View>
+            <MaterialCommunityIcons
+              name="account"
+              size={activeTab === 'Profile' ? normalize(28) : normalize(24)}
+              color={activeTab === 'Profile' ? themeColor : themeColorSecondary}
+            />
+            {unreadCount > 0 && (
+              <View style={styles.badge}>
+                <Text style={styles.badgeText}>{unreadCount > 99 ? '99+' : unreadCount}</Text>
+              </View>
+            )}
+          </View>
           <Text style={[styles.tabLabel, { color: activeTab === 'Profile' ? themeColor : themeColorSecondary }]}>
             Profile
           </Text>
@@ -158,6 +199,23 @@ const styles = StyleSheet.create({
     fontSize: getFontSize(11),
     fontWeight: '600',
     marginTop: 4,
+  },
+  badge: {
+    position: 'absolute',
+    top: -5,
+    right: -10,
+    backgroundColor: 'red',
+    borderRadius: 10,
+    minWidth: 18,
+    height: 18,
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingHorizontal: 4,
+  },
+  badgeText: {
+    color: 'white',
+    fontSize: 10,
+    fontWeight: 'bold',
   },
 });
 
