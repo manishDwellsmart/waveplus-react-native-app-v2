@@ -12,7 +12,7 @@ const refreshTokenKey = envVars.REFRESH_TOKEN_KEY;
 
 const ApiService = axios.create({
   baseURL: apiUrl,
-  timeout: 30000, // 30 seconds timeout to prevent hanging requests
+  timeout: 30000,
   headers: {
     'Content-Type': 'application/json',
   },

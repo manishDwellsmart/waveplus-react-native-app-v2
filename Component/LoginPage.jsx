@@ -11,6 +11,8 @@ import {
     KeyboardAvoidingView,
     Platform,
     ScrollView,
+    Dimensions,
+
 } from 'react-native';
 import React, { useEffect, useState } from 'react';
 import { useNavigation } from '@react-navigation/native';
@@ -21,6 +23,9 @@ import LinearGradient from 'react-native-linear-gradient';
 import jwtDecodeLib from 'jwt-decode';
 import { useDispatch } from 'react-redux';
 import getEnvVars from '../config/env.js';
+import {
+    responsiveFontSize, responsiveScreenHeight, responsiveScreenWidth,
+} from 'react-native-responsive-dimensions';
 import { putInSharedPref, getFromSharedPref, removeFromSharedPref } from './ApiService';
 import { updateBalance } from './Redux-toolkit-reducer/updateBalance';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -38,6 +43,10 @@ const THEMECOLOR_VARIANT2 = '#D66A1F';
 
 const refreshTokenKey = getEnvVars().REFRESH_TOKEN_KEY;
 const themeColor = getEnvVars().THEMECOLOR;
+
+const { width, height } = Dimensions.get('window');
+const isSmallDevice = width < 375;
+const isTablet = width >= 768;
 
 function LoginPage() {
     const dispatch = useDispatch();
@@ -246,7 +255,7 @@ function LoginPage() {
                 </View>
             ) : (
                 <KeyboardAvoidingView
-                    behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+                    behavior={Platform.OS === 'ios' ? 'padding' : 'undefined'}
                     style={styles.keyboardView}>
                     <ScrollView
                         contentContainerStyle={styles.scrollContent}
@@ -410,8 +419,8 @@ const styles = StyleSheet.create({
         backgroundColor: '#ffffff',
         borderTopLeftRadius: 32,
         borderTopRightRadius: 32,
-        paddingHorizontal: 24,
-        paddingTop: 30,
+        paddingHorizontal: isTablet ? responsiveScreenWidth(15) : responsiveScreenWidth(6),
+        paddingTop: isTablet ? 50 : 40,
         paddingBottom: 40,
         ...Platform.select({
             ios: {

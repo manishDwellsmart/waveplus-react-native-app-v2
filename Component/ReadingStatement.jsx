@@ -41,7 +41,7 @@ function Reading_Statement({ route }) {
     const [readingData, setReadingData] = useState(responseData || []);
 
     return (
-        <SafeAreaView style={styles.mainView} edges={['bottom', 'left', 'right']}>
+        <SafeAreaView style={styles.mainView} edges={['left', 'right', 'bottom']}>
             <StatusBar backgroundColor={'white'} barStyle="dark-content" />
             <FlatList
                 data={readingData}

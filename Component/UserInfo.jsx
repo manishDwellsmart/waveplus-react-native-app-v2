@@ -193,7 +193,7 @@ export default function UserInfo({ route }) {
     );
 
     return (
-        <SafeAreaView style={Styles.container}>
+        <SafeAreaView style={Styles.container} edges={['left', 'right', 'bottom']}>
             <StatusBar barStyle="dark-content" backgroundColor="#FAFAFA" />
 
             <ScrollView

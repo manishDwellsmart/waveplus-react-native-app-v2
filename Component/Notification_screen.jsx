@@ -1,25 +1,17 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import {
-    View,
-    Text,
-    FlatList,
-    StyleSheet,
-    TouchableOpacity,
-    RefreshControl,
-    Alert,
-    Image,
-    Dimensions,
-    Platform,
-    StatusBar,
-    Modal,
-    ScrollView
+    View, Text, FlatList, StyleSheet, TouchableOpacity, RefreshControl, Alert,
+    Image, Dimensions, Platform, StatusBar, Modal, ScrollView
 } from 'react-native';
 import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityIcons';
 import dayjs from 'dayjs';
 import relativeTime from 'dayjs/plugin/relativeTime';
 import { NotificationManager } from '../utils/NotificationManager';
+import { useDispatch } from 'react-redux';
+import { updateUnreadCount as updateReduxCount } from './Redux-toolkit-reducer/notification';
 import getEnvVars from '../config/env.js';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
 dayjs.extend(relativeTime);
 
@@ -30,6 +22,7 @@ const responsiveFontSize = (percentage) => Math.round((SCREEN_HEIGHT * percentag
 
 const Notification_screen = () => {
     const navigation = useNavigation();
+    const dispatch = useDispatch();
     const [notifications, setNotifications] = useState([]);
     const [loading, setLoading] = useState(true);
     const [refreshing, setRefreshing] = useState(false);
@@ -40,6 +33,8 @@ const Notification_screen = () => {
         setLoading(true);
         const data = await NotificationManager.getNotifications();
         setNotifications(data);
+        const count = data.filter(n => !n.read).length;
+        dispatch(updateReduxCount(count));
         setLoading(false);
     };
 
@@ -50,7 +45,6 @@ const Notification_screen = () => {
         setRefreshing(false);
     };
 
-    // Reload when screen comes into focus
     useFocusEffect(
         useCallback(() => {
             loadNotifications();
@@ -70,6 +64,8 @@ const Notification_screen = () => {
                     onPress: async () => {
                         const updatedList = await NotificationManager.deleteNotification(id);
                         setNotifications(updatedList);
+                        const count = updatedList.filter(n => !n.read).length;
+                        dispatch(updateReduxCount(count));
                         if (selectedNotification?.id === id) {
                             setModalVisible(false);
                             setSelectedNotification(null);
@@ -89,6 +85,8 @@ const Notification_screen = () => {
             if (updatedList) {
                 setNotifications(updatedList);
                 setSelectedNotification({ ...item, read: true });
+                const count = updatedList.filter(n => !n.read).length;
+                dispatch(updateReduxCount(count));
             }
         }
     };
@@ -107,6 +105,7 @@ const Notification_screen = () => {
                     onPress: async () => {
                         await NotificationManager.deleteAllNotifications();
                         setNotifications([]);
+                        dispatch(updateReduxCount(0));
                     }
                 }
             ]
@@ -146,24 +145,8 @@ const Notification_screen = () => {
     );
 
     return (
-        <View style={styles.container}>
+        <SafeAreaView style={styles.container} edges={['left', 'right', 'bottom']}>
             <StatusBar barStyle="dark-content" backgroundColor="#fff" />
-            {/* Header */}
-            {/* <View style={styles.header}>
-          <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backBtn}>
-             <MaterialCommunityIcons name="arrow-left" size={24} color="#000" />
-          </TouchableOpacity>
-          <Text style={styles.headerTitle}>Notifications</Text>
-          <TouchableOpacity onPress={handleDeleteAll}>
-              <Text style={{color: 'red', fontWeight: '600'}}>Clear All</Text>
-          </TouchableOpacity>
-      </View> */}
-            {/* Note: Header is likely handled by Stack.Navigator, checking App.tsx.
-          App.tsx uses getHeaderOptions('Notifications').
-          But I might need a custom right header button for "Clear All".
-          For now, I'll rely on the default header or just put a clear all button at the top of the list.
-      */}
-
             {notifications.length === 0 && !loading ? (
                 <View style={styles.emptyContainer}>
                     <MaterialCommunityIcons name="bell-sleep-outline" size={60} color="#ccc" />
@@ -225,7 +208,7 @@ const Notification_screen = () => {
                     </View>
                 </Modal>
             )}
-        </View>
+        </SafeAreaView>
     );
 };
 

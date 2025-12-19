@@ -10,6 +10,7 @@ const isDebug = envVars.DEBUG;
 const keyName = envVars.AUTH_KEY;
 const AuthService = axios.create({
   baseURL: apiUrl,
+  timeout: 30000, // 30 seconds timeout
 });
 
 export async function setAuthKey(authKey) {

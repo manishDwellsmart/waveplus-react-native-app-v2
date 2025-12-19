@@ -229,10 +229,7 @@ function Home(props) {
   const insets = useSafeAreaInsets();
 
   const getTabBarHeight = () => {
-    if (Platform.OS === 'ios') {
-      return height > 800 ? 0 : 75;
-    }
-    // return 60;
+    return Platform.OS === 'ios' ? (height > 800 ? 90 : 75) : 50;
   };
 
   const scrollViewBottomPadding = getTabBarHeight() + 20;

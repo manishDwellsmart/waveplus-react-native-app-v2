@@ -144,7 +144,7 @@ function Recharge_History(props) {
 const styles = StyleSheet.create({
     mainView: {
         width: '100%',
-        marginBottom: 80,
+        marginBottom: 10,
     },
     headerContainer: {
         paddingHorizontal: 6,

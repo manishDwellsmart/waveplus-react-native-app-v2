@@ -9,6 +9,7 @@ import {
     Pressable,
     TouchableWithoutFeedback,
     Dimensions,
+    Button,
 } from 'react-native';
 import ArrowUp from '../Images/arrow_up.svg';
 import ArrowDown from '../Images/arrow_down.svg';
@@ -133,7 +134,7 @@ function Transactions({ route }) {
     return (
         <>
             {(debit.length > 0 || credit.length > 0 || recharge.length > 0 || userdata.length > 0) ? (
-                <SafeAreaView style={Styles.mainView} edges={['bottom', 'left', 'right']}>
+                <SafeAreaView style={Styles.mainView} edges={['left', 'right', 'bottom']}>
                     <StatusBar backgroundColor={'white'} />
                     <FlatList
                         showsVerticalScrollIndicator={false}
@@ -276,9 +277,8 @@ export default Transactions;
 
 const Styles = StyleSheet.create({
     mainView: {
-        height: '100%',
+        flex: 1,
         backgroundColor: '#F5F5F5',
-        width: '100%',
     },
     itemView: {
         backgroundColor: 'white',

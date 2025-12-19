@@ -14,6 +14,7 @@ import {
     Platform,
     Dimensions,
 } from 'react-native';
+import { useSelector } from 'react-redux';
 import { useNavigation } from '@react-navigation/native';
 import getEnvVars from '../config/env.js';
 import { removeFromSharedPref, putInSharedPref, getFromSharedPref } from './ApiService';
@@ -45,17 +46,7 @@ function Profile({ route, responseData: propResponseData }) {
     const [fingerprintRegistered, setFingerprintRegistered] = useState(false);
     const [loading, setLoading] = useState(false);
     const [isFaceID, setIsFaceID] = useState(false);
-    const [unreadCount, setUnreadCount] = useState(0);
-
-    useFocusEffect(
-        React.useCallback(() => {
-            const loadCount = async () => {
-                const count = await NotificationManager.getUnreadCount();
-                setUnreadCount(count);
-            };
-            loadCount();
-        }, [])
-    );
+    const unreadCount = useSelector((state) => state.notification.unreadCount);
 
     useEffect(() => {
         if (Platform.OS === 'ios') {

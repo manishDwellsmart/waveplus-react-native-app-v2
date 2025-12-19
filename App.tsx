@@ -51,6 +51,8 @@ import EditEmailPreference from './Component/EditEmailPreference';
 import EditPhone from './Component/EditPhone';
 import EditSmsPreference from './Component/EditSmsPreference';
 import PaymentStatus from './Component/PaymentStatus';
+import Live_Data from './Component/LiveData';
+import Notification_screen from './Component/Notification_screen';
 
 const Stack = createNativeStackNavigator();
 const themeColor = getEnvVars().THEMECOLOR;
@@ -132,9 +134,11 @@ function App() {
           await GetPermission();
           await AsyncStorage.setItem(STORAGE_KEYS.ALREADY_LAUNCHED, 'true');
           setIsFirstLaunch(true);
+          setInitialRoute('Onboarding');
         } else {
           // Not first launch
           setIsFirstLaunch(false);
+          setInitialRoute('Splace');
         }
 
       } catch (error) {
@@ -272,11 +276,11 @@ function App() {
           />
 
 
-          {/* <Stack.Screen
+          <Stack.Screen
             name="Live_Data"
             component={Live_Data}
             options={getHeaderOptions('Live Data')}
-          /> */}
+          />
 
 
 
@@ -322,14 +326,12 @@ function App() {
             options={getHeaderOptions('Payment Status')}
           />
 
-
-          {/* Notifications
           <Stack.Screen
             name="Notification_screen"
             component={Notification_screen}
             options={getHeaderOptions('Notifications')}
           />
-          */}
+
 
           {/* Admin
           <Stack.Screen

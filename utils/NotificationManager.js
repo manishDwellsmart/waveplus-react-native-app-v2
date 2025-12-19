@@ -11,7 +11,7 @@ export const NotificationManager = {
             let notifications = existingData ? JSON.parse(existingData) : [];
 
             const newNotification = {
-                id: Date.now().toString(), // Unique ID based on timestamp
+                id: Date.now().toString(),
                 title: notification.title,
                 body: notification.body,
                 receivedAt: new Date().toISOString(),
@@ -19,10 +19,8 @@ export const NotificationManager = {
                 data: notification.data || {},
             };
 
-            // Add new notification to the beginning
             notifications.unshift(newNotification);
 
-            // Save back to storage
             await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(notifications));
             return notifications;
         } catch (error) {

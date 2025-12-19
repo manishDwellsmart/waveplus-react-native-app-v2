@@ -26,8 +26,10 @@ import { post, getFromSharedPref, removeFromSharedPref } from './ApiService';
 import { FontAwesomeIcon } from '@fortawesome/react-native-fontawesome';
 import { faKey, faFingerprint } from '@fortawesome/free-solid-svg-icons';
 import * as Animatable from 'react-native-animatable';
-import ReactNativeBiometrics from 'react-native-biometrics';
+import ReactNativeBiometrics, { FaceID, TouchID, Biometrics } from 'react-native-biometrics';
 import LinearGradient from 'react-native-linear-gradient';
+import faceid from '../Images/face2.png';
+import { Image } from 'react-native';
 
 const THEMECOLOR = '#F47A26';
 const THEMECOLOR_SECONDARY = '#939597';
@@ -48,6 +50,7 @@ export default function Login_Pin() {
   const [err, setErr] = useState(null);
   const [loading, setLoading] = useState(false);
   const [showBiometric, setShowBiometric] = useState(false);
+  const [biometryType, setBiometryType] = useState(null);
   const inputRefs = [useRef(), useRef(), useRef(), useRef()];
   const navigation = useNavigation();
 
@@ -62,6 +65,7 @@ export default function Login_Pin() {
 
         if (available) {
           setShowBiometric(true);
+          setBiometryType(biometryType);
           const fingerprintRegistered = await getFromSharedPref('fingerprintRegistered');
           if (fingerprintRegistered) {
             setTimeout(() => handleFingerprintLogin(), 500);
@@ -302,12 +306,18 @@ export default function Login_Pin() {
                     start={{ x: 0, y: 0 }}
                     end={{ x: 1, y: 0 }}
                     style={styles.biometricGradient}>
-                    <FontAwesomeIcon
-                      color="#ffffff"
-                      size={isTablet ? 28 : 24}
-                      icon={faFingerprint}
-                    />
-                    <Text style={styles.biometricText}>Use Biometric</Text>
+                    {biometryType === FaceID ? (
+                      <Image source={faceid} style={{ width: isTablet ? 28 : 24, height: isTablet ? 28 : 24, tintColor: '#ffffff' }} />
+                    ) : (
+                      <FontAwesomeIcon
+                        color="#ffffff"
+                        size={isTablet ? 28 : 24}
+                        icon={faFingerprint}
+                      />
+                    )}
+                    <Text style={styles.biometricText}>
+                      Use {biometryType === FaceID ? 'Face ID' : biometryType === TouchID ? 'Touch ID' : 'Biometric'}
+                    </Text>
                   </LinearGradient>
                 </TouchableOpacity>
               </Animatable.View>
@@ -510,7 +520,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     paddingVertical: isTablet ? 18 : 15,
-    // paddingHorizontal: 32,
+    paddingHorizontal: 32,
   },
   biometricText: {
     marginLeft: 12,

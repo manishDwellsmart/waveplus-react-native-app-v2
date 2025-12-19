@@ -35,6 +35,7 @@ export default function Register_Pin() {
   const [loading, setLoading] = useState(false);
   const [modalVisible, setModalVisible] = useState(false);
   const [isFaceID, setIsFaceID] = useState(false);
+  const [userData, setUserData] = useState(null);
 
   const dispatch = useDispatch();
   const navigation = useNavigation();
@@ -89,6 +90,7 @@ export default function Register_Pin() {
       await putInSharedPref('mPin', enteredPin);
       const response = await post('/userservice/userfullview');
       if (response) {
+        setUserData(response.data);
         dispatch(
           updateBalance(
             response.data.entityObject.customer.accountId.accountBalance
@@ -138,7 +140,14 @@ export default function Register_Pin() {
   };
 
   const navigateToNextPage = async () => {
+    setLoading(true);
     try {
+      if (userData) {
+        navigation.replace('BottomNavigator', { responseData: userData });
+        setModalVisible(false);
+        return;
+      }
+
       const response = await post('/userservice/userfullview');
       if (response) {
         dispatch(
@@ -155,6 +164,8 @@ export default function Register_Pin() {
         'Error',
         'An error occurred while fetching user data, please try again'
       );
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -343,9 +354,14 @@ export default function Register_Pin() {
 
               <TouchableOpacity
                 onPress={navigateToNextPage}
+                disabled={loading}
                 style={styles.skipButton}
                 activeOpacity={0.7}>
-                <Text style={styles.skipText}>Skip for now</Text>
+                {loading ? (
+                  <ActivityIndicator color={THEMECOLOR} size="large" />
+                ) : (
+                  <Text style={styles.skipText}>Skip for now</Text>
+                )}
               </TouchableOpacity>
             </View>
           </Animatable.View>

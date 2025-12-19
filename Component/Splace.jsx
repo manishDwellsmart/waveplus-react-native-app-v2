@@ -1,25 +1,11 @@
 import { useEffect, useState } from 'react';
-const {
-  View,
-  Image,
-  StatusBar,
-  Text,
-  Pressable,
-  Linking,
-  Platform,
-  Alert,
-  StyleSheet,
-} = require('react-native');
+const { View, Image, StatusBar, Text, Pressable, Linking, Platform, Alert, StyleSheet } = require('react-native');
 import { getFromSharedPref, removeFromSharedPref } from './ApiService';
 
 import WavePlusLogo from '../Images/waveplus_svg.svg';
 import DeviceInfo from 'react-native-device-info';
 import firestore from '@react-native-firebase/firestore';
-import {
-  responsiveFontSize,
-  responsiveScreenHeight,
-  responsiveScreenWidth,
-} from 'react-native-responsive-dimensions';
+import { responsiveFontSize, responsiveScreenHeight, responsiveScreenWidth } from 'react-native-responsive-dimensions';
 import getEnvVars from '../config/env';
 import UpdateImage from '../Images/updateImage.jpg';
 import * as Animatable from 'react-native-animatable';

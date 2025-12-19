@@ -5,7 +5,6 @@ import StackBarChart from './StackBarChart';
 import getEnvVars from '../config/env.js';
 import { responsiveFontSize, responsiveScreenHeight, responsiveScreenWidth } from 'react-native-responsive-dimensions';
 import * as Animatable from 'react-native-animatable';
-import RNFS from 'react-native-fs';
 import FileViewer from 'react-native-file-viewer';
 import { generatePDF } from 'react-native-html-to-pdf';
 
