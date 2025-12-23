@@ -1,0 +1,567 @@
+import React, { useState, useRef } from 'react';
+import {
+    Text,
+    View,
+    StyleSheet,
+    TouchableOpacity,
+    Keyboard,
+    SafeAreaView,
+    TextInput,
+    KeyboardAvoidingView,
+    Platform,
+    ScrollView,
+    StatusBar,
+} from 'react-native';
+import axios from 'axios';
+import { useNavigation } from '@react-navigation/native';
+import Toast from 'react-native-toast-message';
+import {
+    responsiveHeight,
+    responsiveWidth,
+    responsiveFontSize,
+    responsiveScreenWidth,
+} from 'react-native-responsive-dimensions';
+import LinearGradient from 'react-native-linear-gradient';
+import getEnvVars from '../config/env.js';
+import CustomModal from './CustomModal.jsx';
+
+const THEMECOLOR = '#F47A26';
+const THEMECOLOR_SECONDARY = '#939597';
+const THEMECOLOR_VARIANT1 = '#F9A76A';
+const THEMECOLOR_VARIANT2 = '#D66A1F';
+
+const envVars = getEnvVars();
+const apiUrl = envVars.API_URL;
+
+function ChangePassword({ route }) {
+    const { responseData } = route.params;
+    const [email, setEmail] = useState(responseData.emailId);
+    const [userId, setuserId] = useState(responseData.userId);
+    const [visible, setVisible] = useState(false);
+    const navigation = useNavigation();
+
+    const otpRefs = [
+        useRef(null),
+        useRef(null),
+        useRef(null),
+        useRef(null),
+        useRef(null),
+        useRef(null),
+    ];
+
+    const [newPassword, setNewPassword] = useState('');
+    const [cPassword, setcPassword] = useState('');
+    const [otp, setOtp] = useState(['', '', '', '', '', '']);
+    const [err, setErr] = useState(null);
+    const [newPasswordFocused, setNewPasswordFocused] = useState(false);
+    const [cPasswordFocused, setCPasswordFocused] = useState(false);
+    const [otpFocused, setOtpFocused] = useState([false, false, false, false, false, false]);
+
+    const changePassword = async () => {
+        console.log('change password called ');
+        try {
+            if (newPassword.length >= 6 && cPassword.length >= 6) {
+                if (newPassword === cPassword) {
+                    if (otp.some(digit => digit !== '')) {
+                        setErr(null);
+                        const headers = {
+                            userId: responseData.username,
+                            otp: otp.join(''),
+                            newPassword: newPassword,
+                        };
+
+                        console.log('header', headers);
+
+                        const response = await axios.post(
+                            apiUrl + '/authenticate/saveNewPassword',
+                            {},
+                            {
+                                headers: headers,
+                            },
+                        );
+
+                        if (response.data.message === 'Please! Enter Correct OTP!') {
+                            setErr('Please Enter Correct OTP! ');
+                        } else if (
+                            response.data.message === 'Your Password has been changed!'
+                        ) {
+                            Toast.show({
+                                type: 'success',
+                                text1: 'Success',
+                                text2: 'Your Password successfully Changed',
+                                visibilityTime: 2000,
+                                autoHide: true,
+                                topOffset: 20,
+                                bottomOffset: 40,
+                                position: 'top',
+                                style: {
+                                    backgroundColor: 'green',
+                                    borderRadius: 8,
+                                },
+                                textStyle: {
+                                    color: 'black',
+                                },
+                            });
+
+                            setTimeout(() => {
+                                navigation.replace('LoginPage');
+                            }, 2000);
+                        }
+                    } else {
+                        setErr('OTP is required!');
+                    }
+                } else {
+                    setErr('Password and confirm password do not match');
+                }
+            } else {
+                setErr('Password length should be at least 6 characters');
+            }
+        } catch (err) {
+            setErr('Session expired, please try again');
+            console.log(err);
+        }
+    };
+
+    const handleOtpChange = (index, value) => {
+        if (index === 5 && value.length === 1) {
+            Keyboard.dismiss();
+        }
+        const updatedOtp = [...otp];
+        updatedOtp[index] = value;
+        setOtp(updatedOtp);
+
+        if (value !== '') {
+            if (index < otpRefs.length - 1) {
+                otpRefs[index + 1].current.focus();
+            }
+        }
+    };
+
+    const handleBackspace = (inputArray, setInputArray, inputRefs) => {
+        for (let i = inputArray.length - 1; i >= 0; i--) {
+            if (i === 0 || inputArray[i] !== '') {
+                const newInputArray = [...inputArray];
+                newInputArray[i] = '';
+                setInputArray(newInputArray);
+
+                if (inputRefs[i] && inputRefs[i].current) {
+                    inputRefs[i].current.focus();
+                }
+                break;
+            }
+        }
+    };
+
+    const handlePassword = password => {
+        {
+            password.length > 0 ? setErr('') : setErr(err);
+        }
+        setNewPassword(password);
+    };
+
+    const handleCPassword = Cpassword => {
+        {
+            Cpassword.length > 0 ? setErr('') : setErr(err);
+        }
+        setcPassword(Cpassword);
+    };
+
+    const handleResendOTP = async () => {
+        const header = {
+            UserId: userId,
+            EmailId: email,
+        };
+        const response = await axios.post(
+            apiUrl + '/authenticate/forgotPassword',
+            {},
+            {
+                headers: header,
+            },
+        );
+        if (response) {
+            setVisible(true);
+        }
+    };
+
+    const closeModal = () => {
+        setVisible(false);
+    };
+
+    const handleOtpFocus = (index, focused) => {
+        const newOtpFocused = [...otpFocused];
+        newOtpFocused[index] = focused;
+        setOtpFocused(newOtpFocused);
+    };
+
+    return (
+        <View style={styles.main}>
+            <StatusBar
+                barStyle="light-content"
+                backgroundColor="transparent"
+                translucent
+            />
+            <Toast />
+            <CustomModal visible={visible} onClose={closeModal} />
+
+            <KeyboardAvoidingView
+                behavior={Platform.OS === 'ios' ? 'padding' : 'undefined'}
+                style={styles.keyboardView}>
+                <ScrollView
+                    contentContainerStyle={styles.scrollContent}
+                    showsVerticalScrollIndicator={false}
+                    keyboardShouldPersistTaps="handled">
+                    <LinearGradient
+                        colors={[THEMECOLOR, THEMECOLOR_VARIANT1, THEMECOLOR_VARIANT2]}
+                        start={{ x: 0, y: 0 }}
+                        end={{ x: 1, y: 1 }}
+                        style={styles.linearGradient}>
+
+                        {/* Header Section */}
+                        <View style={styles.headerSection}>
+                            <Text style={styles.title}>Change Password</Text>
+                            <Text style={styles.description}>
+                                Enter your new password and the OTP sent to your registered email
+                            </Text>
+                        </View>
+
+                        {/* Form Section */}
+                        <View style={styles.formContainer}>
+                            {/* New Password Input */}
+                            <View style={styles.inputWrapper}>
+                                <Text style={styles.inputLabel}>New Password</Text>
+                                <View style={[
+                                    styles.inputContainer,
+                                    newPasswordFocused && styles.inputContainerFocused,
+                                    err && newPassword.length < 6 && styles.inputContainerError
+                                ]}>
+                                    <TextInput
+                                        style={styles.input}
+                                        placeholder="Enter new password"
+                                        value={newPassword}
+                                        autoCapitalize="none"
+                                        placeholderTextColor={THEMECOLOR_SECONDARY}
+                                        secureTextEntry={true}
+                                        cursorColor={THEMECOLOR}
+                                        onChangeText={password => handlePassword(password)}
+                                        onFocus={() => setNewPasswordFocused(true)}
+                                        onBlur={() => setNewPasswordFocused(false)}
+                                    />
+                                </View>
+                            </View>
+
+                            {/* Confirm Password Input */}
+                            <View style={styles.inputWrapper}>
+                                <Text style={styles.inputLabel}>Confirm Password</Text>
+                                <View style={[
+                                    styles.inputContainer,
+                                    cPasswordFocused && styles.inputContainerFocused,
+                                    err && cPassword.length < 6 && styles.inputContainerError
+                                ]}>
+                                    <TextInput
+                                        style={styles.input}
+                                        placeholder="Confirm new password"
+                                        value={cPassword}
+                                        autoCapitalize="none"
+                                        cursorColor={THEMECOLOR}
+                                        secureTextEntry={true}
+                                        placeholderTextColor={THEMECOLOR_SECONDARY}
+                                        onChangeText={confirmPassword => handleCPassword(confirmPassword)}
+                                        onFocus={() => setCPasswordFocused(true)}
+                                        onBlur={() => setCPasswordFocused(false)}
+                                    />
+                                </View>
+                            </View>
+
+                            {/* OTP Input Section */}
+                            <View style={styles.otpWrapper}>
+                                <Text style={styles.inputLabel}>Enter OTP</Text>
+                                <View style={styles.otpContainer}>
+                                    {otpRefs.map((ref, index) => (
+                                        <View
+                                            key={index}
+                                            style={[
+                                                styles.otpBox,
+                                                otpFocused[index] && styles.otpBoxFocused,
+                                                otp[index] !== '' && styles.otpBoxFilled
+                                            ]}>
+                                            <TextInput
+                                                ref={ref}
+                                                style={styles.otpInput}
+                                                placeholder="0"
+                                                value={otp[index]}
+                                                maxLength={1}
+                                                keyboardType="number-pad"
+                                                cursorColor={THEMECOLOR}
+                                                placeholderTextColor={THEMECOLOR_SECONDARY}
+                                                onChangeText={getOtp => handleOtpChange(index, getOtp)}
+                                                onFocus={() => handleOtpFocus(index, true)}
+                                                onBlur={() => handleOtpFocus(index, false)}
+                                                onKeyPress={event => {
+                                                    if (event.nativeEvent.key === 'Backspace') {
+                                                        handleBackspace(otp, setOtp, otpRefs);
+                                                    }
+                                                }}
+                                            />
+                                        </View>
+                                    ))}
+                                </View>
+                            </View>
+
+                            {/* Error Message */}
+                            {err ? (
+                                <View style={styles.errorContainer}>
+                                    <Text style={styles.errorText}>{err}</Text>
+                                </View>
+                            ) : null}
+
+                            {/* Resend OTP */}
+                            <TouchableOpacity
+                                activeOpacity={0.7}
+                                style={styles.resendButton}
+                                onPress={handleResendOTP}>
+                                <Text style={styles.resendText}>Resend OTP?</Text>
+                            </TouchableOpacity>
+
+                            {/* Submit Button */}
+                            <TouchableOpacity
+                                activeOpacity={0.8}
+                                onPress={changePassword}
+                                style={styles.submitButton}>
+                                <LinearGradient
+                                    colors={[THEMECOLOR, THEMECOLOR_VARIANT1]}
+                                    start={{ x: 0, y: 0 }}
+                                    end={{ x: 1, y: 0 }}
+                                    style={styles.buttonGradient}>
+                                    <Text style={styles.submitButtonText}>SUBMIT</Text>
+                                </LinearGradient>
+                            </TouchableOpacity>
+                        </View>
+                    </LinearGradient>
+                </ScrollView>
+            </KeyboardAvoidingView>
+        </View>
+    );
+}
+
+const styles = StyleSheet.create({
+    main: {
+        flex: 1,
+        backgroundColor: THEMECOLOR,
+    },
+    keyboardView: {
+        flex: 1,
+    },
+    scrollContent: {
+        flexGrow: 1,
+    },
+    linearGradient: {
+        flex: 1,
+        minHeight: responsiveHeight(100),
+        paddingTop: Platform.OS === 'ios' ? 60 : 70,
+    },
+    headerSection: {
+        alignItems: 'center',
+        paddingHorizontal: 24,
+        marginBottom: 40,
+    },
+    title: {
+        fontSize: 32,
+        fontWeight: '700',
+        color: '#ffffff',
+        marginBottom: 12,
+        letterSpacing: 0.5,
+    },
+    description: {
+        fontSize: 15,
+        color: 'rgba(255, 255, 255, 0.9)',
+        textAlign: 'center',
+        paddingHorizontal: 20,
+        lineHeight: 22,
+    },
+    formContainer: {
+        flex: 1,
+        backgroundColor: '#ffffff',
+        borderTopLeftRadius: 32,
+        borderTopRightRadius: 32,
+        paddingHorizontal: responsiveScreenWidth(6),
+        paddingTop: 40,
+        paddingBottom: 40,
+        ...Platform.select({
+            ios: {
+                shadowColor: '#000',
+                shadowOffset: { width: 0, height: -4 },
+                shadowOpacity: 0.1,
+                shadowRadius: 12,
+            },
+            android: {
+                elevation: 12,
+            },
+        }),
+    },
+    inputWrapper: {
+        marginBottom: 20,
+    },
+    inputLabel: {
+        fontSize: 14,
+        fontWeight: '600',
+        color: THEMECOLOR_SECONDARY,
+        marginBottom: 8,
+        marginLeft: 4,
+    },
+    inputContainer: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        backgroundColor: '#f8fafc',
+        borderRadius: 16,
+        borderWidth: 2,
+        borderColor: '#e2e8f0',
+        paddingHorizontal: 16,
+        height: 56,
+        ...Platform.select({
+            ios: {
+                shadowColor: '#000',
+                shadowOffset: { width: 0, height: 2 },
+                shadowOpacity: 0.05,
+                shadowRadius: 4,
+            },
+            android: {
+                elevation: 2,
+            },
+        }),
+    },
+    inputContainerFocused: {
+        borderColor: THEMECOLOR,
+        backgroundColor: '#ffffff',
+        ...Platform.select({
+            ios: {
+                shadowColor: THEMECOLOR,
+                shadowOffset: { width: 0, height: 4 },
+                shadowOpacity: 0.2,
+                shadowRadius: 8,
+            },
+            android: {
+                elevation: 4,
+            },
+        }),
+    },
+    inputContainerError: {
+        borderColor: '#ef4444',
+    },
+    input: {
+        flex: 1,
+        fontSize: 15,
+        color: '#1f2937',
+        padding: 0,
+    },
+    otpWrapper: {
+        marginBottom: 20,
+        marginTop: 10,
+    },
+    otpContainer: {
+        flexDirection: 'row',
+        justifyContent: 'space-between',
+        alignItems: 'center',
+    },
+    otpBox: {
+        width: '15%',
+        aspectRatio: 1,
+        backgroundColor: '#f8fafc',
+        borderRadius: 12,
+        borderWidth: 2,
+        borderColor: '#e2e8f0',
+        justifyContent: 'center',
+        alignItems: 'center',
+        ...Platform.select({
+            ios: {
+                shadowColor: '#000',
+                shadowOffset: { width: 0, height: 2 },
+                shadowOpacity: 0.05,
+                shadowRadius: 4,
+            },
+            android: {
+                elevation: 2,
+            },
+        }),
+    },
+    otpBoxFocused: {
+        borderColor: THEMECOLOR,
+        backgroundColor: '#ffffff',
+        ...Platform.select({
+            ios: {
+                shadowColor: THEMECOLOR,
+                shadowOffset: { width: 0, height: 4 },
+                shadowOpacity: 0.2,
+                shadowRadius: 8,
+            },
+            android: {
+                elevation: 4,
+            },
+        }),
+    },
+    otpBoxFilled: {
+        borderColor: THEMECOLOR,
+        backgroundColor: '#fff7ed',
+    },
+    otpInput: {
+        fontSize: 20,
+        fontWeight: '600',
+        color: '#1f2937',
+        textAlign: 'center',
+        width: '100%',
+        padding: 0,
+    },
+    errorContainer: {
+        backgroundColor: '#fef2f2',
+        borderRadius: 12,
+        padding: 12,
+        marginBottom: 16,
+        borderLeftWidth: 4,
+        borderLeftColor: '#ef4444',
+    },
+    errorText: {
+        color: '#dc2626',
+        fontSize: 14,
+        fontWeight: '500',
+    },
+    resendButton: {
+        alignSelf: 'center',
+        marginBottom: 24,
+        paddingVertical: 8,
+        paddingHorizontal: 12,
+    },
+    resendText: {
+        color: THEMECOLOR,
+        fontSize: 14,
+        fontWeight: '600',
+    },
+    submitButton: {
+        borderRadius: 16,
+        overflow: 'hidden',
+        height: 56,
+        ...Platform.select({
+            ios: {
+                shadowColor: THEMECOLOR,
+                shadowOffset: { width: 0, height: 4 },
+                shadowOpacity: 0.3,
+                shadowRadius: 8,
+            },
+            android: {
+                elevation: 6,
+            },
+        }),
+    },
+    buttonGradient: {
+        flex: 1,
+        height: '100%',
+        alignItems: 'center',
+        justifyContent: 'center',
+    },
+    submitButtonText: {
+        color: '#ffffff',
+        fontSize: 18,
+        fontWeight: '700',
+        letterSpacing: 1,
+    },
+});
+
+export default ChangePassword;

@@ -1,13 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import {
-  View,
-  Text,
-  StyleSheet,
-  Platform,
-  LogBox,
-  StatusBar,
-  Dimensions,
-} from 'react-native';
+import { View, Text, StyleSheet, Platform, LogBox, StatusBar, Dimensions, } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
@@ -35,16 +27,9 @@ import Statement from './Component/Statement';
 
 // Commented Screens - Uncomment as needed
 import Splace from './Component/Splace';
-// import AllTransaction from './Component/AllTransactions';
 import Recharge from './Component/Recharge';
 import WebviewComponent from './Component/WebviewComponent';
-// import Live_Data from './Component/Live_Data';
-// import ChangePassword from './Component/ChangePassword';
-// import Admin from './Component/Admin';
-// import Reading_Statement from './Component/Reading_Statement';
-// import Notification_screen from './Component/Notification_screen';
 import UserInfo from './Component/UserInfo';
-// import CustomDropdown from './Component/CustomDropdown';
 import Payment from './Component/Payment';
 import EditEmail from './Component/EditEmail';
 import EditEmailPreference from './Component/EditEmailPreference';
@@ -53,6 +38,8 @@ import EditSmsPreference from './Component/EditSmsPreference';
 import PaymentStatus from './Component/PaymentStatus';
 import Live_Data from './Component/LiveData';
 import Notification_screen from './Component/Notification_screen';
+import ChangePassword from './Component/ChangePassword';
+import Admin from './Component/Admin';
 
 const Stack = createNativeStackNavigator();
 const themeColor = getEnvVars().THEMECOLOR;
@@ -255,13 +242,12 @@ function App() {
             options={getHeaderOptions('Statements')}
           />
 
-          {/* Recharge is now part of BottomNavigator tabs, not a separate screen
           <Stack.Screen
             name="Recharge"
             component={Recharge}
             options={getHeaderOptions('Recharge')}
           />
-          */}
+
 
           <Stack.Screen
             name="Payment"
@@ -290,11 +276,11 @@ function App() {
             options={getHeaderOptions('Details')}
           />
 
-          {/* <Stack.Screen
+          <Stack.Screen
             name="Change Password"
             component={ChangePassword}
             options={{ headerShown: false }}
-          /> */}
+          />
 
           <Stack.Screen
             name="Change Email ID"
@@ -332,14 +318,12 @@ function App() {
             options={getHeaderOptions('Notifications')}
           />
 
-
-          {/* Admin
           <Stack.Screen
             name="Admin"
             component={Admin}
             options={{ headerShown: false }}
           />
-          */}
+
 
         </Stack.Navigator>
       </NavigationContainer>

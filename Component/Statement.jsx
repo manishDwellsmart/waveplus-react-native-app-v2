@@ -32,7 +32,7 @@ const StatementItem = React.memo(({ item, index, onDownload }) => (
           source={require("../Images/pdf_icon.jpg")}
           style={styles.pdfIcon}
         />
-        <Text style={styles.pdfText}>Download</Text>
+        <Text style={styles.pdfText}>Open Pdf</Text>
       </TouchableOpacity>
     </View>
 
@@ -490,7 +490,7 @@ function Statement({ route, responseData: propResponseData } = {}) {
 
       const options = {
         html: htmlContent,
-        fileName: `invoice_${invoiceData.invoiceId}_${new Date().getTime()}`,
+        fileName: `${flatNo}_${invoiceData.billingMonth}_invoice.pdf`,
       };
 
       const file = await generatePDF(options);
@@ -582,7 +582,7 @@ function Statement({ route, responseData: propResponseData } = {}) {
                       source={require("../Images/pdf_icon.jpg")}
                       style={styles.pdfIcon}
                     />
-                    <Text style={styles.pdfText}>Download</Text>
+                    <Text style={styles.pdfText}>Open Pdf</Text>
                   </TouchableOpacity>
                 </View>
 

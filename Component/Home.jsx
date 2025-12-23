@@ -37,17 +37,19 @@ const THEMECOLOR_SECONDARY = getEnvVars().THEMECOLOR_SECONDARY;
 const GRIDCOLOR = getEnvVars().GRIDCOLOR;
 const DGCOLOR = getEnvVars().DGCOLOR;
 
+const THEMECOLOR_VARIANT1 = '#cbcbcbff';
 const height = Dimensions.get('window').height;
 const Devicewidth = Dimensions.get('window').width;
 const isSmallScreen = Math.min(height) < 800;
 
 function formatDate(ts) {
-  return dayjs.utc(ts).tz('Asia/Kolkata').format('DD MMM HH:00   ');
+  return dayjs(ts).format('DD MMM HH:00   ');
 }
 
 const isTimestampFromCurrentMonthOrWeekIST = timestamp => {
-  const currentDateIST = dayjs().tz('Asia/Kolkata');
-  const dateFromTimestamp = dayjs(timestamp).tz('Asia/Kolkata');
+
+  const currentDateIST = dayjs();
+  const dateFromTimestamp = dayjs(timestamp);
 
   const currentWeekStartIST = currentDateIST.startOf('week');
   const currentWeekEndIST = currentDateIST.endOf('week');
@@ -330,13 +332,13 @@ function Home(props) {
                     showsHorizontalScrollIndicator={false}
                     bounces={true}
                     scrollEnabled={true}
-                    contentContainerStyle={{ paddingVertical: 20, paddingLeft: 10 }}>
+                    contentContainerStyle={{ paddingVertical: 10, paddingLeft: 10 }}>
                     <LineChart
                       data={ebData}
                       data2={dgData}
                       height={isSmallScreen ? responsiveScreenHeight(37) : responsiveScreenHeight(30)}
                       width={chartWidth}
-                      spacing={60}
+                      spacing={40}
                       initialSpacing={20}
                       color1={GRIDCOLOR}
                       color2={DGCOLOR}
@@ -346,6 +348,15 @@ function Home(props) {
                       dataPointsWidth={6}
                       dataPointsColor1={GRIDCOLOR}
                       dataPointsColor2={DGCOLOR}
+                      areaChart
+                      startFillColor1={THEMECOLOR_VARIANT1}
+                      endFillColor1={THEMECOLOR_VARIANT1}
+                      startFillColorOpacity1={0.3}
+                      endFillColorOpacity1={0.1}
+                      startFillColor2={DGCOLOR}
+                      endFillColor2={DGCOLOR}
+                      startFillColorOpacity2={0.3}
+                      endFillColorOpacity2={0.1}
                       textShiftY={-2}
                       textShiftX={-5}
                       textFontSize={10}
@@ -366,7 +377,7 @@ function Home(props) {
                         radius: 6,
                         pointerLabelWidth: 100,
                         pointerLabelHeight: 90,
-                        activatePointersOnLongPress: true,
+                        activatePointersOnLongPress: false,
                         autoAdjustPointerLabelPosition: false,
                         pointerLabelComponent: items => {
                           return (
@@ -601,7 +612,8 @@ const Styles = StyleSheet.create({
     width: responsiveScreenWidth(25),
     justifyContent: 'center',
     marginTop: -30,
-    marginLeft: -40,
+    marginLeft: -20,
+    zIndex: 1,
   },
   pointerCard: {
     paddingHorizontal: responsiveScreenWidth(3),

@@ -1,18 +1,6 @@
 import {
-    StyleSheet,
-    View,
-    Text,
-    TextInput,
-    TouchableOpacity,
-    ActivityIndicator,
-    Alert,
-    BackHandler,
-    StatusBar,
-    KeyboardAvoidingView,
-    Platform,
-    ScrollView,
-    Dimensions,
-
+    StyleSheet, View, Text, TextInput, TouchableOpacity, ActivityIndicator, Alert, BackHandler,
+    StatusBar, KeyboardAvoidingView, Platform, ScrollView, Dimensions,
 } from 'react-native';
 import React, { useEffect, useState } from 'react';
 import { useNavigation } from '@react-navigation/native';
@@ -29,8 +17,8 @@ import {
 import { putInSharedPref, getFromSharedPref, removeFromSharedPref } from './ApiService';
 import { updateBalance } from './Redux-toolkit-reducer/updateBalance';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import OpenEye from '../Images/eye-open.svg';
-import CloseEye from '../Images/eye-close.svg';
+import EyeOpen from '../Images/eye-open.svg';
+import EyeClose from '../Images/eye-close.svg';
 import Key from "../Images/key1.svg";
 import User from '../Images/user.svg';
 import { GetDeviceToken } from '../utils/GetDeviceToken';
@@ -98,8 +86,29 @@ function LoginPage() {
     );
 
     useEffect(() => {
+        // Clear authentication keys
         removeFromSharedPref('authKey');
         removeFromSharedPref('fingerprintRegistered');
+        const accountSpecificKeys = [
+            'lastDG',
+            'lastGrid',
+            'lastvphaseR',
+            'lastvphaseY',
+            'lastvphaseB',
+            'cPhaseR',
+            'cPhaseY',
+            'cPhaseB',
+            'runningLoad',
+            'lastReadingTime',
+            'relayStatus',
+            'lastEnergySource',
+        ];
+
+        AsyncStorage.multiRemove(accountSpecificKeys).then(() => {
+            console.log('Previous account data cleared from AsyncStorage');
+        }).catch(error => {
+            console.error('Error clearing previous account data:', error);
+        });
     }, [])
 
     const getValidDeviceToken = async (retries = 2, delay = 1000) => {
@@ -183,6 +192,24 @@ function LoginPage() {
                     setUserType('User');
                     await setAuthKey(response.authKey);
                     await putInSharedPref(refreshTokenKey, response.refreshToken.trim());
+
+                    const accountSpecificKeys = [
+                        'lastDG',
+                        'lastGrid',
+                        'lastvphaseR',
+                        'lastvphaseY',
+                        'lastvphaseB',
+                        'cPhaseR',
+                        'cPhaseY',
+                        'cPhaseB',
+                        'runningLoad',
+                        'lastReadingTime',
+                        'relayStatus',
+                        'lastEnergySource',
+                    ];
+
+                    await AsyncStorage.multiRemove(accountSpecificKeys);
+                    console.log('Previous account live data cleared after successful login');
 
                     if (mpin) {
                         navigation.replace('Login_Pin');
@@ -334,9 +361,9 @@ function LoginPage() {
                                             activeOpacity={0.7}
                                             style={styles.eyeIcon}>
                                             {isVisible ? (
-                                                <OpenEye height={22} width={22} />
+                                                <EyeOpen height={22} width={22} />
                                             ) : (
-                                                <CloseEye height={22} width={22} />
+                                                <EyeClose height={22} width={22} />
                                             )}
                                         </TouchableOpacity>
                                     </View>

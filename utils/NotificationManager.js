@@ -5,13 +5,22 @@ const STORAGE_KEY = 'USER_NOTIFICATIONS';
 
 export const NotificationManager = {
     // Save a new notification
-    saveNotification: async (notification) => {
+    saveNotification: async (notification, messageId) => {
         try {
             const existingData = await AsyncStorage.getItem(STORAGE_KEY);
             let notifications = existingData ? JSON.parse(existingData) : [];
 
+            const id = messageId || Date.now().toString();
+
+            // Check if notification already exists
+            const alreadyExists = notifications.find(n => n.id === id);
+            if (alreadyExists) {
+                console.log('Notification already exists, skipping save:', id);
+                return notifications;
+            }
+
             const newNotification = {
-                id: Date.now().toString(),
+                id: id,
                 title: notification.title,
                 body: notification.body,
                 receivedAt: new Date().toISOString(),

@@ -42,7 +42,6 @@ export default function ForgotPassword({ isVisible, close }) {
                     data = {},
                     {
                         headers: headers,
-                        timeout: 30000, // 30 seconds timeout
                     }
                 );
 

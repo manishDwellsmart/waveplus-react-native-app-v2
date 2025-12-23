@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import {
-    View, Text, ActivityIndicator, ScrollView, Switch, StyleSheet, SafeAreaView, Modal,
-    TouchableOpacity, StatusBar, Platform, Dimensions,
+    View, Text, ActivityIndicator, ScrollView, Switch, StyleSheet, Modal,
+    TouchableOpacity, StatusBar, Platform, Dimensions, useWindowDimensions,
 } from 'react-native';
 import Ic_eb from '../Images/ic_eb.svg';
 import Ic_dg from '../Images/ic_dg_24.svg';
@@ -14,20 +14,17 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useNavigation } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import LinearGradient from 'react-native-linear-gradient';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import Icon from 'react-native-vector-icons/MaterialIcons';
 
-const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get('window');
-const isSmallDevice = SCREEN_WIDTH < 375;
-const size = responsiveScreenWidth(Platform.OS === 'ios' ? 20 : 22);
-const width = size * 0.1;
-const cropDegree = 90;
-const textOffset = width;
-const textWidth = size - textOffset * 2;
-const textHeight = size * (1 - cropDegree / 360);
 const themeColor = getEnvVars().THEMECOLOR;
 
 const Live_Data = () => {
-    const [isHomePage, setIsHomePage] = useState(false);
+    const { width: SCREEN_WIDTH } = useWindowDimensions();
+    const isSmallDevice = SCREEN_WIDTH < 375;
+    const size = responsiveScreenWidth(22);
+    const gaugeWidth = size * 0.1;
+
     const [liveData, setData] = useState([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState('');
@@ -81,20 +78,20 @@ const Live_Data = () => {
                     AsyncStorage.multiRemove(removeItem).then(() => {
                         console.log('Previous data cleared');
                         const saveItem = {
-                            lastDG: String(response.data.entityObject.meterReadings.dgReading),
+                            lastDG: String(response.data.entityObject.meterReadings?.dgReading ?? ''),
                             lastGrid: String(
-                                response.data.entityObject.meterReadings.gridReading,
+                                response.data.entityObject.meterReadings?.gridReading ?? '',
                             ),
-                            lastvphaseR: String(response.data.entityObject.vPhaseR),
-                            lastvphaseY: String(response.data.entityObject.vPhaseY),
-                            lastvphaseB: String(response.data.entityObject.vPhaseB),
-                            cPhaseR: String(response.data.entityObject.cPhaseR),
-                            cPhaseY: String(response.data.entityObject.cPhaseY),
-                            cPhaseB: String(response.data.entityObject.cPhaseB),
-                            runningLoad: String(response.data.entityObject.powerKW),
+                            lastvphaseR: String(response.data.entityObject.vPhaseR ?? ''),
+                            lastvphaseY: String(response.data.entityObject.vPhaseY ?? ''),
+                            lastvphaseB: String(response.data.entityObject.vPhaseB ?? ''),
+                            cPhaseR: String(response.data.entityObject.cPhaseR ?? ''),
+                            cPhaseY: String(response.data.entityObject.cPhaseY ?? ''),
+                            cPhaseB: String(response.data.entityObject.cPhaseB ?? ''),
+                            runningLoad: String(response.data.entityObject.powerKW ?? ''),
                             lastReadingTime: JSON.stringify([date[0], '  ', time]),
-                            relayStatus: String(response.data.entityObject.relayStatus),
-                            lastEnergySource: String(response.data.entityObject.energySource),
+                            relayStatus: String(response.data.entityObject.relayStatus ?? ''),
+                            lastEnergySource: String(response.data.entityObject.energySource ?? ''),
                         };
 
                         AsyncStorage.multiSet(Object.entries(saveItem)).then(() => {
@@ -238,233 +235,230 @@ const Live_Data = () => {
         );
     }
 
-    const fillY = liveData ? Number(liveData.vPhaseY) + 1 : 0;
-    const fillB = liveData ? Number(liveData.vPhaseB) + 1 : 0;
-    const fillR = liveData ? Number(liveData.vPhaseR) + 1 : 0;
-    const cPhaseR = liveData ? Number(liveData.cPhaseR) + 1 : 0;
-    const cPhaseY = liveData ? Number(liveData.cPhaseY) + 1 : 0;
-    const cPhaseB = liveData ? Number(liveData.cPhaseB) + 1 : 0;
+    const fillY = liveData ? Number(liveData.vPhaseY || 0) + 1 : 0;
+    const fillB = liveData ? Number(liveData.vPhaseB || 0) + 1 : 0;
+    const fillR = liveData ? Number(liveData.vPhaseR || 0) + 1 : 0;
+    const cPhaseR = liveData ? Number(liveData.cPhaseR || 0) + 1 : 0;
+    const cPhaseY = liveData ? Number(liveData.cPhaseY || 0) + 1 : 0;
+    const cPhaseB = liveData ? Number(liveData.cPhaseB || 0) + 1 : 0;
     const cAvg = (cPhaseR + cPhaseY + cPhaseB) / 3;
 
     return (
-        <View style={styles.mainContainer}>
-            <View style={[styles.headerBackground, {
-                height: Platform.OS === 'ios' ? insets.top + 40 : insets.top + 30
-            }]}>
-                <StatusBar
-                    backgroundColor={Platform.OS === 'android' ? themeColor : 'transparent'}
-                    translucent
-                    barStyle="light-content"
-                />
-            </View>
-
-            <View style={[styles.safeArea, {
-                paddingTop: Platform.OS === 'ios' ? insets.top : insets.top + 5
-            }]}>
-                <ScrollView
-                    contentContainerStyle={styles.scrollContent}
-                    showsVerticalScrollIndicator={false}
-                >
-                    {/* Header Section */}
-                    <View style={styles.headerCard}>
-                        <View style={styles.statusRow}>
-                            <View style={styles.statusItem}>
-                                {liveData && liveData.energySource === 'EB' || (!liveData && lastEnergySource === 'EB') ? (
-                                    <BlinkingView icon={<Ic_eb width={24} height={24} />} />
-                                ) : (
-                                    <Ic_eb width={24} height={24} style={{ opacity: 1 }} />
-                                )}
-                                <Text style={styles.statusLabel}>Grid</Text>
-                                <Text style={styles.statusValue}>
-                                    {liveData ? liveData.meterReadings.gridReading : lastGrid} k
-                                </Text>
-                            </View>
-
-                            <View style={styles.divider} />
-
-                            <View style={styles.statusItem}>
-                                {liveData && liveData.energySource === 'DG' || (!liveData && lastEnergySource === 'DG') ? (
-                                    <BlinkingView icon={<Ic_dg width={24} height={24} />} />
-                                ) : (
-                                    <Ic_dg width={24} height={24} style={{ opacity: 1 }} />
-                                )}
-                                <Text style={styles.statusLabel}>DG</Text>
-                                <Text style={styles.statusValue}>
-                                    {liveData ? liveData.meterReadings.dgReading : lastDG} k
-                                </Text>
-                            </View>
-
-                            <View style={styles.divider} />
-
-                            <View style={styles.statusItem}>
-                                {liveData || timer < 1 ? (
-                                    <TouchableOpacity onPress={fetchData} style={styles.refreshButton}>
-                                        <Icon name="refresh" size={22} color={themeColor} />
-                                        <Text style={styles.refreshText}>Refresh</Text>
-                                    </TouchableOpacity>
-                                ) : (
-                                    <TouchableOpacity onPress={() => setShowModal(true)} style={styles.refreshButton}>
-                                        <Icon name="refresh" size={22} color="#ccc" />
-                                        <Text style={[styles.refreshText, { color: '#ccc' }]}>{minutes}:{seconds}</Text>
-                                    </TouchableOpacity>
-                                )}
-                            </View>
+        <SafeAreaView style={styles.mainContainer}>
+            <ScrollView
+                contentContainerStyle={styles.scrollContent}
+                showsVerticalScrollIndicator={false}
+            >
+                {/* Header Section */}
+                <View style={styles.headerCard}>
+                    <View style={styles.statusRow}>
+                        <View style={styles.statusItem}>
+                            {liveData && liveData.energySource === 'EB' || (!liveData && lastEnergySource === 'EB') ? (
+                                <BlinkingView icon={<Ic_eb width={24} height={24} />} />
+                            ) : (
+                                <Ic_eb width={24} height={24} style={{ opacity: 1 }} />
+                            )}
+                            <Text style={[styles.statusLabel, { fontSize: isSmallDevice ? 11 : 12 }]}>Grid</Text>
+                            <Text style={[styles.statusValue, { fontSize: isSmallDevice ? 15 : 16 }]}>
+                                {liveData ? (liveData.meterReadings?.gridReading ?? '0') : lastGrid} k
+                            </Text>
                         </View>
 
-                        {!liveData && (
-                            <View style={styles.lastSyncedContainer}>
-                                <View style={styles.lastSyncedLabelContainer}>
-                                    <Text style={styles.lastSyncedLabel}>last synced</Text>
-                                </View>
+                        <View style={styles.divider} />
 
-                                <View style={styles.lastSyncedTimeContainer}>
-                                    <View style={styles.lastSyncedTimeRow}>
-                                        {lastReadingTime && lastReadingTime.map((time, index) => (
-                                            <Text key={index} style={styles.lastSyncedTimeText}>
-                                                {time}
-                                            </Text>
-                                        ))}
-                                    </View>
-                                </View>
-                            </View>
-                        )}
+                        <View style={styles.statusItem}>
+                            {liveData && liveData.energySource === 'DG' || (!liveData && lastEnergySource === 'DG') ? (
+                                <BlinkingView icon={<Ic_dg width={24} height={24} />} />
+                            ) : (
+                                <Ic_dg width={24} height={24} style={{ opacity: 1 }} />
+                            )}
+                            <Text style={[styles.statusLabel, { fontSize: isSmallDevice ? 11 : 12 }]}>DG</Text>
+                            <Text style={[styles.statusValue, { fontSize: isSmallDevice ? 15 : 16 }]}>
+                                {liveData ? (liveData.meterReadings?.dgReading ?? '0') : lastDG} k
+                            </Text>
+                        </View>
+
+                        <View style={styles.divider} />
+
+                        <View style={styles.statusItem}>
+                            {liveData || timer < 1 ? (
+                                <TouchableOpacity onPress={fetchData} style={styles.refreshButton}>
+                                    <Icon name="refresh" size={22} color={themeColor} />
+                                    <Text style={[styles.refreshText, { fontSize: isSmallDevice ? 12 : 13 }]}>Refresh</Text>
+                                </TouchableOpacity>
+                            ) : (
+                                <TouchableOpacity onPress={() => setShowModal(true)} style={styles.refreshButton}>
+                                    <Icon name="refresh" size={22} color="#ccc" />
+                                    <Text style={[styles.refreshText, { color: '#ccc', fontSize: isSmallDevice ? 12 : 13 }]}>{minutes}:{seconds}</Text>
+                                </TouchableOpacity>
+                            )}
+                        </View>
                     </View>
 
-                    {/* Generator Control Card */}
-                    <LinearGradient colors={['#ffffff', '#f8f9fa']} style={styles.controlCard}>
-                        <View style={styles.controlHeader}>
-                            <Text style={styles.cardTitle}>Control</Text>
-                            <View style={styles.switchContainer}>
-                                <Text style={[styles.switchLabel, { color: toggleValue ? themeColor : 'gray' }]}>
+                    {/* <View style={styles.divider} /> */}
+
+                    {!liveData && (
+                        <View style={styles.lastSyncedContainer}>
+                            <View style={styles.lastSyncedLabelContainer}>
+                                <Text style={[styles.lastSyncedLabel, { fontSize: isSmallDevice ? 12 : 13 }]}>last synced</Text>
+                            </View>
+
+                            <View style={styles.lastSyncedTimeContainer}>
+                                <View style={styles.lastSyncedTimeRow}>
+                                    {lastReadingTime && lastReadingTime.map((time, index) => (
+                                        <Text key={index} style={[styles.lastSyncedTimeText, { fontSize: isSmallDevice ? 13 : 14 }]}>
+                                            {time}
+                                        </Text>
+                                    ))}
+                                </View>
+                            </View>
+                        </View>
+                    )}
+                </View>
+
+                {/* Generator Control Card */}
+                <LinearGradient
+                    colors={toggleValue ? ['#fff', '#e3f2fd'] : ['#ffffff', '#f8f9fa']}
+                    style={[styles.controlCard, toggleValue && styles.controlCardActive]}
+                >
+                    <View style={styles.controlHeader}>
+                        <View style={styles.controlTitleContainer}>
+                            <View>
+                                <Text style={[styles.cardTitle, { fontSize: isSmallDevice ? 17 : 18, marginBottom: 0 }]}>
+                                    Control
+                                </Text>
+                            </View>
+                        </View>
+
+                        <View style={styles.switchWrapper}>
+                            <View style={[styles.statusBadge, toggleValue ? styles.statusBadgeActive : styles.statusBadgeInactive]}>
+                                <Text style={[styles.statusText, toggleValue ? styles.statusTextActive : styles.statusTextInactive]}>
                                     {toggleValue ? 'ON' : 'OFF'}
                                 </Text>
-                                <Switch
-                                    trackColor={{ false: "#767577", true: themeColor + "80" }}
-                                    thumbColor={toggleValue ? themeColor : "#f4f3f4"}
-                                    ios_backgroundColor="#3e3e3e"
-                                    onValueChange={handleToggleChange}
-                                    value={toggleValue}
-                                    style={Platform.OS === 'ios' ? { transform: [{ scaleX: 0.9 }, { scaleY: 0.9 }] } : {}}
-                                />
                             </View>
+                            <Switch
+                                trackColor={{ false: "#e0e0e0", true: themeColor + "50" }}
+                                thumbColor={toggleValue ? themeColor : "#f5f5f5"}
+                                ios_backgroundColor="#e0e0e0"
+                                onValueChange={handleToggleChange}
+                                value={toggleValue}
+                                style={{ transform: [{ scaleX: 1.1 }, { scaleY: 1.1 }] }}
+                            />
                         </View>
-                    </LinearGradient>
+                    </View>
+                </LinearGradient>
 
-                    {/* Voltage Card */}
-                    <LinearGradient colors={['#ffffff', '#f0f4f8']} style={styles.metricsCard}>
-                        <Text style={styles.cardTitle}>Voltage (V)</Text>
-                        <View style={styles.gaugeRow}>
-                            <View style={styles.gaugeWrapper}>
-                                <AnimatedCircularProgress
-                                    size={size}
-                                    width={width}
-                                    fill={fillR ? Number(fillR) / 3 : lastvPhaseR / 3}
-                                    tintColor="#FF5252"
-                                    backgroundColor="#eee"
-                                    rotation={0}
-                                    lineCap="round"
-                                >
-                                    {() => <Text style={styles.gaugeValue}>{liveData?.vPhaseR || lastvPhaseR}</Text>}
-                                </AnimatedCircularProgress>
-                                <Text style={styles.phaseLabel}>R</Text>
-                            </View>
-                            <View style={styles.gaugeWrapper}>
-                                <AnimatedCircularProgress
-                                    size={size}
-                                    width={width}
-                                    fill={fillY ? Number(fillY) / 3 : lastvPhaseY / 3}
-                                    tintColor="#FFD740"
-                                    backgroundColor="#eee"
-                                    rotation={0}
-                                    lineCap="round"
-                                >
-                                    {() => <Text style={styles.gaugeValue}>{liveData?.vPhaseY || lastvPhaseY}</Text>}
-                                </AnimatedCircularProgress>
-                                <Text style={styles.phaseLabel}>Y</Text>
-                            </View>
-                            <View style={styles.gaugeWrapper}>
-                                <AnimatedCircularProgress
-                                    size={size}
-                                    width={width}
-                                    fill={fillB ? Number(fillB) / 3 : lastvPhaseB / 3}
-                                    tintColor="#448AFF"
-                                    backgroundColor="#eee"
-                                    rotation={0}
-                                    lineCap="round"
-                                >
-                                    {() => <Text style={styles.gaugeValue}>{liveData?.vPhaseB || lastvPhaseB}</Text>}
-                                </AnimatedCircularProgress>
-                                <Text style={styles.phaseLabel}>B</Text>
-                            </View>
+                <LinearGradient colors={['#ffffff', '#f0f4f8']} style={styles.metricsCard}>
+                    <Text style={[styles.cardTitle, { fontSize: isSmallDevice ? 17 : 18, paddingLeft: 16, paddingTop: 12 }]}>Voltage (V)</Text>
+                    <View style={styles.gaugeRow}>
+                        <View style={styles.gaugeWrapper}>
+                            <AnimatedCircularProgress
+                                size={size}
+                                width={gaugeWidth}
+                                fill={fillR ? Number(fillR) / 3 : lastvPhaseR / 3}
+                                tintColor="#FF5252"
+                                backgroundColor="#eee"
+                                rotation={0}
+                                lineCap="round"
+                            >
+                                {() => <Text style={[styles.gaugeValue, { fontSize: isSmallDevice ? 14 : 15 }]}>{liveData?.vPhaseR || lastvPhaseR}</Text>}
+                            </AnimatedCircularProgress>
+                            <Text style={[styles.phaseLabel, { fontSize: isSmallDevice ? 12 : 13 }]}>R</Text>
                         </View>
-                    </LinearGradient>
-
-                    {/* Current Card */}
-                    <LinearGradient colors={['#ffffff', '#f0f4f8']} style={styles.metricsCard}>
-                        <Text style={styles.cardTitle}>Current (A)</Text>
-                        <View style={styles.gaugeRow}>
-                            <View style={styles.gaugeWrapper}>
-                                <AnimatedCircularProgress
-                                    size={size}
-                                    width={width}
-                                    fill={cPhaseR ? Number(cAvg) : 0}
-                                    tintColor="#FF5252"
-                                    backgroundColor="#eee"
-                                    rotation={0}
-                                    lineCap="round"
-                                >
-                                    {() => <Text style={styles.gaugeValue}>{liveData?.cPhaseR || lastcPhaseR}</Text>}
-                                </AnimatedCircularProgress>
-                                <Text style={styles.phaseLabel}>R</Text>
-                            </View>
-                            <View style={styles.gaugeWrapper}>
-                                <AnimatedCircularProgress
-                                    size={size}
-                                    width={width}
-                                    fill={cPhaseY ? Number(cAvg) : 0}
-                                    tintColor="#FFD740"
-                                    backgroundColor="#eee"
-                                    rotation={0}
-                                    lineCap="round"
-                                >
-                                    {() => <Text style={styles.gaugeValue}>{liveData?.cPhaseY || lastcPhaseY}</Text>}
-                                </AnimatedCircularProgress>
-                                <Text style={styles.phaseLabel}>Y</Text>
-                            </View>
-                            <View style={styles.gaugeWrapper}>
-                                <AnimatedCircularProgress
-                                    size={size}
-                                    width={width}
-                                    fill={cPhaseB ? Number(cAvg) : 0}
-                                    tintColor="#448AFF"
-                                    backgroundColor="#eee"
-                                    rotation={0}
-                                    lineCap="round"
-                                >
-                                    {() => <Text style={styles.gaugeValue}>{liveData?.cPhaseB || lastcPhaseB}</Text>}
-                                </AnimatedCircularProgress>
-                                <Text style={styles.phaseLabel}>B</Text>
-                            </View>
+                        <View style={styles.gaugeWrapper}>
+                            <AnimatedCircularProgress
+                                size={size}
+                                width={gaugeWidth}
+                                fill={fillY ? Number(fillY) / 3 : lastvPhaseY / 3}
+                                tintColor="#FFD740"
+                                backgroundColor="#eee"
+                                rotation={0}
+                                lineCap="round"
+                            >
+                                {() => <Text style={[styles.gaugeValue, { fontSize: isSmallDevice ? 14 : 15 }]}>{liveData?.vPhaseY || lastvPhaseY}</Text>}
+                            </AnimatedCircularProgress>
+                            <Text style={[styles.phaseLabel, { fontSize: isSmallDevice ? 12 : 13 }]}>Y</Text>
                         </View>
-                    </LinearGradient>
+                        <View style={styles.gaugeWrapper}>
+                            <AnimatedCircularProgress
+                                size={size}
+                                width={gaugeWidth}
+                                fill={fillB ? Number(fillB) / 3 : lastvPhaseB / 3}
+                                tintColor="#448AFF"
+                                backgroundColor="#eee"
+                                rotation={0}
+                                lineCap="round"
+                            >
+                                {() => <Text style={[styles.gaugeValue, { fontSize: isSmallDevice ? 14 : 15 }]}>{liveData?.vPhaseB || lastvPhaseB}</Text>}
+                            </AnimatedCircularProgress>
+                            <Text style={[styles.phaseLabel, { fontSize: isSmallDevice ? 12 : 13 }]}>B</Text>
+                        </View>
+                    </View>
+                </LinearGradient>
 
-                    {/* Running Load Card */}
-                    <LinearGradient
-                        colors={[themeColor, '#ff9057']}
-                        start={{ x: 0, y: 0 }}
-                        end={{ x: 1, y: 1 }}
-                        style={styles.loadCard}
-                    >
-                        <Text style={styles.loadTitle}>Total Running Load</Text>
-                        <Text style={styles.loadValue}>
-                            {liveData && liveData.powerKW !== '' ? liveData.powerKW : lastRunningLoad} k
-                        </Text>
-                        <Icon name="electric-bolt" size={36} color="rgba(255,255,255,0.2)" style={styles.loadIcon} />
-                    </LinearGradient>
+                <LinearGradient colors={['#ffffff', '#f0f4f8']} style={styles.metricsCard}>
+                    <Text style={[styles.cardTitle, { fontSize: isSmallDevice ? 17 : 18, paddingLeft: 16, paddingTop: 12 }]}>Current (A)</Text>
+                    <View style={styles.gaugeRow}>
+                        <View style={styles.gaugeWrapper}>
+                            <AnimatedCircularProgress
+                                size={size}
+                                width={gaugeWidth}
+                                fill={cPhaseR ? Number(cAvg) : 0}
+                                tintColor="#FF5252"
+                                backgroundColor="#eee"
+                                rotation={0}
+                                lineCap="round"
+                            >
+                                {() => <Text style={[styles.gaugeValue, { fontSize: isSmallDevice ? 14 : 15 }]}>{liveData?.cPhaseR || lastcPhaseR}</Text>}
+                            </AnimatedCircularProgress>
+                            <Text style={[styles.phaseLabel, { fontSize: isSmallDevice ? 12 : 13 }]}>R</Text>
+                        </View>
+                        <View style={styles.gaugeWrapper}>
+                            <AnimatedCircularProgress
+                                size={size}
+                                width={gaugeWidth}
+                                fill={cPhaseY ? Number(cAvg) : 0}
+                                tintColor="#FFD740"
+                                backgroundColor="#eee"
+                                rotation={0}
+                                lineCap="round"
+                            >
+                                {() => <Text style={[styles.gaugeValue, { fontSize: isSmallDevice ? 14 : 15 }]}>{liveData?.cPhaseY || lastcPhaseY}</Text>}
+                            </AnimatedCircularProgress>
+                            <Text style={[styles.phaseLabel, { fontSize: isSmallDevice ? 12 : 13 }]}>Y</Text>
+                        </View>
+                        <View style={styles.gaugeWrapper}>
+                            <AnimatedCircularProgress
+                                size={size}
+                                width={gaugeWidth}
+                                fill={cPhaseB ? Number(cAvg) : 0}
+                                tintColor="#448AFF"
+                                backgroundColor="#eee"
+                                rotation={0}
+                                lineCap="round"
+                            >
+                                {() => <Text style={[styles.gaugeValue, { fontSize: isSmallDevice ? 14 : 15 }]}>{liveData?.cPhaseB || lastcPhaseB}</Text>}
+                            </AnimatedCircularProgress>
+                            <Text style={[styles.phaseLabel, { fontSize: isSmallDevice ? 12 : 13 }]}>B</Text>
+                        </View>
+                    </View>
+                </LinearGradient>
 
-                </ScrollView>
-            </View>
+                {/* Running Load Card */}
+                <LinearGradient
+                    colors={[themeColor, '#ff9057']}
+                    start={{ x: 0, y: 0 }}
+                    end={{ x: 1, y: 1 }}
+                    style={styles.loadCard}
+                >
+                    <Text style={[styles.loadTitle, { fontSize: isSmallDevice ? 14 : 15 }]}>Total Running Load</Text>
+                    <Text style={[styles.loadValue, { fontSize: isSmallDevice ? 25 : 25 }]}>
+                        {liveData && liveData.powerKW !== '' ? (liveData.powerKW ?? '0') : (lastRunningLoad ?? '0')} k
+                    </Text>
+                    <Icon name="electric-bolt" size={36} color="rgba(255,255,255,0.2)" style={styles.loadIcon} />
+                </LinearGradient>
 
+            </ScrollView>
             <Modal visible={showModal} transparent animationType="fade">
                 <View style={styles.modalOverlay}>
                     <View style={styles.modalContent}>
@@ -482,7 +476,7 @@ const Live_Data = () => {
                     </View>
                 </View>
             </Modal>
-        </View>
+        </SafeAreaView>
     );
 };
 
@@ -491,28 +485,15 @@ const styles = StyleSheet.create({
         flex: 1,
         backgroundColor: '#F5F5F5',
     },
-    headerBackground: {
-        position: 'absolute',
-        top: 0,
-        left: 0,
-        right: 0,
-        backgroundColor: themeColor,
-        borderBottomLeftRadius: 25,
-        borderBottomRightRadius: 25,
-        zIndex: -1,
-    },
-    safeArea: {
-        flex: 1,
-    },
     scrollContent: {
         padding: 16,
-        paddingTop: Platform.OS === 'ios' ? 10 : 8,
-        paddingBottom: Platform.OS === 'ios' ? 30 : 20,
+        paddingTop: Platform.OS === 'ios' ? 8 : 8,
+        paddingBottom: Platform.OS === 'ios' ? 100 : 20,
     },
     headerCard: {
         backgroundColor: 'white',
+        paddingVertical: 6,
         borderRadius: 16,
-        padding: Platform.OS === 'ios' ? 14 : 12,
         marginBottom: 16,
         ...Platform.select({
             ios: {
@@ -546,13 +527,11 @@ const styles = StyleSheet.create({
         marginHorizontal: Platform.OS === 'ios' ? 8 : 10,
     },
     statusLabel: {
-        fontSize: isSmallDevice ? 11 : 12,
         color: '#666',
         marginTop: 6,
         fontWeight: '600',
     },
     statusValue: {
-        fontSize: isSmallDevice ? 15 : 16,
         fontWeight: 'bold',
         color: themeColor,
         marginTop: 3,
@@ -567,47 +546,78 @@ const styles = StyleSheet.create({
     refreshText: {
         color: themeColor,
         fontWeight: 'bold',
-        fontSize: isSmallDevice ? 12 : 13,
     },
     controlCard: {
         borderRadius: 16,
-        padding: Platform.OS === 'ios' ? 16 : 14,
+        justifyContent: 'center',
         marginBottom: 16,
+        borderWidth: 1,
+        borderColor: '#f0f0f0',
         ...Platform.select({
             ios: {
                 shadowColor: '#000',
-                shadowOffset: { width: 0, height: 1 },
-                shadowOpacity: 0.08,
-                shadowRadius: 4,
+                shadowOffset: { width: 0, height: 2 },
+                shadowOpacity: 0.1,
+                shadowRadius: 8,
             },
             android: {
-                elevation: 2,
+                elevation: 3,
             },
         }),
+    },
+    controlCardActive: {
+        borderColor: themeColor + '20',
+        borderWidth: 1.5,
     },
     controlHeader: {
         flexDirection: 'row',
         justifyContent: 'space-between',
         alignItems: 'center',
+        paddingVertical: 16,
+        paddingHorizontal: 20,
     },
-    cardTitle: {
-        marginBottom: Platform.OS === 'ios' ? 8 : 6,
-        fontSize: isSmallDevice ? 17 : 18,
-        fontWeight: Platform.OS === 'ios' ? '600' : 'bold',
-        color: '#333',
+    controlTitleContainer: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 12,
+    },
+    switchWrapper: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 8,
+    },
+    statusBadge: {
+        paddingHorizontal: 8,
+        paddingVertical: 2,
+        borderRadius: 6,
+    },
+    statusBadgeActive: {
+        backgroundColor: themeColor + '15',
+    },
+    statusBadgeInactive: {
+        backgroundColor: '#f0f0f0',
+    },
+    statusText: {
+        fontSize: 11,
+        fontWeight: 'bold',
+    },
+    statusTextActive: {
+        color: themeColor,
+    },
+    statusTextInactive: {
+        color: '#999',
     },
     switchContainer: {
         flexDirection: 'row',
         alignItems: 'center',
         gap: Platform.OS === 'ios' ? 10 : 8,
     },
-    switchLabel: {
-        fontSize: isSmallDevice ? 13 : 14,
-        fontWeight: Platform.OS === 'ios' ? '600' : 'bold',
-    },
+    // Removed old switchLabel as it is replaced by statusText
+    // switchLabel: {
+    //     fontWeight: Platform.OS === 'ios' ? '600' : 'bold',
+    // },
     metricsCard: {
         borderRadius: 16,
-        padding: Platform.OS === 'ios' ? 16 : 14,
         marginBottom: 16,
         borderWidth: 1,
         borderColor: '#f0f0f0',
@@ -634,20 +644,16 @@ const styles = StyleSheet.create({
         justifyContent: 'center',
     },
     gaugeValue: {
-        fontSize: isSmallDevice ? 14 : 15,
         fontWeight: Platform.OS === 'ios' ? '600' : 'bold',
         color: '#333',
     },
     phaseLabel: {
         marginTop: Platform.OS === 'ios' ? 10 : 8,
-        fontSize: isSmallDevice ? 12 : 13,
         fontWeight: Platform.OS === 'ios' ? '600' : 'bold',
         color: '#666',
     },
     loadCard: {
         borderRadius: 20,
-        padding: Platform.OS === 'ios' ? 20 : 18,
-        marginBottom: Platform.OS === 'ios' ? 30 : 24,
         position: 'relative',
         overflow: 'hidden',
         ...Platform.select({
@@ -664,14 +670,15 @@ const styles = StyleSheet.create({
     },
     loadTitle: {
         color: 'rgba(255,255,255,0.95)',
-        fontSize: isSmallDevice ? 14 : 15,
         fontWeight: Platform.OS === 'ios' ? '600' : '600',
+        marginLeft: 16,
+        marginTop: 16,
     },
     loadValue: {
         color: 'white',
-        fontSize: isSmallDevice ? 28 : 32,
         fontWeight: Platform.OS === 'ios' ? '700' : 'bold',
-        marginTop: 8,
+        marginLeft: 16,
+        marginBottom: 16,
     },
     loadIcon: {
         position: 'absolute',
@@ -756,7 +763,6 @@ const styles = StyleSheet.create({
         marginRight: 10,
     },
     lastSyncedLabel: {
-        fontSize: isSmallDevice ? 12 : 13,
         textAlign: 'center',
         color: '#666',
     },
@@ -772,7 +778,6 @@ const styles = StyleSheet.create({
         justifyContent: 'center',
     },
     lastSyncedTimeText: {
-        fontSize: isSmallDevice ? 13 : 14,
         textAlign: 'center',
         color: '#333',
         fontWeight: Platform.OS === 'ios' ? '500' : 'normal',

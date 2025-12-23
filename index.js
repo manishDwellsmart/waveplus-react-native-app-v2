@@ -13,7 +13,7 @@ import { NotificationManager } from './utils/NotificationManager';
 messaging().setBackgroundMessageHandler(async remoteMessage => {
     console.log('Message handled in the background!', remoteMessage);
     if (remoteMessage?.notification) {
-        await NotificationManager.saveNotification(remoteMessage.notification);
+        await NotificationManager.saveNotification(remoteMessage.notification, remoteMessage.messageId);
     }
 });
 
