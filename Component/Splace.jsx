@@ -5,10 +5,12 @@ import { getFromSharedPref, removeFromSharedPref } from './ApiService';
 import WavePlusLogo from '../Images/waveplus_svg.svg';
 import DeviceInfo from 'react-native-device-info';
 import firestore from '@react-native-firebase/firestore';
+import messaging from '@react-native-firebase/messaging';
 import { responsiveFontSize, responsiveScreenHeight, responsiveScreenWidth } from 'react-native-responsive-dimensions';
 import getEnvVars from '../config/env';
 import UpdateImage from '../Images/updateImage.jpg';
 import * as Animatable from 'react-native-animatable';
+import { NotificationManager } from '../utils/NotificationManager';
 
 const themeColor = getEnvVars().THEMECOLOR;
 
@@ -16,8 +18,22 @@ const Splace = ({ navigation }) => {
   const [updateAvailable, setUpdateAvailable] = useState(false);
 
   useEffect(() => {
+    checkInitialNotification();
     getVerion();
   }, [navigation]);
+
+  const checkInitialNotification = async () => {
+    try {
+      const remoteMessage = await messaging().getInitialNotification();
+      if (remoteMessage?.notification) {
+        console.log('App opened from notification click (quit state):', remoteMessage);
+        await NotificationManager.saveNotification(remoteMessage.notification, remoteMessage.messageId);
+        await NotificationManager.setPendingNavigation(true);
+      }
+    } catch (error) {
+      console.log('Error checking initial notification:', error);
+    }
+  };
 
   const getVerion = async () => {
     const currentVersion = await DeviceInfo.getVersion();
@@ -120,10 +136,38 @@ const Splace = ({ navigation }) => {
         <View style={styles.splashMain}>
           <StatusBar backgroundColor={'white'} barStyle={'dark-content'} />
           <Animatable.View
-            animation={'bounceIn'}
-            duration={2000}
+            animation={{
+              0: {
+                opacity: 0,
+                translateY: -50,
+                scale: 0.5,
+              },
+              0.6: {
+                opacity: 1,
+                translateY: 10,
+                scale: 1.05,
+              },
+              1: {
+                opacity: 1,
+                translateY: 0,
+                scale: 1,
+              },
+            }}
+            duration={1200}
+            easing="ease-out-back"
             style={{ width: '100%' }}>
-            <WavePlusLogo />
+            <Animatable.View
+              animation={{
+                0: { scale: 1 },
+                0.5: { scale: 1.08 },
+                1: { scale: 1 },
+              }}
+              iterationCount="infinite"
+              duration={2500}
+              delay={1200}
+              easing="ease-in-out">
+              <WavePlusLogo />
+            </Animatable.View>
           </Animatable.View>
         </View>
       )}

@@ -1,9 +1,25 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { Platform, DeviceEventEmitter } from 'react-native';
+import messaging from '@react-native-firebase/messaging';
 import dayjs from 'dayjs';
 
 const STORAGE_KEY = 'USER_NOTIFICATIONS';
+const PENDING_NAVIGATION_KEY = 'PENDING_NOTIFICATION_NAVIGATION';
+const AUTO_DELETE_SETTING_KEY = 'AUTO_DELETE_NOTIFICATIONS_ENABLED';
+const NEW_NOTIFICATION_EVENT = 'NEW_NOTIFICATION_RECEIVED';
 
 export const NotificationManager = {
+    // Update iOS app icon badge count
+    updateAppIconBadge: async (count) => {
+        if (Platform.OS === 'ios') {
+            try {
+                await messaging().setBadgeCount(count);
+            } catch (error) {
+                console.error('Error setting badge count:', error);
+            }
+        }
+    },
+
     // Save a new notification
     saveNotification: async (notification, messageId) => {
         try {
@@ -31,6 +47,10 @@ export const NotificationManager = {
             notifications.unshift(newNotification);
 
             await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(notifications));
+
+            // Emit event to notify listeners
+            DeviceEventEmitter.emit(NEW_NOTIFICATION_EVENT, newNotification);
+
             return notifications;
         } catch (error) {
             console.error('Error saving notification:', error);
@@ -125,9 +145,35 @@ export const NotificationManager = {
         }
     },
 
-    // Cleanup notifications older than 15 days
+    // Get auto-delete setting (disabled by default)
+    getAutoDeleteSetting: async () => {
+        try {
+            const setting = await AsyncStorage.getItem(AUTO_DELETE_SETTING_KEY);
+            return setting === 'true';
+        } catch (error) {
+            console.error('Error getting auto-delete setting:', error);
+            return false;
+        }
+    },
+
+    // Set auto-delete setting
+    setAutoDeleteSetting: async (enabled) => {
+        try {
+            await AsyncStorage.setItem(AUTO_DELETE_SETTING_KEY, enabled ? 'true' : 'false');
+            return true;
+        } catch (error) {
+            console.error('Error setting auto-delete setting:', error);
+            return false;
+        }
+    },
+
     cleanupOldNotifications: async () => {
         try {
+            const isEnabled = await AsyncStorage.getItem(AUTO_DELETE_SETTING_KEY);
+            if (isEnabled !== 'true') {
+                return;
+            }
+
             const data = await AsyncStorage.getItem(STORAGE_KEY);
             if (!data) return;
 
@@ -138,12 +184,50 @@ export const NotificationManager = {
                 dayjs(n.receivedAt).isAfter(fifteenDaysAgo)
             );
 
-            // Only save if we filtered out something
             if (filteredNotifications.length !== notifications.length) {
                 await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(filteredNotifications));
             }
         } catch (error) {
             console.error('Error cleaning up notifications:', error);
+        }
+    },
+
+    setPendingNavigation: async (shouldNavigate = true) => {
+        try {
+            if (shouldNavigate) {
+                await AsyncStorage.setItem(PENDING_NAVIGATION_KEY, 'true');
+            } else {
+                await AsyncStorage.removeItem(PENDING_NAVIGATION_KEY);
+            }
+        } catch (error) {
+            console.error('Error setting pending navigation:', error);
+        }
+    },
+
+    getPendingNavigation: async () => {
+        try {
+            const pending = await AsyncStorage.getItem(PENDING_NAVIGATION_KEY);
+            if (pending === 'true') {
+                await AsyncStorage.removeItem(PENDING_NAVIGATION_KEY);
+                return true;
+            }
+            return false;
+        } catch (error) {
+            console.error('Error getting pending navigation:', error);
+            return false;
+        }
+    },
+
+    // Subscribe to new notification events
+    subscribeToNewNotifications: (callback) => {
+        const subscription = DeviceEventEmitter.addListener(NEW_NOTIFICATION_EVENT, callback);
+        return subscription;
+    },
+
+    // Unsubscribe from new notification events
+    unsubscribeFromNewNotifications: (subscription) => {
+        if (subscription) {
+            subscription.remove();
         }
     }
 };

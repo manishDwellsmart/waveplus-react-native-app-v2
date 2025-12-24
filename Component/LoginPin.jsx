@@ -9,7 +9,6 @@ import {
   Alert,
   Keyboard,
   StatusBar,
-  SafeAreaView,
   Platform,
   Dimensions,
 } from 'react-native';
@@ -23,6 +22,7 @@ import {
   responsiveScreenWidth,
 } from 'react-native-responsive-dimensions';
 import { post, getFromSharedPref, removeFromSharedPref } from './ApiService';
+import { NotificationManager } from '../utils/NotificationManager';
 import { FontAwesomeIcon } from '@fortawesome/react-native-fontawesome';
 import { faKey, faFingerprint } from '@fortawesome/free-solid-svg-icons';
 import * as Animatable from 'react-native-animatable';
@@ -129,7 +129,13 @@ export default function Login_Pin() {
         updateBalance(response.data.entityObject.customer.accountId.accountBalance),
       );
 
-      navigation.replace('BottomNavigator', { responseData: response.data });
+      // Check if we have a pending notification navigation
+      const shouldGoToNotification = await NotificationManager.getPendingNavigation();
+
+      navigation.replace('BottomNavigator', {
+        responseData: response.data,
+        navigateToNotification: shouldGoToNotification
+      });
     } catch (error) {
       handleSessionExpired();
     } finally {
@@ -519,8 +525,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    paddingVertical: isTablet ? 18 : 15,
-    paddingHorizontal: 32,
   },
   biometricText: {
     marginLeft: 12,

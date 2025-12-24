@@ -1,7 +1,7 @@
 import React, { useState, useRef, useEffect } from 'react';
 import {
-  View, Text, TextInput, StyleSheet, TouchableOpacity, Alert, ActivityIndicator
-  , SafeAreaView, StatusBar, Keyboard, Modal, Image, Platform, Dimensions,
+  View, Text, TextInput, StyleSheet, TouchableOpacity, Alert, ActivityIndicator,
+  StatusBar, Keyboard, Modal, Image, Platform, Dimensions,
 } from 'react-native';
 import {
   responsiveScreenHeight, responsiveScreenWidth, responsiveFontSize,

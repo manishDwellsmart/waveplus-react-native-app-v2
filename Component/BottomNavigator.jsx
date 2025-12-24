@@ -31,16 +31,30 @@ const getTabBarHeight = () => (Platform.OS === 'ios' ? (SCREEN_HEIGHT > 800 ? 85
 const Tab = createBottomTabNavigator();
 
 function BottomNavigator({ route, navigation }) {
-  const { responseData } = route.params;
+  const { responseData, navigateToNotification } = route.params;
   const dispatch = useDispatch();
   const insets = useSafeAreaInsets();
   const [unreadCount, setUnreadCount] = useState(0);
+  const [isReady, setIsReady] = useState(!navigateToNotification);
 
   const updateUnreadCount = async () => {
     const count = await NotificationManager.getUnreadCount();
     setUnreadCount(count);
     dispatch(updateReduxCount(count));
+    // Sync iOS app icon badge
+    await NotificationManager.updateAppIconBadge(count);
   };
+
+  useEffect(() => {
+    if (navigateToNotification) {
+      console.log('Navigating directly to Notification_screen from params');
+      const timer = setImmediate(() => {
+        navigation.navigate('Notification_screen');
+        setIsReady(true);
+      });
+      return () => clearImmediate(timer);
+    }
+  }, [navigateToNotification, navigation]);
 
   useFocusEffect(
     React.useCallback(() => {
@@ -58,14 +72,35 @@ function BottomNavigator({ route, navigation }) {
     }, [])
   );
 
-  // Firebase Notification Setup
   useEffect(() => {
+
     const unsubscribeForeground = messaging().onMessage(async remoteMessage => {
       if (remoteMessage?.notification) {
         dispatch(showNotification(remoteMessage.notification));
         await NotificationManager.saveNotification(remoteMessage.notification, remoteMessage.messageId);
         updateUnreadCount();
-        Alert.alert(remoteMessage.notification.title || 'Notification', remoteMessage.notification.body || '');
+
+        Alert.alert(
+          remoteMessage.notification.title || 'Notification',
+          remoteMessage.notification.body || '',
+          [
+            // {
+            //   text: 'Delete',
+            //   style: 'destructive',
+            //   onPress: async () => {
+            //     await NotificationManager.deleteNotification(remoteMessage.messageId || Date.now().toString());
+            //     updateUnreadCount();
+            //   }
+            // },
+            {
+              text: 'Ok',
+              style: 'default',
+              onPress: () => {
+              }
+            }
+          ],
+          { cancelable: false }
+        );
       }
     });
 
@@ -73,19 +108,13 @@ function BottomNavigator({ route, navigation }) {
       if (remoteMessage?.notification) {
         dispatch(showNotification(remoteMessage.notification));
         await NotificationManager.saveNotification(remoteMessage.notification, remoteMessage.messageId);
-        updateUnreadCount();
-        navigation.navigate('Notification_screen');
+        await updateUnreadCount();
+        setTimeout(() => {
+          navigation.navigate('Notification_screen', { refreshKey: Date.now() });
+        }, 150);
       }
     });
 
-    messaging().getInitialNotification().then(async remoteMessage => {
-      if (remoteMessage?.notification) {
-        dispatch(showNotification(remoteMessage.notification));
-        await NotificationManager.saveNotification(remoteMessage.notification, remoteMessage.messageId);
-        updateUnreadCount();
-        navigation.navigate('Notification_screen');
-      }
-    }).catch(error => console.log('Initial notification error:', error));
 
     return () => {
       unsubscribeForeground();

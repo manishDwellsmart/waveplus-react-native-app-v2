@@ -1,6 +1,7 @@
 const { View, Text, StyleSheet, ScrollView, BackHandler, Alert, Dimensions, ActivityIndicator, StatusBar,
   Platform, RefreshControl, Pressable, } = require('react-native');
-import { LineChart } from 'react-native-gifted-charts';
+import { LineChart } from 'react-native-chart-kit';
+import { Rect, Text as TextSVG, Svg } from 'react-native-svg';
 import Ic_eb from '../Images/ic_eb.svg';
 import Ic_dg from '../Images/ic_dg_24.svg';
 import React, { useRef, useState, useEffect, useMemo } from 'react';
@@ -64,8 +65,9 @@ const isTimestampFromCurrentMonthOrWeekIST = timestamp => {
 };
 
 function setDataPoints(meterReadingHistory) {
-  const ebData = [];
-  const dgData = [];
+  const labels_x = [];
+  const differencesList_eb = [];
+  const differencesList_dg = [];
   const datapointsArray = meterReadingHistory;
   var thisMonthGrid = 0;
   var thisMonthDG = 0;
@@ -82,14 +84,9 @@ function setDataPoints(meterReadingHistory) {
     let unitsConsumedDG = dgReading - prevReading.dgReading;
     unitsConsumedDG = unitsConsumedDG === 0 ? 0 : parseFloat(unitsConsumedDG.toFixed(2));
 
-    ebData.push({
-      value: unitsConsumedGrid,
-      label: formatDate(ts),
-      labelTextStyle: { color: 'gray', fontSize: 10, width: 40 },
-    });
-    dgData.push({
-      value: unitsConsumedDG,
-    });
+    differencesList_eb.push(unitsConsumedGrid);
+    differencesList_dg.push(unitsConsumedDG);
+    labels_x.push(formatDate(ts));
 
     const { isCurrWeek, isCurrMonth } = isTimestampFromCurrentMonthOrWeekIST(ts);
     if (isCurrWeek) {
@@ -102,14 +99,26 @@ function setDataPoints(meterReadingHistory) {
     }
   }
   return {
-    ebData,
-    dgData,
+    labels_x,
+    differencesList_eb,
+    differencesList_dg,
     thisWeekGrid,
     thisWeekDG,
     thisMonthGrid,
     thisMonthDG,
   };
 }
+
+const chartConfig = {
+  backgroundGradientFrom: 'white',
+  backgroundGradientTo: 'white',
+  color: (opacity = 1) => `rgba(0, 0, 0, ${opacity})`,
+  strokeWidth: 3,
+  propsForLabels: {
+    rotation: -60,
+    fontSize: responsiveFontSize(1),
+  },
+};
 
 function Home(props) {
   const responseData = props?.route?.params?.responseData ?? props?.responseData;
@@ -185,8 +194,9 @@ function Home(props) {
   }
 
   const {
-    ebData,
-    dgData,
+    labels_x,
+    differencesList_eb,
+    differencesList_dg,
     thisWeekGrid,
     thisWeekDG,
     thisMonthGrid,
@@ -195,6 +205,13 @@ function Home(props) {
     () => setDataPoints(userData?.entityObject?.meterReadingHistory ?? []),
     [userData?.entityObject?.meterReadingHistory],
   );
+
+  let [tooltipPos, setTooltipPos] = useState({
+    x: 0,
+    y: 0,
+    visible: false,
+    value: 0,
+  });
 
   function handleReadingStatement() {
     if (!userData?.entityObject?.meterReadingHistory) {
@@ -235,7 +252,6 @@ function Home(props) {
   };
 
   const scrollViewBottomPadding = getTabBarHeight() + 20;
-  const chartWidth = Math.max(responsiveScreenWidth(100), ebData.length * 60);
 
   return (
     <SafeAreaView style={Styles.mainView} edges={['top', 'bottom', 'left', 'right']}>
@@ -315,7 +331,7 @@ function Home(props) {
               </View>
 
               <View style={Styles.chartContainer}>
-                {ebData.length < 2 || dgData.length < 2 ? (
+                {differencesList_eb.length < 2 ? (
                   <LottieView
                     source={require('../Images/no-data.json')}
                     style={{
@@ -332,73 +348,86 @@ function Home(props) {
                     showsHorizontalScrollIndicator={false}
                     bounces={true}
                     scrollEnabled={true}
-                    contentContainerStyle={{ paddingVertical: 10, paddingLeft: 10 }}>
+                    contentContainerStyle={{ paddingVertical: 0, paddingLeft: 10 }}>
                     <LineChart
-                      data={ebData}
-                      data2={dgData}
-                      height={isSmallScreen ? responsiveScreenHeight(37) : responsiveScreenHeight(30)}
-                      width={chartWidth}
-                      spacing={40}
-                      initialSpacing={20}
-                      color1={GRIDCOLOR}
-                      color2={DGCOLOR}
-                      textColor1={GRIDCOLOR}
-                      textColor2={DGCOLOR}
-                      dataPointsHeight={6}
-                      dataPointsWidth={6}
-                      dataPointsColor1={GRIDCOLOR}
-                      dataPointsColor2={DGCOLOR}
-                      areaChart
-                      startFillColor1={THEMECOLOR_VARIANT1}
-                      endFillColor1={THEMECOLOR_VARIANT1}
-                      startFillColorOpacity1={0.3}
-                      endFillColorOpacity1={0.1}
-                      startFillColor2={DGCOLOR}
-                      endFillColor2={DGCOLOR}
-                      startFillColorOpacity2={0.3}
-                      endFillColorOpacity2={0.1}
-                      textShiftY={-2}
-                      textShiftX={-5}
-                      textFontSize={10}
-                      thickness={3}
-                      hideRules
-                      yAxisColor="lightgray"
-                      xAxisColor="lightgray"
-                      yAxisTextStyle={{ color: 'gray', fontSize: 10 }}
-                      noOfSections={5}
-                      curved
-                      isAnimated
-                      animationDuration={1500}
-                      pointerConfig={{
-                        pointerStripHeight: 160,
-                        pointerStripColor: 'lightgray',
-                        pointerStripWidth: 2,
-                        pointerColor: 'lightgray',
-                        radius: 6,
-                        pointerLabelWidth: 100,
-                        pointerLabelHeight: 90,
-                        activatePointersOnLongPress: false,
-                        autoAdjustPointerLabelPosition: false,
-                        pointerLabelComponent: items => {
-                          return (
-                            <View style={Styles.pointerContainer}>
-                              <View style={Styles.pointerCard}>
-                                <Text style={Styles.pointerDate}>{items[0].label}</Text>
-                                <View style={Styles.pointerDivider} />
-                                <View style={Styles.pointerRow}>
-                                  <Text style={{ fontSize: 10, color: GRIDCOLOR, fontWeight: '600' }}>EB</Text>
-                                  <Text style={{ fontWeight: 'bold', fontSize: 10 }}>{items[0].value}</Text>
-                                </View>
-                                {items[1] && (
-                                  <View style={[Styles.pointerRow, { marginTop: 2 }]}>
-                                    <Text style={{ fontSize: 10, color: DGCOLOR, fontWeight: '600' }}>DG</Text>
-                                    <Text style={{ fontWeight: 'bold', fontSize: 10 }}>{items[1].value}</Text>
-                                  </View>
-                                )}
-                              </View>
-                            </View>
-                          );
-                        },
+                      data={{
+                        labels: labels_x,
+                        datasets: [
+                          {
+                            data: differencesList_eb,
+                            color: () => GRIDCOLOR,
+                            strokeWidth: 0.5,
+                          },
+                          {
+                            data: differencesList_dg,
+                            color: () => DGCOLOR,
+                            strokeWidth: 0.5,
+                          },
+                        ],
+                      }}
+                      width={1800}
+                      height={
+                        isSmallScreen
+                          ? responsiveScreenHeight(37)
+                          : responsiveScreenHeight(30)
+                      }
+                      yAxisLabel=""
+                      yAxisSuffix="k"
+                      yAxisInterval={1}
+                      chartConfig={chartConfig}
+                      withDots={true}
+                      withInnerLines={false}
+                      bezier
+                      style={{
+                        borderRadius: 16,
+                        marginLeft: -20,
+                      }}
+                      decorator={() => {
+                        return tooltipPos.visible ? (
+                          <View>
+                            <Svg>
+                              <Rect
+                                x={tooltipPos.x - 15}
+                                y={tooltipPos.y + 10}
+                                width="60"
+                                height="30"
+                                fill="white"
+                                stroke={THEMECOLOR_SECONDARY}
+                                strokeWidth="0.5"
+                                rx="3"
+                                ry="3"
+                              />
+                              <TextSVG
+                                x={tooltipPos.x + 5}
+                                y={tooltipPos.y + 30}
+                                fill={THEMECOLOR_SECONDARY}
+                                fontSize="16"
+                                fontWeight="bold"
+                                textAnchor="middle">
+                                {'  '}
+                                {tooltipPos.value}
+                              </TextSVG>
+                            </Svg>
+                          </View>
+                        ) : null;
+                      }}
+                      onDataPointClick={data => {
+                        let isSamePoint =
+                          tooltipPos.x === data.x && tooltipPos.y === data.y;
+                        isSamePoint
+                          ? setTooltipPos(previousState => {
+                            return {
+                              ...previousState,
+                              value: data.value,
+                              visible: !previousState.visible,
+                            };
+                          })
+                          : setTooltipPos({
+                            x: data.x,
+                            value: data.value,
+                            y: data.y,
+                            visible: true,
+                          });
                       }}
                     />
                   </ScrollView>
@@ -478,7 +507,6 @@ const Styles = StyleSheet.create({
   mainView: {
     flex: 1,
     backgroundColor: '#F8FAFC',
-    // marginBottom: Platform.OS === 'android' ? 15 : 0,
   },
   topView: {
     flexDirection: 'row',
@@ -606,42 +634,6 @@ const Styles = StyleSheet.create({
     backgroundColor: '#F8FAFC',
     borderRadius: 16,
     overflow: 'hidden',
-  },
-  pointerContainer: {
-    height: responsiveScreenHeight(12),
-    width: responsiveScreenWidth(25),
-    justifyContent: 'center',
-    marginTop: -30,
-    marginLeft: -20,
-    zIndex: 1,
-  },
-  pointerCard: {
-    paddingHorizontal: responsiveScreenWidth(3),
-    paddingVertical: responsiveScreenHeight(1.2),
-    borderRadius: 12,
-    backgroundColor: 'white',
-    borderWidth: 1,
-    borderColor: '#E2E8F0',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 8,
-    elevation: 3,
-  },
-  pointerDate: {
-    fontWeight: '700',
-    textAlign: 'center',
-    fontSize: 10,
-    color: '#0F172A',
-  },
-  pointerDivider: {
-    height: 1,
-    backgroundColor: '#E2E8F0',
-    marginVertical: 6,
-  },
-  pointerRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
   },
   usageCard: {
     backgroundColor: '#FFFFFF',

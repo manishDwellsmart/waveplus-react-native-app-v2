@@ -1,9 +1,9 @@
-import React, { useEffect, useState, useCallback } from 'react';
+import React, { useEffect, useState, useCallback, useRef } from 'react';
 import {
     View, Text, FlatList, StyleSheet, TouchableOpacity, RefreshControl, Alert,
-    Image, Dimensions, Platform, StatusBar, Modal, ScrollView
+    Image, Dimensions, Platform, StatusBar, Modal, ScrollView, Switch
 } from 'react-native';
-import { useNavigation, useFocusEffect } from '@react-navigation/native';
+import { useNavigation, useFocusEffect, useRoute } from '@react-navigation/native';
 import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityIcons';
 import dayjs from 'dayjs';
 import relativeTime from 'dayjs/plugin/relativeTime';
@@ -22,21 +22,50 @@ const responsiveFontSize = (percentage) => Math.round((SCREEN_HEIGHT * percentag
 
 const Notification_screen = () => {
     const navigation = useNavigation();
+    const route = useRoute();
     const dispatch = useDispatch();
     const [notifications, setNotifications] = useState([]);
     const [loading, setLoading] = useState(true);
     const [refreshing, setRefreshing] = useState(false);
     const [selectedNotification, setSelectedNotification] = useState(null);
     const [modalVisible, setModalVisible] = useState(false);
+    const [settingsModalVisible, setSettingsModalVisible] = useState(false);
+    const [autoDeleteEnabled, setAutoDeleteEnabled] = useState(false);
 
-    const loadNotifications = async () => {
+
+    useEffect(() => {
+        const loadAutoDeleteSetting = async () => {
+            const isEnabled = await NotificationManager.getAutoDeleteSetting();
+            setAutoDeleteEnabled(isEnabled);
+        };
+        loadAutoDeleteSetting();
+    }, []);
+
+    const handleAutoDeleteToggle = async (value) => {
+        setAutoDeleteEnabled(value);
+        await NotificationManager.setAutoDeleteSetting(value);
+        if (value) {
+            await NotificationManager.cleanupOldNotifications();
+            await loadNotifications();
+        }
+    };
+    const openSettingsModal = useCallback(() => {
+        setSettingsModalVisible(true);
+    }, []);
+
+    useEffect(() => {
+        navigation.setParams({ openSettingsModal });
+    }, [navigation, openSettingsModal]);
+
+    const loadNotifications = useCallback(async () => {
         setLoading(true);
         const data = await NotificationManager.getNotifications();
         setNotifications(data);
         const count = data.filter(n => !n.read).length;
         dispatch(updateReduxCount(count));
+        await NotificationManager.updateAppIconBadge(count);
         setLoading(false);
-    };
+    }, [dispatch]);
 
     const handleRefresh = async () => {
         setRefreshing(true);
@@ -45,11 +74,56 @@ const Notification_screen = () => {
         setRefreshing(false);
     };
 
+    useEffect(() => {
+        if (route.params?.refreshKey) {
+            loadNotifications();
+        }
+    }, [route.params?.refreshKey]);
+
     useFocusEffect(
         useCallback(() => {
             loadNotifications();
             return () => { };
         }, [])
+    );
+
+    // Listen for new notifications while screen is focused
+    useEffect(() => {
+        const subscription = NotificationManager.subscribeToNewNotifications((newNotification) => {
+            console.log('New notification received, refreshing list:', newNotification);
+            loadNotifications();
+        });
+
+        return () => {
+            NotificationManager.unsubscribeFromNewNotifications(subscription);
+        };
+    }, []);
+
+
+    // Skeleton Loader Component
+    const SkeletonCard = () => (
+        <View style={styles.skeletonCard}>
+            <View style={styles.skeletonIcon} />
+            <View style={styles.skeletonContent}>
+                <View style={styles.skeletonTitleRow}>
+                    <View style={styles.skeletonTitle} />
+                    <View style={styles.skeletonTime} />
+                </View>
+                <View style={styles.skeletonBody} />
+                <View style={[styles.skeletonBody, { width: '60%' }]} />
+            </View>
+        </View>
+    );
+
+    const renderSkeleton = () => (
+        <View style={styles.listContent}>
+            <View style={styles.listHeader}>
+                <View style={[styles.skeletonTitle, { width: 120 }]} />
+            </View>
+            {[1, 2, 3, 4, 5].map((item) => (
+                <SkeletonCard key={item} />
+            ))}
+        </View>
     );
 
     const handleDelete = async (id) => {
@@ -66,6 +140,7 @@ const Notification_screen = () => {
                         setNotifications(updatedList);
                         const count = updatedList.filter(n => !n.read).length;
                         dispatch(updateReduxCount(count));
+                        await NotificationManager.updateAppIconBadge(count);
                         if (selectedNotification?.id === id) {
                             setModalVisible(false);
                             setSelectedNotification(null);
@@ -87,6 +162,7 @@ const Notification_screen = () => {
                 setSelectedNotification({ ...item, read: true });
                 const count = updatedList.filter(n => !n.read).length;
                 dispatch(updateReduxCount(count));
+                await NotificationManager.updateAppIconBadge(count);
             }
         }
     };
@@ -106,6 +182,7 @@ const Notification_screen = () => {
                         await NotificationManager.deleteAllNotifications();
                         setNotifications([]);
                         dispatch(updateReduxCount(0));
+                        await NotificationManager.updateAppIconBadge(0);
                     }
                 }
             ]
@@ -147,7 +224,9 @@ const Notification_screen = () => {
     return (
         <SafeAreaView style={styles.container} edges={['left', 'right', 'bottom']}>
             <StatusBar barStyle="dark-content" backgroundColor="#fff" />
-            {notifications.length === 0 && !loading ? (
+            {loading ? (
+                renderSkeleton()
+            ) : notifications.length === 0 ? (
                 <View style={styles.emptyContainer}>
                     <MaterialCommunityIcons name="bell-sleep-outline" size={60} color="#ccc" />
                     <Text style={styles.emptyText}>No notifications yet</Text>
@@ -208,6 +287,52 @@ const Notification_screen = () => {
                     </View>
                 </Modal>
             )}
+
+            {/* Settings Modal */}
+            <Modal
+                animationType="slide"
+                transparent={true}
+                visible={settingsModalVisible}
+                onRequestClose={() => setSettingsModalVisible(false)}
+            >
+                <View style={styles.modalOverlay}>
+                    <View style={[styles.modalContent, { height: 'auto', paddingBottom: 30 }]}>
+                        <View style={styles.modalHeader}>
+                            <Text style={styles.modalTitle}>Notification Settings</Text>
+                            <TouchableOpacity onPress={() => setSettingsModalVisible(false)} style={styles.closeBtn}>
+                                <MaterialCommunityIcons name="close" size={24} color="#000" />
+                            </TouchableOpacity>
+                        </View>
+
+                        <View style={styles.settingRow}>
+                            <View style={styles.settingTextContainer}>
+                                <Text style={styles.settingTitle}>Auto-Delete Notifications</Text>
+                                <Text style={styles.settingDescription}>
+                                    {autoDeleteEnabled
+                                        ? 'Notifications older than 15 days will be automatically deleted.'
+                                        : 'When enabled, notifications older than 15 days will be automatically deleted.'}
+                                </Text>
+                            </View>
+                            <Switch
+                                value={autoDeleteEnabled}
+                                onValueChange={handleAutoDeleteToggle}
+                                trackColor={{ false: '#e5e7eb', true: themeColor + '50' }}
+                                thumbColor={autoDeleteEnabled ? themeColor : '#f4f3f4'}
+                                ios_backgroundColor="#e5e7eb"
+                            />
+                        </View>
+
+                        {/* {autoDeleteEnabled && (
+                            <View style={styles.infoBox}>
+                                <MaterialCommunityIcons name="information-outline" size={20} color={themeColor} />
+                                <Text style={styles.infoText}>
+                                    This option is ON. Notifications older than 15 days will be automatically deleted.
+                                </Text>
+                            </View>
+                        )} */}
+                    </View>
+                </View>
+            </Modal>
         </SafeAreaView>
     );
 };
@@ -371,7 +496,79 @@ const styles = StyleSheet.create({
         color: 'red',
         fontWeight: 'bold',
         fontSize: 16
-    }
+    },
+    skeletonCard: {
+        flexDirection: 'row',
+        backgroundColor: '#fff',
+        borderRadius: 12,
+        padding: 12,
+        marginBottom: 12,
+        shadowColor: "#000",
+        shadowOffset: { width: 0, height: 2 },
+        shadowOpacity: 0.05,
+        shadowRadius: 3.84,
+        elevation: 2,
+        borderLeftWidth: 4,
+        borderLeftColor: '#e5e7eb'
+    },
+    skeletonIcon: {
+        width: 40,
+        height: 40,
+        borderRadius: 20,
+        backgroundColor: '#e5e7eb',
+        marginRight: 12,
+    },
+    skeletonContent: {
+        flex: 1,
+        justifyContent: 'center',
+    },
+    skeletonTitleRow: {
+        flexDirection: 'row',
+        justifyContent: 'space-between',
+        marginBottom: 8,
+    },
+    skeletonTitle: {
+        height: 14,
+        backgroundColor: '#e5e7eb',
+        borderRadius: 4,
+        width: '50%',
+    },
+    skeletonTime: {
+        height: 12,
+        backgroundColor: '#e5e7eb',
+        borderRadius: 4,
+        width: 60,
+    },
+    skeletonBody: {
+        height: 12,
+        backgroundColor: '#f3f4f6',
+        borderRadius: 4,
+        width: '90%',
+        marginBottom: 6,
+    },
+    settingRow: {
+        flexDirection: 'row',
+        justifyContent: 'space-between',
+        alignItems: 'center',
+        paddingVertical: 16,
+        borderBottomWidth: 1,
+        borderBottomColor: '#f0f0f0',
+    },
+    settingTextContainer: {
+        flex: 1,
+        marginRight: 16,
+    },
+    settingTitle: {
+        fontSize: 16,
+        fontWeight: '600',
+        color: '#333',
+        marginBottom: 4,
+    },
+    settingDescription: {
+        fontSize: 13,
+        color: '#666',
+        lineHeight: 18,
+    },
 });
 
 export default Notification_screen;

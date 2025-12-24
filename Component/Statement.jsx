@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, ActivityIndicator, StatusBar, SafeAreaView, FlatList, Alert, Image, } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity, ActivityIndicator, StatusBar, FlatList, Alert, Image, } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import LottieView from 'lottie-react-native';
 import StackBarChart from './StackBarChart';
 import getEnvVars from '../config/env.js';
@@ -525,7 +526,7 @@ function Statement({ route, responseData: propResponseData } = {}) {
 
   return (
     <>
-      <SafeAreaView style={styles.mainView}>
+      <SafeAreaView style={styles.mainView} edges={['bottom', 'left', 'right']}>
         <StatusBar backgroundColor="#f8f9fa" barStyle="dark-content" />
         {isLoading ? (
           <View style={styles.loaderView}>

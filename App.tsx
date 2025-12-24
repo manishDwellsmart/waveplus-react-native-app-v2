@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { View, Text, StyleSheet, Platform, LogBox, StatusBar, Dimensions, } from 'react-native';
+import { View, Text, StyleSheet, Platform, LogBox, StatusBar, Dimensions, Pressable, } from 'react-native';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
@@ -7,6 +8,7 @@ import type { NativeStackNavigationOptions } from '@react-navigation/native-stac
 import { Provider } from 'react-redux';
 import NetInfo from '@react-native-community/netinfo';
 import LottieView from 'lottie-react-native';
+import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityIcons';
 
 // Config & Store
 import getEnvVars from './config/env';
@@ -166,168 +168,193 @@ function App() {
 
   // Main Navigation with PIN Flow
   return (
-    <Provider store={store}>
-      <NavigationContainer>
-        <Stack.Navigator initialRouteName={initialRoute}>
-          <Stack.Screen
-            name="Onboarding"
-            component={OnboardingScreen}
-            options={{ headerShown: false }}
-          />
+    <SafeAreaProvider>
+      <Provider store={store}>
+        <NavigationContainer>
+          <Stack.Navigator initialRouteName={initialRoute}>
+            <Stack.Screen
+              name="Onboarding"
+              component={OnboardingScreen}
+              options={{ headerShown: false }}
+            />
 
-          <Stack.Screen
-            name="Splace"
-            component={Splace}
-            options={{ headerShown: false }}
-          />
+            <Stack.Screen
+              name="Splace"
+              component={Splace}
+              options={{ headerShown: false }}
+            />
 
-          {/* Step 1: Login Screen */}
-          <Stack.Screen
-            name="LoginPage"
-            component={LoginPage}
-            options={{ headerShown: false }}
-          />
+            {/* Step 1: Login Screen */}
+            <Stack.Screen
+              name="LoginPage"
+              component={LoginPage}
+              options={{ headerShown: false }}
+            />
 
-          {/* Step 2: Register PIN (First time after login) */}
-          <Stack.Screen
-            name="Register_Pin"
-            component={Register_Pin}
-            options={{
-              headerShown: false,
-              gestureEnabled: false,
-            }}
-          />
+            {/* Step 2: Register PIN (First time after login) */}
+            <Stack.Screen
+              name="Register_Pin"
+              component={Register_Pin}
+              options={{
+                headerShown: false,
+                gestureEnabled: false,
+              }}
+            />
 
-          <Stack.Screen
-            name="Login_Pin"
-            component={Login_Pin}
-            options={{
-              headerShown: false,
-              gestureEnabled: false,
-            }}
-          />
+            <Stack.Screen
+              name="Login_Pin"
+              component={Login_Pin}
+              options={{
+                headerShown: false,
+                gestureEnabled: false,
+              }}
+            />
 
-          {/* Step 4: Home Screen (Bottom Navigator with tabs) */}
-          <Stack.Screen
-            name="BottomNavigator"
-            component={BottomNavigator}
-            options={{
-              headerShown: false,
-              gestureEnabled: false, // Prevent back gesture from home
-            }}
-          />
+            {/* Step 4: Home Screen (Bottom Navigator with tabs) */}
+            <Stack.Screen
+              name="BottomNavigator"
+              component={BottomNavigator}
+              options={{
+                headerShown: false,
+                gestureEnabled: false, // Prevent back gesture from home
+              }}
+            />
 
-          <Stack.Screen
-            name="ReadingStatement"
-            component={ReadingStatement}
-            options={getHeaderOptions('Reading History')}
-          />
+            <Stack.Screen
+              name="ReadingStatement"
+              component={ReadingStatement}
+              options={getHeaderOptions('Reading History')}
+            />
 
-          <Stack.Screen
-            name="All Transaction"
-            component={AllTransaction}
-            options={getHeaderOptions('Transactions', {
-              headerTitleAlign: 'center',
-              headerTitleStyle: {
-                fontWeight: 'bold',
-                fontSize: responsiveFontSize(2.3),
-              },
-              headerRight: () => <CustomDropdown />,
-            })}
-          />
+            <Stack.Screen
+              name="All Transaction"
+              component={AllTransaction}
+              options={getHeaderOptions('Transactions', {
+                headerTitleAlign: 'center',
+                headerTitleStyle: {
+                  fontWeight: 'bold',
+                  fontSize: responsiveFontSize(2.3),
+                },
+                headerRight: () => <CustomDropdown />,
+              })}
+            />
 
-          <Stack.Screen
-            name="Statements"
-            component={Statement}
-            options={getHeaderOptions('Statements')}
-          />
+            <Stack.Screen
+              name="Statements"
+              component={Statement}
+              options={getHeaderOptions('Statements')}
+            />
 
-          <Stack.Screen
-            name="Recharge"
-            component={Recharge}
-            options={getHeaderOptions('Recharge')}
-          />
-
-
-          <Stack.Screen
-            name="Payment"
-            component={Payment}
-            options={getHeaderOptions('Payment')}
-          />
-
-          <Stack.Screen
-            name="WebviewComponent"
-            component={WebviewComponent}
-            options={getHeaderOptions('Recharge')}
-          />
+            <Stack.Screen
+              name="Recharge"
+              component={Recharge}
+              options={getHeaderOptions('Recharge')}
+            />
 
 
-          <Stack.Screen
-            name="Live_Data"
-            component={Live_Data}
-            options={getHeaderOptions('Live Data')}
-          />
+            <Stack.Screen
+              name="Payment"
+              component={Payment}
+              options={getHeaderOptions('Payment')}
+            />
+
+            <Stack.Screen
+              name="WebviewComponent"
+              component={WebviewComponent}
+              options={getHeaderOptions('Recharge')}
+            />
+
+
+            <Stack.Screen
+              name="Live_Data"
+              component={Live_Data}
+              options={getHeaderOptions('Live Data')}
+            />
 
 
 
-          <Stack.Screen
-            name="UserInfo"
-            component={UserInfo}
-            options={getHeaderOptions('Details')}
-          />
+            <Stack.Screen
+              name="UserInfo"
+              component={UserInfo}
+              options={getHeaderOptions('Details')}
+            />
 
-          <Stack.Screen
-            name="Change Password"
-            component={ChangePassword}
-            options={{ headerShown: false }}
-          />
+            <Stack.Screen
+              name="Change Password"
+              component={ChangePassword}
+              options={{ headerShown: false }}
+            />
 
-          <Stack.Screen
-            name="Change Email ID"
-            component={EditEmail}
-            options={getHeaderOptions('Change Email')}
-          />
+            <Stack.Screen
+              name="Change Email ID"
+              component={EditEmail}
+              options={getHeaderOptions('Change Email')}
+            />
 
-          <Stack.Screen
-            name="Edit Email Preference"
-            component={EditEmailPreference}
-            options={getHeaderOptions('Edit Email Preference')}
-          />
+            <Stack.Screen
+              name="Edit Email Preference"
+              component={EditEmailPreference}
+              options={getHeaderOptions('Edit Email Preference')}
+            />
 
-          <Stack.Screen
-            name="Change Phone Number"
-            component={EditPhone}
-            options={getHeaderOptions('Change Mobile Number')}
-          />
+            <Stack.Screen
+              name="Change Phone Number"
+              component={EditPhone}
+              options={getHeaderOptions('Change Mobile Number')}
+            />
 
-          <Stack.Screen
-            name="Edit SMS Preference"
-            component={EditSmsPreference}
-            options={getHeaderOptions('Edit SMS Preference')}
-          />
+            <Stack.Screen
+              name="Edit SMS Preference"
+              component={EditSmsPreference}
+              options={getHeaderOptions('Edit SMS Preference')}
+            />
 
-          <Stack.Screen
-            name="PaymentStatus"
-            component={PaymentStatus}
-            options={getHeaderOptions('Payment Status')}
-          />
+            <Stack.Screen
+              name="PaymentStatus"
+              component={PaymentStatus}
+              options={getHeaderOptions('Payment Status')}
+            />
 
-          <Stack.Screen
-            name="Notification_screen"
-            component={Notification_screen}
-            options={getHeaderOptions('Notifications')}
-          />
+            <Stack.Screen
+              name="Notification_screen"
+              component={Notification_screen}
+              options={({ route }) => getHeaderOptions('Notifications', {
+                headerTitleAlign: 'left',
+                headerTitleStyle: {
+                  fontWeight: 'bold',
+                  fontSize: responsiveFontSize(2.3),
+                },
+                headerRight: () => (
+                  <Pressable
+                    onPress={() => {
+                      const params = route.params as { openSettingsModal?: () => void } | undefined;
+                      if (params?.openSettingsModal) {
+                        params.openSettingsModal();
+                      }
+                    }}
+                    style={{
+                      flexDirection: 'row',
+                      paddingVertical: 5,
+                      alignItems: 'center',
+                      gap: 5,
+                    }}>
+                    <MaterialCommunityIcons name="cog-outline" size={26} color={themeColor} />
+                  </Pressable>
+                )
+              })}
+            />
 
-          <Stack.Screen
-            name="Admin"
-            component={Admin}
-            options={{ headerShown: false }}
-          />
+            <Stack.Screen
+              name="Admin"
+              component={Admin}
+              options={{ headerShown: false }}
+            />
 
 
-        </Stack.Navigator>
-      </NavigationContainer>
-    </Provider>
+          </Stack.Navigator>
+        </NavigationContainer>
+      </Provider>
+    </SafeAreaProvider>
   );
 }
 

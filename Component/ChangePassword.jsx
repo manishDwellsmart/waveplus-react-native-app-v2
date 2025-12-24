@@ -5,7 +5,6 @@ import {
     StyleSheet,
     TouchableOpacity,
     Keyboard,
-    SafeAreaView,
     TextInput,
     KeyboardAvoidingView,
     Platform,

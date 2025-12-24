@@ -5,9 +5,9 @@ import {
     StyleSheet,
     Dimensions,
     StatusBar,
-    SafeAreaView,
     ScrollView,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { useDispatch } from 'react-redux';
 import { updateBalance } from './Redux-toolkit-reducer/updateBalance';
 import { useEffect, useState } from 'react';
@@ -110,7 +110,7 @@ function PaymentStatus({ route }) {
 
     return (
         <ScrollView>
-            <SafeAreaView style={styles.safearea}>
+            <SafeAreaView style={styles.safearea} edges={['bottom', 'left', 'right']}>
                 <StatusBar backgroundColor={'white'} barStyle={'dark-content'} />
                 <View style={styles.iconView}>
                     <LottieView

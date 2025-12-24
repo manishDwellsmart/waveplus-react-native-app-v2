@@ -1,19 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import {
-    View,
-    Text,
-    StyleSheet,
-    TouchableOpacity,
-    Image,
-    FlatList,
-    SafeAreaView,
-    StatusBar,
-    Switch,
-    Alert,
-    ActivityIndicator,
-    Platform,
-    Dimensions,
+    View, Text, StyleSheet, TouchableOpacity, Image, FlatList, StatusBar, Switch,
+    Alert, ActivityIndicator, Platform, Dimensions, Modal,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { useSelector } from 'react-redux';
 import { useNavigation } from '@react-navigation/native';
 import getEnvVars from '../config/env.js';
@@ -27,6 +17,7 @@ import ReactNativeBiometrics from 'react-native-biometrics';
 import faceid from '../Images/face2.png';
 import { useFocusEffect } from '@react-navigation/native';
 import { NotificationManager } from '../utils/NotificationManager';
+import { launchImageLibrary } from 'react-native-image-picker';
 
 const refreshTokenKey = getEnvVars().REFRESH_TOKEN_KEY;
 const themeColor = getEnvVars().THEMECOLOR;
@@ -39,6 +30,9 @@ const responsiveFontSize = (percentage) => Math.round((SCREEN_HEIGHT * percentag
 const responsiveScreenHeight = (percentage) => (SCREEN_HEIGHT * percentage) / 100;
 const responsiveScreenWidth = (percentage) => (SCREEN_WIDTH * percentage) / 100;
 
+// Profile image size
+const IMAGE_SIZE = responsiveScreenWidth(25);
+
 function Profile({ route, responseData: propResponseData }) {
     const navigation = useNavigation();
     const responseData = propResponseData || route?.params?.responseData;
@@ -46,6 +40,8 @@ function Profile({ route, responseData: propResponseData }) {
     const [fingerprintRegistered, setFingerprintRegistered] = useState(false);
     const [loading, setLoading] = useState(false);
     const [isFaceID, setIsFaceID] = useState(false);
+    const [profileImage, setProfileImage] = useState(null);
+    const [modalVisible, setModalVisible] = useState(false);
     const unreadCount = useSelector((state) => state.notification.unreadCount);
 
     useEffect(() => {
@@ -55,7 +51,20 @@ function Profile({ route, responseData: propResponseData }) {
             setIsFaceID(false);
         }
         checkFingerprintRegistration();
+        loadProfileImage();
     }, []);
+
+    // Load saved profile image on mount
+    const loadProfileImage = async () => {
+        try {
+            const savedImage = await getFromSharedPref('profileImage');
+            if (savedImage) {
+                setProfileImage(savedImage);
+            }
+        } catch (error) {
+            console.log('Error loading profile image:', error);
+        }
+    };
 
     const checkFingerprintRegistration = async () => {
         const isRegistered = await getFromSharedPref('fingerprintRegistered');
@@ -136,26 +145,91 @@ function Profile({ route, responseData: propResponseData }) {
         }
     };
 
+    // Save profile image to SharedPreferences
+    const saveProfileImage = async (imageUri) => {
+        try {
+            await putInSharedPref('profileImage', imageUri);
+            setProfileImage(imageUri);
+        } catch (error) {
+            console.log('Error saving profile image:', error);
+        }
+    };
+
+    // Remove profile image
+    const removeProfileImage = async () => {
+        try {
+            await removeFromSharedPref('profileImage');
+            setProfileImage(null);
+        } catch (error) {
+            console.log('Error removing profile image:', error);
+        }
+    };
+
+    // Select image from library
+    const selectImageFromLibrary = async () => {
+        setModalVisible(false);
+
+        // Small delay to ensure modal closes properly before opening picker
+        setTimeout(async () => {
+            try {
+                const result = await launchImageLibrary({
+                    mediaType: 'photo',
+                    quality: 0.7,
+                    selectionLimit: 1,
+                });
+
+                if (!result.didCancel && !result.errorCode && result.assets && result.assets.length > 0) {
+                    await saveProfileImage(result.assets[0].uri);
+                } else if (result.errorCode) {
+                    console.log('Image picker error:', result.errorMessage);
+                }
+            } catch (error) {
+                console.log('Error selecting image:', error);
+                Alert.alert('Error', 'Failed to select image. Please try again.');
+            }
+        }, 300);
+    };
+
+    const handleRemoveImage = () => {
+        setModalVisible(false);
+        removeProfileImage();
+    };
+
+    const showEditMenu = () => {
+        setModalVisible(true);
+    };
+
     return (
-        <SafeAreaView style={Styles.mainView}>
+        <SafeAreaView style={Styles.mainView} edges={['bottom', 'left', 'right']}>
             <StatusBar backgroundColor={'white'} />
             <View style={Styles.topView}>
-                <Image
-                    style={{ width: responsiveScreenWidth(25), height: responsiveScreenWidth(25) }}
-                    source={require('../Images/boy.png')}
-                />
-                <Text
-                    style={{
-                        fontWeight: 'bold',
-                        color: themeColor,
-                        fontSize: responsiveFontSize(3),
-                        marginTop: responsiveScreenHeight(2),
-                    }}>
+
+                {/* Profile Image */}
+                <TouchableOpacity onPress={showEditMenu}>
+                    <Image
+                        source={
+                            profileImage
+                                ? { uri: profileImage }
+                                : require('../Images/boy.png')
+                        }
+                        style={Styles.profileImage}
+                    />
+
+                    {/* Edit icon / text */}
+                    <View style={Styles.editBadge}>
+                        <Text style={Styles.editText}>Edit</Text>
+                    </View>
+                </TouchableOpacity>
+
+                {/* Name */}
+                <Text style={Styles.userName}>
                     {responseData.entityObject.customer
                         ? responseData.entityObject.customer.customerName
                         : 'No Name'}
                 </Text>
+
             </View>
+
 
             <View style={Styles.flatListView}>
                 <FlatList
@@ -265,7 +339,96 @@ function Profile({ route, responseData: propResponseData }) {
                     WavePLUS
                 </Text>
             </View>
-        </SafeAreaView>
+
+            {/* Custom Bottom Sheet Modal */}
+            <Modal
+                animationType="slide"
+                transparent={true}
+                visible={modalVisible}
+                onRequestClose={() => setModalVisible(false)}
+            >
+                <TouchableOpacity
+                    style={Styles.modalOverlay}
+                    activeOpacity={1}
+                    onPress={() => setModalVisible(false)}
+                >
+                    <TouchableOpacity
+                        activeOpacity={1}
+                        onPress={(e) => e.stopPropagation()}
+                    >
+                        <View style={Styles.modalContent}>
+                            {/* Header */}
+                            <View style={Styles.modalHeader}>
+                                <View style={Styles.modalHandle} />
+                                <Text style={Styles.modalTitle}>Edit Profile Photo</Text>
+                            </View>
+
+                            {/* Options */}
+                            <View style={Styles.modalOptions}>
+                                {/* Select Photo */}
+                                <TouchableOpacity
+                                    style={Styles.modalOption}
+                                    onPress={selectImageFromLibrary}
+                                    activeOpacity={0.7}
+                                >
+                                    <View style={[Styles.modalIconContainer, { backgroundColor: `${themeColor}15` }]}>
+                                        <MaterialCommunityIcons
+                                            name="image-plus"
+                                            size={24}
+                                            color={themeColor}
+                                        />
+                                    </View>
+                                    <View style={Styles.modalOptionText}>
+                                        <Text style={Styles.modalOptionTitle}>Select Photo</Text>
+                                        <Text style={Styles.modalOptionSubtitle}>Choose from gallery</Text>
+                                    </View>
+                                    <MaterialCommunityIcons
+                                        name="chevron-right"
+                                        size={24}
+                                        color="#C0C0C0"
+                                    />
+                                </TouchableOpacity>
+
+                                {/* Remove Photo - Only show if image exists */}
+                                {profileImage && (
+                                    <TouchableOpacity
+                                        style={Styles.modalOption}
+                                        onPress={handleRemoveImage}
+                                        activeOpacity={0.7}
+                                    >
+                                        <View style={[Styles.modalIconContainer, { backgroundColor: '#FF000015' }]}>
+                                            <MaterialCommunityIcons
+                                                name="delete-outline"
+                                                size={24}
+                                                color="#FF0000"
+                                            />
+                                        </View>
+                                        <View style={Styles.modalOptionText}>
+                                            <Text style={[Styles.modalOptionTitle, { color: '#FF0000' }]}>Remove Photo</Text>
+                                            <Text style={Styles.modalOptionSubtitle}>Reset to default</Text>
+                                        </View>
+                                        <MaterialCommunityIcons
+                                            name="chevron-right"
+                                            size={24}
+                                            color="#C0C0C0"
+                                        />
+                                    </TouchableOpacity>
+                                )}
+                            </View>
+
+                            {/* Cancel Button */}
+                            <TouchableOpacity
+                                style={Styles.modalCancelButton}
+                                onPress={() => setModalVisible(false)}
+                                activeOpacity={0.7}
+                            >
+                                <Text style={Styles.modalCancelText}>Cancel</Text>
+                            </TouchableOpacity>
+                        </View>
+                    </TouchableOpacity>
+                </TouchableOpacity>
+            </Modal>
+        </SafeAreaView >
     );
 }
 
@@ -438,5 +601,122 @@ const Styles = StyleSheet.create({
         letterSpacing: 1,
         color: '#1A1A1A',
         fontSize: responsiveFontSize(2),
+    },
+
+
+    // profile image //
+    profileImage: {
+        width: IMAGE_SIZE,
+        height: IMAGE_SIZE,
+        borderRadius: IMAGE_SIZE / 2,
+        resizeMode: 'cover',
+    },
+
+    editBadge: {
+        position: 'absolute',
+        bottom: 5,
+        right: 5,
+        backgroundColor: themeColor,
+        paddingHorizontal: 8,
+        paddingVertical: 2,
+        borderRadius: 12,
+    },
+
+    editText: {
+        color: '#fff',
+        fontSize: responsiveFontSize(1.4),
+    },
+
+    userName: {
+        fontWeight: 'bold',
+        color: themeColor,
+        fontSize: responsiveFontSize(3),
+        marginTop: responsiveScreenHeight(2),
+    },
+
+    // Modal Styles
+    modalOverlay: {
+        flex: 1,
+        backgroundColor: 'rgba(0, 0, 0, 0.5)',
+        justifyContent: 'flex-end',
+    },
+    modalContent: {
+        backgroundColor: '#FFFFFF',
+        borderTopLeftRadius: 24,
+        borderTopRightRadius: 24,
+        paddingBottom: responsiveScreenHeight(3),
+        shadowColor: '#000',
+        shadowOffset: {
+            width: 0,
+            height: -4,
+        },
+        shadowOpacity: 0.15,
+        shadowRadius: 12,
+        elevation: 10,
+    },
+    modalHeader: {
+        alignItems: 'center',
+        paddingTop: 12,
+        paddingBottom: 20,
+    },
+    modalHandle: {
+        width: 40,
+        height: 4,
+        backgroundColor: '#E0E0E0',
+        borderRadius: 2,
+        marginBottom: 16,
+    },
+    modalTitle: {
+        fontSize: responsiveFontSize(2.2),
+        fontWeight: '700',
+        color: '#1A1A1A',
+    },
+    modalOptions: {
+        paddingHorizontal: responsiveScreenWidth(5),
+        gap: 12,
+    },
+    modalOption: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        backgroundColor: '#F8F8F8',
+        paddingVertical: responsiveScreenHeight(1.8),
+        paddingHorizontal: responsiveScreenWidth(4),
+        borderRadius: 16,
+        borderWidth: 1,
+        borderColor: '#E8E8E8',
+    },
+    modalIconContainer: {
+        width: 48,
+        height: 48,
+        borderRadius: 12,
+        justifyContent: 'center',
+        alignItems: 'center',
+        marginRight: 14,
+    },
+    modalOptionText: {
+        flex: 1,
+    },
+    modalOptionTitle: {
+        fontSize: responsiveFontSize(1.9),
+        fontWeight: '600',
+        color: '#1A1A1A',
+        marginBottom: 2,
+    },
+    modalOptionSubtitle: {
+        fontSize: responsiveFontSize(1.5),
+        color: '#8E8E8E',
+    },
+    modalCancelButton: {
+        marginHorizontal: responsiveScreenWidth(5),
+        marginTop: 16,
+        paddingVertical: responsiveScreenHeight(1.8),
+        backgroundColor: '#F0F0F0',
+        borderRadius: 16,
+        alignItems: 'center',
+    },
+    modalCancelText: {
+        fontSize: responsiveFontSize(1.9),
+        fontWeight: '600',
+        color: '#666666',
     },
 });
