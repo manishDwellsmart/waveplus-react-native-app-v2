@@ -133,7 +133,7 @@ const StackBarChart = ({ userdata }) => {
       style={[
         styles.main,
         {
-          marginTop: Platform.OS === "ios" ? insets.top * 0.2 : insets.top + 10,
+          marginTop: 10,
           width: getResponsiveValue('95%', '90%'),
           paddingVertical: getResponsiveValue(16, 24),
           paddingHorizontal: getResponsiveValue(12, 20),

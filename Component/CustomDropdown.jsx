@@ -53,7 +53,7 @@ const CustomDropdown = () => {
 
 const styles = StyleSheet.create({
     container: {
-        width: '54%',
+        width: '60%',
     },
 });
 

@@ -3,6 +3,7 @@ const getEnvVars = () => {
     return {
       // API_URL: 'https://uat.dwellsmart.co.in/rest',
       API_URL: 'https://waveplus.dwellsmart.co.in/rest',
+      // API_URL: 'http://192.168.1.22:8080/waveplusApp/rest',
       THEMECOLOR: '#F47A26',
       THEMECOLOR_SECONDARY: '#939597',
       DGCOLOR: "#FFA500",
@@ -16,6 +17,7 @@ const getEnvVars = () => {
     return {
       API_URL: 'https://waveplus.dwellsmart.co.in/rest',
       // API_URL: 'https://uat.dwellsmart.co.in/rest',
+      // API_URL: 'http://192.168.1.22:8080/waveplusApp/rest',
       THEMECOLOR: '#F47A26',
       THEMECOLOR_SECONDARY: '#939597',
       DGCOLOR: "#FFA500",
