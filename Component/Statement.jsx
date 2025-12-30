@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, ActivityIndicator, StatusBar, FlatList, Alert, Image, } from 'react-native';
+import React, { useState, useEffect, useRef } from 'react';
+import { View, Text, StyleSheet, TouchableOpacity, ActivityIndicator, StatusBar, FlatList, Alert, Image, Animated, Platform, PermissionsAndroid } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import LottieView from 'lottie-react-native';
 import StackBarChart from './StackBarChart';
@@ -12,6 +12,83 @@ import FileViewer from 'react-native-file-viewer';
 const themeColor = getEnvVars().THEMECOLOR;
 const envVars = getEnvVars();
 const baseUrl = envVars.API_URL;
+
+// Skeleton Card Component
+const SkeletonCard = () => {
+  const shimmerAnim = new Animated.Value(0);
+
+  useEffect(() => {
+    Animated.loop(
+      Animated.sequence([
+        Animated.timing(shimmerAnim, {
+          toValue: 1,
+          duration: 1000,
+          useNativeDriver: true,
+        }),
+        Animated.timing(shimmerAnim, {
+          toValue: 0,
+          duration: 1000,
+          useNativeDriver: true,
+        }),
+      ])
+    ).start();
+  }, []);
+
+  const opacity = shimmerAnim.interpolate({
+    inputRange: [0, 1],
+    outputRange: [0.3, 0.7],
+  });
+
+  return (
+    <View style={styles.statementCard}>
+      {/* Header Skeleton */}
+      <View style={styles.cardHeader}>
+        <Animated.View style={[styles.skeletonMonth, { opacity }]} />
+        <Animated.View style={[styles.skeletonButton, { opacity }]} />
+      </View>
+
+      {/* Total Amount Skeleton */}
+      <View style={styles.totalChargesContainer}>
+        <Animated.View style={[styles.skeletonLabel, { opacity }]} />
+        <Animated.View style={[styles.skeletonAmount, { opacity }]} />
+      </View>
+
+      <View style={styles.divider} />
+
+      {/* Charges Breakdown Skeleton */}
+      <View style={styles.chargesSection}>
+        <Animated.View style={[styles.skeletonSectionTitle, { opacity }]} />
+        {[1, 2, 3, 4].map((_, idx) => (
+          <View key={idx} style={styles.chargeRow}>
+            <Animated.View style={[styles.skeletonChargeLabel, { opacity }]} />
+            <Animated.View style={[styles.skeletonChargeValue, { opacity }]} />
+          </View>
+        ))}
+      </View>
+
+      <View style={styles.divider} />
+
+      {/* Power Table Skeleton */}
+      <View style={styles.powerSection}>
+        <Animated.View style={[styles.skeletonSectionTitle, { opacity }]} />
+        <View style={styles.powerTable}>
+          <View style={styles.powerTableHeader}>
+            {[1, 2, 3, 4].map((_, idx) => (
+              <Animated.View key={idx} style={[styles.skeletonTableHeader, { opacity }]} />
+            ))}
+          </View>
+          {[1, 2].map((_, rowIdx) => (
+            <View key={rowIdx} style={styles.powerTableRow}>
+              {[1, 2, 3, 4].map((_, cellIdx) => (
+                <Animated.View key={cellIdx} style={[styles.skeletonTableCell, { opacity }]} />
+              ))}
+            </View>
+          ))}
+        </View>
+      </View>
+    </View>
+  );
+};
 
 const StatementItem = React.memo(({ item, index, onDownload }) => (
   <Animatable.View
@@ -32,7 +109,7 @@ const StatementItem = React.memo(({ item, index, onDownload }) => (
           source={require("../Images/pdf_icon.jpg")}
           style={styles.pdfIcon}
         />
-        <Text style={styles.pdfText}>Open Pdf</Text>
+        <Text style={styles.pdfText}>Download Pdf</Text>
       </TouchableOpacity>
     </View>
 
@@ -164,19 +241,73 @@ const StatementItem = React.memo(({ item, index, onDownload }) => (
 
 function Statement({ route, responseData: propResponseData } = {}) {
   const [isLoading, setLoading] = useState(false);
+  const [showSkeleton, setShowSkeleton] = useState(true);
 
   const responseData = propResponseData || route?.params?.responseData;
   const data = responseData?.entityObject?.invoices || [];
 
 
+  useEffect(() => {
+    setShowSkeleton(true);
+    const timer = setTimeout(() => {
+      setShowSkeleton(false);
+    }, 1000);
+
+    return () => clearTimeout(timer);
+  }, []);
+
+
+  const requestStoragePermission = async () => {
+    if (Platform.OS !== 'android') {
+      return true;
+    }
+
+    try {
+      const androidVersion = Platform.Version;
+
+      if (androidVersion >= 33) {
+        return true;
+      }
+      const granted = await PermissionsAndroid.request(
+        PermissionsAndroid.PERMISSIONS.WRITE_EXTERNAL_STORAGE,
+        {
+          title: 'Storage Permission Required',
+          message: 'This app needs access to your storage to download PDFs',
+          buttonPositive: 'OK',
+        }
+      );
+
+      return granted === PermissionsAndroid.RESULTS.GRANTED;
+    } catch (err) {
+      console.warn('Permission error:', err);
+      return false;
+    }
+  };
 
   const fetchPdf = async invoiceData => {
     try {
       setLoading(true);
-      const fileName = `${invoiceData.flatNo}_${invoiceData.billingMonth}_Invoice.pdf`;
-      const localFile = `${RNFS.DocumentDirectoryPath}/${fileName}`;
 
-      // Check if file already exists and is not empty
+      const hasPermission = await requestStoragePermission();
+      if (!hasPermission) {
+        setLoading(false);
+        Alert.alert(
+          'Permission Denied',
+          'Storage permission is required to download PDFs. Please enable it in app settings.'
+        );
+        return;
+      }
+
+      const fileName = `${invoiceData.flatNo}_${invoiceData.billingMonth}_Invoice.pdf`;
+
+      const downloadPath = Platform.OS === 'android'
+        ? RNFS.DownloadDirectoryPath
+        : RNFS.DocumentDirectoryPath;
+
+      const localFile = `${downloadPath}/${fileName}`;
+
+      console.log('Download path:', localFile);
+
       const fileExists = await RNFS.exists(localFile);
       if (fileExists) {
         const stat = await RNFS.stat(localFile);
@@ -190,7 +321,6 @@ function Statement({ route, responseData: propResponseData } = {}) {
       const apiUrl = `${baseUrl}/userservice/invoicePDF?invoiceId=${invoiceData.invoiceId}`;
 
       console.log('Download URL:', apiUrl);
-
       console.log('Auth Token Present:', !!responseData.authKey);
 
       const options = {
@@ -206,18 +336,42 @@ function Statement({ route, responseData: propResponseData } = {}) {
       console.log('Download Result:', result);
 
       if (result.statusCode === 200) {
-        setLoading(false);
-        console.log('File successfully downloaded to:', localFile);
-
         const stat = await RNFS.stat(localFile);
         console.log('File stats:', stat);
+
         if (stat.size > 0) {
-          console.log('Opening file viewer...');
-          await FileViewer.open(localFile, { showOpenWithDialog: false });
+          console.log('File successfully downloaded to:', localFile);
+          setLoading(false);
+
+          // Show success message for Android
+          if (Platform.OS === 'android') {
+            Alert.alert(
+              'Success',
+              // `PDF downloaded successfully!\nSaved to: Downloads/${fileName}`,
+              'PDF downloaded successfully!\nIn your device',
+              [
+                {
+                  text: 'Open PDF',
+                  onPress: async () => {
+                    try {
+                      await FileViewer.open(localFile, { showOpenWithDialog: false });
+                    } catch (error) {
+                      console.error('Error opening file:', error);
+                      Alert.alert('Error', 'Could not open file');
+                    }
+                  },
+                },
+                { text: 'OK', style: 'cancel' },
+              ]
+            );
+          } else {
+            // For iOS, open directly
+            await FileViewer.open(localFile, { showOpenWithDialog: false });
+          }
         } else {
+          setLoading(false);
           Alert.alert('Error', 'Downloaded file is empty.');
         }
-
       } else {
         setLoading(false);
         Alert.alert('Error', `Failed to download PDF. Status: ${result.statusCode}`);
@@ -238,6 +392,16 @@ function Statement({ route, responseData: propResponseData } = {}) {
         {isLoading ? (
           <View style={styles.loaderView}>
             <ActivityIndicator size="large" color={themeColor} />
+          </View>
+        ) : showSkeleton ? (
+          <View>
+            <View style={styles.chartContainer}>
+              <View style={styles.skeletonChart} />
+            </View>
+            <Text style={styles.pageTitle}>Statements</Text>
+            {[1, 2, 3].map((_, index) => (
+              <SkeletonCard key={index} />
+            ))}
           </View>
         ) : (
           <FlatList
@@ -290,7 +454,7 @@ function Statement({ route, responseData: propResponseData } = {}) {
                       source={require("../Images/pdf_icon.jpg")}
                       style={styles.pdfIcon}
                     />
-                    <Text style={styles.pdfText}>Open Pdf</Text>
+                    <Text style={styles.pdfText}>Download Pdf</Text>
                   </TouchableOpacity>
                 </View>
 
@@ -621,6 +785,70 @@ const styles = StyleSheet.create({
     fontSize: 16,
     color: '#6c757d',
     marginTop: 16,
+  },
+  // Skeleton Styles
+  skeletonChart: {
+    height: 200,
+    backgroundColor: '#e0e0e0',
+    borderRadius: 8,
+    marginHorizontal: 16,
+  },
+  skeletonMonth: {
+    width: 120,
+    height: 18,
+    backgroundColor: '#e0e0e0',
+    borderRadius: 4,
+  },
+  skeletonButton: {
+    width: 80,
+    height: 28,
+    backgroundColor: '#e0e0e0',
+    borderRadius: 6,
+  },
+  skeletonLabel: {
+    width: 80,
+    height: 14,
+    backgroundColor: '#d0d0d0',
+    borderRadius: 4,
+  },
+  skeletonAmount: {
+    width: 60,
+    height: 16,
+    backgroundColor: '#d0d0d0',
+    borderRadius: 4,
+  },
+  skeletonSectionTitle: {
+    width: 140,
+    height: 14,
+    backgroundColor: '#e0e0e0',
+    borderRadius: 4,
+    marginBottom: 8,
+  },
+  skeletonChargeLabel: {
+    width: '60%',
+    height: 12,
+    backgroundColor: '#e0e0e0',
+    borderRadius: 4,
+  },
+  skeletonChargeValue: {
+    width: 50,
+    height: 12,
+    backgroundColor: '#e0e0e0',
+    borderRadius: 4,
+  },
+  skeletonTableHeader: {
+    flex: 1,
+    height: 12,
+    backgroundColor: '#e0e0e0',
+    borderRadius: 4,
+    marginHorizontal: 4,
+  },
+  skeletonTableCell: {
+    flex: 1,
+    height: 14,
+    backgroundColor: '#e0e0e0',
+    borderRadius: 4,
+    marginHorizontal: 4,
   },
 });
 

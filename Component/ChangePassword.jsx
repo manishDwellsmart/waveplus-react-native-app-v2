@@ -1,24 +1,13 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import {
-    Text,
-    View,
-    StyleSheet,
-    TouchableOpacity,
-    Keyboard,
-    TextInput,
-    KeyboardAvoidingView,
-    Platform,
-    ScrollView,
-    StatusBar,
+    Text, View, StyleSheet, TouchableOpacity, Keyboard, TextInput, KeyboardAvoidingView,
+    Platform, ScrollView, StatusBar,
 } from 'react-native';
 import axios from 'axios';
 import { useNavigation } from '@react-navigation/native';
 import Toast from 'react-native-toast-message';
 import {
-    responsiveHeight,
-    responsiveWidth,
-    responsiveFontSize,
-    responsiveScreenWidth,
+    responsiveHeight, responsiveWidth, responsiveFontSize, responsiveScreenWidth,
 } from 'react-native-responsive-dimensions';
 import LinearGradient from 'react-native-linear-gradient';
 import getEnvVars from '../config/env.js';
@@ -55,65 +44,111 @@ function ChangePassword({ route }) {
     const [newPasswordFocused, setNewPasswordFocused] = useState(false);
     const [cPasswordFocused, setCPasswordFocused] = useState(false);
     const [otpFocused, setOtpFocused] = useState([false, false, false, false, false, false]);
+    const timeoutRef = useRef(null);
+
+    useEffect(() => {
+        return () => {
+            if (timeoutRef.current) {
+                clearTimeout(timeoutRef.current);
+            }
+        };
+    }, []);
+
+    const validatePassword = (password) => {
+        const minLength = 8;
+        const hasUpperCase = /[A-Z]/.test(password);
+        const hasLowerCase = /[a-z]/.test(password);
+        const hasNumbers = /\d/.test(password);
+        const hasSpecialChar = /[!@#$%^&*(),.?":{}|<>]/.test(password);
+
+        if (password.length < minLength) {
+            return `Password must be at least ${minLength} characters long`;
+        }
+        if (!hasUpperCase) {
+            return 'Password must contain at least one uppercase letter';
+        }
+        if (!hasLowerCase) {
+            return 'Password must contain at least one lowercase letter';
+        }
+        if (!hasNumbers) {
+            return 'Password must contain at least one number';
+        }
+        if (!hasSpecialChar) {
+            return 'Password must contain at least one special character (!@#$%^&*(),.?":{}|<>)';
+        }
+        return null; // Valid password
+    };
 
     const changePassword = async () => {
         console.log('change password called ');
         try {
-            if (newPassword.length >= 6 && cPassword.length >= 6) {
-                if (newPassword === cPassword) {
-                    if (otp.some(digit => digit !== '')) {
-                        setErr(null);
-                        const headers = {
-                            userId: responseData.username,
-                            otp: otp.join(''),
-                            newPassword: newPassword,
-                        };
+            // Validate password length
+            if (newPassword.length < 8 || cPassword.length < 8) {
+                setErr('Password must be at least 8 characters long');
+                return;
+            }
 
-                        console.log('header', headers);
+            // Validate password strength
+            const passwordError = validatePassword(newPassword);
+            if (passwordError) {
+                setErr(passwordError);
+                return;
+            }
 
-                        const response = await axios.post(
-                            apiUrl + '/authenticate/saveNewPassword',
-                            {},
-                            {
-                                headers: headers,
-                            },
-                        );
+            // Check if passwords match
+            if (newPassword !== cPassword) {
+                setErr('Password and confirm password do not match');
+                return;
+            }
 
-                        if (response.data.message === 'Please! Enter Correct OTP!') {
-                            setErr('Please Enter Correct OTP! ');
-                        } else if (
-                            response.data.message === 'Your Password has been changed!'
-                        ) {
-                            Toast.show({
-                                type: 'success',
-                                text1: 'Success',
-                                text2: 'Your Password successfully Changed',
-                                visibilityTime: 2000,
-                                autoHide: true,
-                                topOffset: 20,
-                                bottomOffset: 40,
-                                position: 'top',
-                                style: {
-                                    backgroundColor: 'green',
-                                    borderRadius: 8,
-                                },
-                                textStyle: {
-                                    color: 'black',
-                                },
-                            });
+            // Check if OTP is provided
+            if (otp.some(digit => digit !== '')) {
+                setErr(null);
+                const headers = {
+                    userId: responseData.username,
+                    otp: otp.join(''),
+                    newPassword: newPassword,
+                };
 
-                            setTimeout(() => {
-                                navigation.replace('LoginPage');
-                            }, 2000);
-                        }
-                    } else {
-                        setErr('OTP is required!');
-                    }
-                } else {
-                    setErr('Password and confirm password do not match');
+                console.log('header', headers);
+
+                const response = await axios.post(
+                    apiUrl + '/authenticate/saveNewPassword',
+                    {},
+                    {
+                        headers: headers,
+                    },
+                );
+
+                if (response.data.message === 'Please! Enter Correct OTP!') {
+                    setErr('Please Enter Correct OTP! ');
+                } else if (
+                    response.data.message === 'Your Password has been changed!'
+                ) {
+                    Toast.show({
+                        type: 'success',
+                        text1: 'Success',
+                        text2: 'Your Password successfully Changed',
+                        visibilityTime: 2000,
+                        autoHide: true,
+                        topOffset: 20,
+                        bottomOffset: 40,
+                        position: 'top',
+                        style: {
+                            backgroundColor: 'green',
+                            borderRadius: 8,
+                        },
+                        textStyle: {
+                            color: 'black',
+                        },
+                    });
+
+                    timeoutRef.current = setTimeout(() => {
+                        navigation.replace('LoginPage');
+                    }, 2000);
                 }
             } else {
-                setErr('Password length should be at least 6 characters');
+                setErr('OTP is required!');
             }
         } catch (err) {
             setErr('Session expired, please try again');
@@ -166,19 +201,24 @@ function ChangePassword({ route }) {
     };
 
     const handleResendOTP = async () => {
-        const header = {
-            UserId: userId,
-            EmailId: email,
-        };
-        const response = await axios.post(
-            apiUrl + '/authenticate/forgotPassword',
-            {},
-            {
-                headers: header,
-            },
-        );
-        if (response) {
-            setVisible(true);
+        try {
+            const header = {
+                UserId: userId,
+                EmailId: email,
+            };
+            const response = await axios.post(
+                apiUrl + '/authenticate/forgotPassword',
+                {},
+                {
+                    headers: header,
+                },
+            );
+            if (response) {
+                setVisible(true);
+            }
+        } catch (error) {
+            console.error('Resend OTP error:', error);
+            setErr('Failed to resend OTP. Please try again.');
         }
     };
 
@@ -356,7 +396,7 @@ const styles = StyleSheet.create({
     linearGradient: {
         flex: 1,
         minHeight: responsiveHeight(100),
-        paddingTop: Platform.OS === 'ios' ? 60 : 70,
+        paddingTop: Platform.OS === 'ios' ? 60 : 60,
     },
     headerSection: {
         alignItems: 'center',
@@ -371,7 +411,7 @@ const styles = StyleSheet.create({
         letterSpacing: 0.5,
     },
     description: {
-        fontSize: 15,
+        fontSize: 13,
         color: 'rgba(255, 255, 255, 0.9)',
         textAlign: 'center',
         paddingHorizontal: 20,
@@ -383,8 +423,8 @@ const styles = StyleSheet.create({
         borderTopLeftRadius: 32,
         borderTopRightRadius: 32,
         paddingHorizontal: responsiveScreenWidth(6),
-        paddingTop: 40,
-        paddingBottom: 40,
+        paddingTop: 30,
+        paddingBottom: 30,
         ...Platform.select({
             ios: {
                 shadowColor: '#000',
@@ -398,7 +438,7 @@ const styles = StyleSheet.create({
         }),
     },
     inputWrapper: {
-        marginBottom: 20,
+        marginBottom: 15,
     },
     inputLabel: {
         fontSize: 14,
@@ -415,7 +455,7 @@ const styles = StyleSheet.create({
         borderWidth: 2,
         borderColor: '#e2e8f0',
         paddingHorizontal: 16,
-        height: 56,
+        height: 50,
         ...Platform.select({
             ios: {
                 shadowColor: '#000',
@@ -454,7 +494,7 @@ const styles = StyleSheet.create({
     },
     otpWrapper: {
         marginBottom: 20,
-        marginTop: 10,
+        marginTop: 5,
     },
     otpContainer: {
         flexDirection: 'row',
@@ -513,7 +553,7 @@ const styles = StyleSheet.create({
         backgroundColor: '#fef2f2',
         borderRadius: 12,
         padding: 12,
-        marginBottom: 16,
+        marginBottom: 8,
         borderLeftWidth: 4,
         borderLeftColor: '#ef4444',
     },
@@ -524,7 +564,7 @@ const styles = StyleSheet.create({
     },
     resendButton: {
         alignSelf: 'center',
-        marginBottom: 24,
+        marginBottom: 10,
         paddingVertical: 8,
         paddingHorizontal: 12,
     },

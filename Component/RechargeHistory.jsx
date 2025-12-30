@@ -6,8 +6,8 @@ const {
     TouchableOpacity,
 } = require('react-native');
 import React from 'react';
-import { useNavigation } from '@react-navigation/native'; 1
-import { useEffect, useState } from 'react';
+import { useNavigation, useFocusEffect } from '@react-navigation/native';
+import { useEffect, useState, useCallback } from 'react';
 import { useSelector } from 'react-redux';
 import { post } from './ApiService';
 import getEnvVars from '../config/env.js';
@@ -45,30 +45,38 @@ function Recharge_History(props) {
         return rechargeData?.entityObject?.accountTransactions?.slice(0, 5) ?? [];
     }, [rechargeData]);
 
+    // Fetch fresh transaction data
+    const fetchTransactionData = useCallback(() => {
+        post('/userservice/userfullview')
+            .then(data => {
+                if (data?.data) {
+                    const responseData = data.data;
+                    setAllTransaction(responseData);
+                    const updatedData = responseData?.entityObject?.accountTransactions?.slice(0, 5) ?? [];
+                    setTransactionData(updatedData);
+                }
+            })
+            .catch(error => {
+                console.error('Error fetching transaction data:', error);
+            });
+    }, []);
+
+    // Fetch data when newRecharge changes (after a successful recharge)
     useEffect(() => {
-        let isMounted = true;
-
         if (newRecharge > 0) {
-            post('/userservice/userfullview')
-                .then(data => {
-                    if (isMounted && data?.data) {
-                        const responseData = data.data;
-                        setAllTransaction(responseData);
-                        const updatedData = responseData?.entityObject?.accountTransactions?.slice(0, 5) ?? [];
-                        setTransactionData(updatedData);
-                    }
-                })
-                .catch(error => {
-                    if (isMounted) {
-                        console.error('Error fetching transaction data:', error);
-                    }
-                });
+            fetchTransactionData();
         }
+    }, [newRecharge, fetchTransactionData]);
 
-        return () => {
-            isMounted = false;
-        };
-    }, [newRecharge]);
+    // Fetch data when screen comes into focus
+    useFocusEffect(
+        useCallback(() => {
+            // Fetch fresh data whenever the screen is focused
+            if (newRecharge > 0) {
+                fetchTransactionData();
+            }
+        }, [newRecharge, fetchTransactionData])
+    );
 
     function handlePaymentMode(mode) {
         if (mode === 'Auto') {

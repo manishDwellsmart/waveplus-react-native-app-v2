@@ -7,13 +7,15 @@ export const GetDeviceToken = async () => {
     try {
         await messaging().registerDeviceForRemoteMessages();
         const token = await messaging().getToken();
-        console.log("✅ Device Token Retrieved: ", token);
-        await AsyncStorage.setItem('deviceToken', token);
-        return token;
+        if (token) {
+            await AsyncStorage.setItem('deviceToken', token);
+            console.log("✅ Device Token Retrieved: ", token);
+            return token;
+        }
+        throw new Error('Failed to retrieve device token');
     } catch (err) {
         console.error("❌ Error getting device token:", err);
         console.error("Error details:", err.message);
         return null;
     }
-
-}
+};

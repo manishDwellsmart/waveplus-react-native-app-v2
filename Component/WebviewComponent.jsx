@@ -13,12 +13,12 @@ function WebviewComponent({ route }) {
     const regexPattern = /^https:\/\/[^.]+\.ccavenue\.com\/receive\/.*\/BankRespReceive/;
     const regexPattern2 = /^https:\/\/[^.]+\.dwellsmart\.co\.in\/waveplusApp\/wait\.xhtml/;
 
-    const [paymentStatus, setPaymentStatus] = useState(null);
     const [extractedOrderId, setExtractedOrderId] = useState(null);
     const [extractedOrderId2, setExtractedOrderId2] = useState(null);
     const navigation = useNavigation();
     const [isAlertVisible, setAlertVisible] = useState(false);
     const [alertMessage, setAlertMessage] = useState('');
+    const [isProcessing, setIsProcessing] = useState(false);
 
 
     const extractOrderId = (htmlContent) => {
@@ -66,17 +66,25 @@ function WebviewComponent({ route }) {
     const handleNavigationStateChange = (newNavState) => {
         const { url } = newNavState;
         const currentUrl = newNavState.url;
+
         try {
-            if (url.includes("payment/success") || url.includes("payumoney/success") || url.includes("success.php") || regexPattern.test(currentUrl) || regexPattern2.test(currentUrl)) {
-                setPaymentStatus('success');
-            }
-            if (paymentStatus === 'success' && (extractedOrderId || extractedOrderId2)) {
+            const isSuccessUrl = url.includes("payment/success") ||
+                url.includes("payumoney/success") ||
+                url.includes("success.php") ||
+                regexPattern.test(currentUrl) ||
+                regexPattern2.test(currentUrl);
+
+            if (isSuccessUrl && !isProcessing && (extractedOrderId || extractedOrderId2)) {
+                setIsProcessing(true);
+
                 post('/recharge/processRecharge', extractedOrderId2 || extractedOrderId)
                     .then((process) => {
-                        navigation.replace('Payment Status', { responseData: process.data });
+                        navigation.replace('PaymentStatus', { responseData: process.data });
                     })
                     .catch((error) => {
                         console.error('Error in post request:', error.message);
+                        setIsProcessing(false);
+
                         if (error.response && error.response.status === 404) {
                             setAlertMessage('Your payment is currently being processed. Please wait for up to 30 minutes as we reconcile the transaction. You can also refresh the status from the Recharge screen.');
                             setAlertVisible(true);
@@ -85,12 +93,10 @@ function WebviewComponent({ route }) {
                             setAlertVisible(true);
                         }
                     });
-            } else {
-                console.log('Under in process');
             }
-
         } catch (error) {
             console.log(error.message);
+            setIsProcessing(false);
         }
     };
 

@@ -58,33 +58,83 @@ const Payment = ({ route }) => {
                         .then((process) => {
                             console.log("processRecharge called here ...", process);
                             setIsLoading(false);
-                            navigation.replace('Payment Status', { responseData: process.data });
+                            navigation.replace('PaymentStatus', { responseData: process.data });
                         })
                         .catch((error) => {
                             console.error('Error in post request:', error.message);
                             setIsLoading(false);
-                            if (error.response && error.response.status === 404) {
+
+                            // Handle different error scenarios
+                            if (!error.response) {
+                                // Network error (no response from server)
+                                Alert.alert(
+                                    'Network Error',
+                                    'Unable to connect to server. Please check your internet connection and try again.',
+                                    [{ text: 'OK', onPress: () => navigation.goBack() }]
+                                );
+                            } else if (error.response.status === 404) {
                                 Alert.alert(
                                     'Info',
                                     'Your payment is being processed. Please wait up to 30 minutes or refresh from the Recharge screen.'
                                 );
+                            } else if (error.response.status === 408 || error.code === 'ECONNABORTED') {
+                                // Request timeout
+                                Alert.alert(
+                                    'Timeout',
+                                    'Request timed out. Your payment may still be processing. Please check your transaction history.',
+                                    [{ text: 'OK', onPress: () => navigation.goBack() }]
+                                );
+                            } else if (error.response.status >= 500) {
+                                // Server error
+                                Alert.alert(
+                                    'Server Error',
+                                    'Server is experiencing issues. Please try again later or contact support if payment was deducted.',
+                                    [{ text: 'OK', onPress: () => navigation.goBack() }]
+                                );
                             } else {
-                                Alert.alert('Error', `Recharge process failed: ${error.message}`);
+                                // Other errors
+                                Alert.alert(
+                                    'Error',
+                                    `Recharge process failed: ${error.message}. Please contact support if payment was deducted.`,
+                                    [{ text: 'OK', onPress: () => navigation.goBack() }]
+                                );
                             }
                         });
                 })
                 .catch((error) => {
                     console.log('Payment Error:', error);
-                    Alert.alert('Error', error.error?.code || 'Payment Failed', [
-                        {
-                            text: 'OK',
-                            onPress: () => {
-                                setIsLoading(false);
-                                navigation.goBack();
-                            }
-                        }
-                    ]
-                    );
+                    setIsLoading(false);
+
+                    // Handle Razorpay specific errors
+                    const errorCode = error.error?.code;
+                    const errorDescription = error.error?.description;
+
+                    if (errorCode === 'BAD_REQUEST_ERROR') {
+                        Alert.alert(
+                            'Payment Failed',
+                            'Invalid payment details. Please try again.',
+                            [{ text: 'OK', onPress: () => navigation.goBack() }]
+                        );
+                    } else if (errorCode === 'GATEWAY_ERROR') {
+                        Alert.alert(
+                            'Payment Gateway Error',
+                            'Payment gateway is temporarily unavailable. Please try again later.',
+                            [{ text: 'OK', onPress: () => navigation.goBack() }]
+                        );
+                    } else if (errorCode === 'NETWORK_ERROR') {
+                        Alert.alert(
+                            'Network Error',
+                            'Please check your internet connection and try again.',
+                            [{ text: 'OK', onPress: () => navigation.goBack() }]
+                        );
+                    } else {
+                        // User cancelled or other error
+                        Alert.alert(
+                            'Payment Cancelled',
+                            errorDescription || 'Payment was cancelled or failed. No amount has been charged.',
+                            [{ text: 'OK', onPress: () => navigation.goBack() }]
+                        );
+                    }
                 });
         } catch (error) {
             console.error('Recharge error:', error);
@@ -93,15 +143,41 @@ const Payment = ({ route }) => {
         }
     };
     return (
-        <View>
-            {
-                // isLoading ? <ActivityIndicator size="large" color="#F37254" /> : " "
-            }
+        <View style={styles.container}>
+            {isLoading && (
+                <View style={styles.loadingContainer}>
+                    <ActivityIndicator size="large" color="#F37254" />
+                    <Text style={styles.loadingText}>Processing Payment...</Text>
+                    <Text style={styles.warningText}>Please do not close or navigate away</Text>
+                </View>
+            )}
         </View>
     );
 };
 
 export default Payment;
-const styles = StyleSheet.create({
 
+const styles = StyleSheet.create({
+    container: {
+        flex: 1,
+        backgroundColor: '#fff',
+    },
+    loadingContainer: {
+        flex: 1,
+        justifyContent: 'center',
+        alignItems: 'center',
+        padding: 20,
+    },
+    loadingText: {
+        marginTop: 16,
+        fontSize: 18,
+        fontWeight: '600',
+        color: '#333',
+    },
+    warningText: {
+        marginTop: 8,
+        fontSize: 14,
+        color: '#666',
+        textAlign: 'center',
+    },
 });

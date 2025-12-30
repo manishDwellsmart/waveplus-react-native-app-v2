@@ -18,7 +18,7 @@ class MainActivity : ReactActivity() {
    * which allows you to enable New Architecture with a single boolean flags [fabricEnabled]
    */
   override fun onCreate(savedInstanceState: android.os.Bundle?) {
-    super.onCreate(savedInstanceState)
+    super.onCreate(null)
     
     // Transparent Status Bar
     window.statusBarColor = android.graphics.Color.TRANSPARENT

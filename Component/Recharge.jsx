@@ -135,17 +135,9 @@ const Recharge = ({ route }) => {
     const insets = useSafeAreaInsets();
     const [selectedAmount, setSelectedAmount] = useState(null);
     const [isDropdownOpen, setIsDropdownOpen] = useState(false);
-    const [isDisplayReady, setIsDisplayReady] = useState(false);
+    const [isDisplayReady, setIsDisplayReady] = useState(true);
 
-    useEffect(() => {
-        const timeout = setTimeout(() => {
-            InteractionManager.runAfterInteractions(() => {
-                setIsDisplayReady(true);
-            });
-        }, 300);
 
-        return () => clearTimeout(timeout);
-    }, []);
 
     const selectedFilter = useSelector((state) => state.label?.label || 'all');
 
@@ -363,6 +355,37 @@ const Recharge = ({ route }) => {
                         <ActivityIndicator size={'large'} color={themeColor} />
                         <Text style={styles.loadingText}>Processing...</Text>
                     </View>
+                ) : !isDisplayReady ? (
+                    <View style={styles.skeletonContainer}>
+                        {/* Skeleton Header */}
+                        <View style={[styles.headerContainer, { paddingTop: insets.top + 24 }]}>
+                            <View style={styles.skeletonTitle} />
+                            <View style={styles.skeletonSubtitle} />
+                        </View>
+
+                        {/* Skeleton Amount Cards */}
+                        <View style={styles.quickAmountSection}>
+                            <View style={styles.amountGrid}>
+                                {[1, 2, 3].map((_, index) => (
+                                    <View key={index} style={styles.skeletonAmountCard} />
+                                ))}
+                            </View>
+                        </View>
+
+                        {/* Skeleton Input */}
+                        <View style={styles.inputSection}>
+                            <View style={styles.skeletonInput} />
+                            <View style={styles.skeletonButton} />
+                        </View>
+
+                        {/* Skeleton Transactions */}
+                        <View style={styles.transactionsSection}>
+                            <View style={styles.skeletonSectionHeader} />
+                            {[1, 2].map((_, index) => (
+                                <View key={index} style={styles.skeletonTransactionCard} />
+                            ))}
+                        </View>
+                    </View>
                 ) : (
                     <View style={styles.container}>
                         {/* Fixed Header Section */}
@@ -378,166 +401,158 @@ const Recharge = ({ route }) => {
                             </Text>
                         </View>
 
-                        {!isDisplayReady ? (
-                            <View style={styles.contentLoader}>
-                                <ActivityIndicator size="large" color={themeColor} />
+                        {/* Fixed Quick Amount Selection */}
+                        <Animatable.View
+                            animation={'fadeInUp'}
+                            duration={1000}
+                            delay={200}
+                            style={styles.quickAmountSection}>
+                            <View style={styles.amountGrid}>
+                                {[500, 1000, 1999].map((amt, index) => (
+                                    <TouchableOpacity
+                                        key={index}
+                                        onPress={() => handleAmount(amt)}
+                                        activeOpacity={0.7}
+                                        style={[
+                                            styles.amountCard,
+                                            selectedAmount === amt && styles.amountCardSelected
+                                        ]}>
+                                        <Text style={[
+                                            styles.amountText,
+                                            selectedAmount === amt && styles.amountTextSelected
+                                        ]}>
+                                            ₹{amt}
+                                        </Text>
+                                        {selectedAmount === amt && (
+                                            <View style={styles.selectedIndicator} />
+                                        )}
+                                    </TouchableOpacity>
+                                ))}
                             </View>
-                        ) : (
-                            <>
-                                {/* Fixed Quick Amount Selection */}
-                                <Animatable.View
-                                    animation={'fadeInUp'}
-                                    duration={1000}
-                                    delay={200}
-                                    style={styles.quickAmountSection}>
-                                    <View style={styles.amountGrid}>
-                                        {[500, 1000, 1999].map((amt, index) => (
-                                            <TouchableOpacity
-                                                key={index}
-                                                onPress={() => handleAmount(amt)}
-                                                activeOpacity={0.7}
-                                                style={[
-                                                    styles.amountCard,
-                                                    selectedAmount === amt && styles.amountCardSelected
-                                                ]}>
-                                                <Text style={[
-                                                    styles.amountText,
-                                                    selectedAmount === amt && styles.amountTextSelected
-                                                ]}>
-                                                    ₹{amt}
-                                                </Text>
-                                                {selectedAmount === amt && (
-                                                    <View style={styles.selectedIndicator} />
-                                                )}
-                                            </TouchableOpacity>
-                                        ))}
-                                    </View>
-                                </Animatable.View>
+                        </Animatable.View>
 
-                                {/* Fixed Custom Amount Input */}
-                                <Animatable.View
-                                    animation={'fadeInUp'}
-                                    duration={1000}
-                                    delay={400}
-                                    style={styles.inputSection}>
-                                    <View style={styles.inputContainer}>
-                                        <Text style={styles.currencySymbol}>₹</Text>
-                                        <TextInput
-                                            style={styles.textInput}
-                                            keyboardType="numeric"
-                                            placeholder="Enter amount"
-                                            placeholderTextColor={'#9CA3AF'}
-                                            value={amount}
-                                            onChangeText={text => handleInputAmount(text)}
-                                        />
-                                    </View>
+                        {/* Fixed Custom Amount Input */}
+                        <Animatable.View
+                            animation={'fadeInUp'}
+                            duration={1000}
+                            delay={400}
+                            style={styles.inputSection}>
+                            <View style={styles.inputContainer}>
+                                <Text style={styles.currencySymbol}>₹</Text>
+                                <TextInput
+                                    style={styles.textInput}
+                                    keyboardType="numeric"
+                                    placeholder="Enter amount"
+                                    placeholderTextColor={'#9CA3AF'}
+                                    value={amount}
+                                    onChangeText={text => handleInputAmount(text)}
+                                />
+                            </View>
 
-                                    {err && (
-                                        <Text style={styles.errorText}>{err}</Text>
-                                    )}
+                            {err && (
+                                <Text style={styles.errorText}>{err}</Text>
+                            )}
 
-                                    {emailerr ? (
-                                        <View style={styles.alertContainer}>
-                                            <Text style={styles.alertText}>{emailerr}</Text>
-                                            <TouchableOpacity
-                                                style={styles.updateBtn}
-                                                onPress={retryHandler}
-                                                activeOpacity={0.8}>
-                                                <Text style={styles.updateBtnText}>Update Details</Text>
-                                            </TouchableOpacity>
-                                        </View>
-                                    ) : (
-                                        <TouchableOpacity
-                                            style={[styles.rechargeBtn, !amount && styles.rechargeBtnDisabled]}
-                                            onPress={() => amount && paymentHandler()}
-                                            activeOpacity={0.8}
-                                            disabled={!amount}>
-                                            <Text style={styles.rechargeBtnText}>Proceed to Pay</Text>
-                                        </TouchableOpacity>
-                                    )}
-                                </Animatable.View>
+                            {emailerr ? (
+                                <View style={styles.alertContainer}>
+                                    <Text style={styles.alertText}>{emailerr}</Text>
+                                    <TouchableOpacity
+                                        style={styles.updateBtn}
+                                        onPress={retryHandler}
+                                        activeOpacity={0.8}>
+                                        <Text style={styles.updateBtnText}>Update Details</Text>
+                                    </TouchableOpacity>
+                                </View>
+                            ) : (
+                                <TouchableOpacity
+                                    style={[styles.rechargeBtn, !amount && styles.rechargeBtnDisabled]}
+                                    onPress={() => amount && paymentHandler()}
+                                    activeOpacity={0.8}
+                                    disabled={!amount}>
+                                    <Text style={styles.rechargeBtnText}>Proceed to Pay</Text>
+                                </TouchableOpacity>
+                            )}
+                        </Animatable.View>
 
-                                {/* Scrollable Recent Transactions */}
-                                {inflightdata.length > 0 && (
-                                    <Animatable.View
-                                        animation={'fadeInUp'}
-                                        duration={1000}
-                                        delay={600}
-                                        style={styles.transactionsSection}>
-                                        <View style={styles.sectionHeader}>
-                                            <Text style={styles.sectionTitle}>Recent Recharge Attempts</Text>
-                                            <CustomDropdown onOpenChange={setIsDropdownOpen} />
-                                        </View>
+                        {/* Scrollable Recent Transactions */}
+                        {inflightdata.length > 0 && (
+                            <Animatable.View
+                                animation={'fadeInUp'}
+                                duration={1000}
+                                delay={600}
+                                style={styles.transactionsSection}>
+                                <View style={styles.sectionHeader}>
+                                    <Text style={styles.sectionTitle}>Recent Recharge Attempts</Text>
+                                    <CustomDropdown onOpenChange={setIsDropdownOpen} />
+                                </View>
 
-                                        <ScrollView
-                                            showsVerticalScrollIndicator={true}
-                                            style={styles.transactionsScrollView}
-                                            contentContainerStyle={styles.transactionsScrollContent}
-                                            nestedScrollEnabled={true}
-                                            scrollEnabled={!isDropdownOpen}
-                                            pointerEvents={isDropdownOpen ? 'none' : 'auto'}
-                                        >
-                                            {filteredTransactions.length > 0 ? (
-                                                filteredTransactions.map((data, id) => (
-                                                    <View key={id} style={styles.transactionCard}>
-                                                        {/* Header with Amount and Status */}
-                                                        <View style={styles.transactionHeader}>
-                                                            <View style={styles.amountContainer}>
-                                                                <Text style={styles.amountLarge}>₹{data.txnAmt}</Text>
-                                                                <Text style={styles.transactionDate}>{handleDate(data.txnDte)}</Text>
-                                                            </View>
-                                                            <View style={styles.statusActionContainer}>
-                                                                <View style={[styles.statusBadge, { backgroundColor: getStatusBgColor(data.status) }]}>
-                                                                    <Text style={[styles.statusText, { color: getStatusColor(data.status) }]}>
-                                                                        {data.status}
-                                                                    </Text>
-                                                                </View>
-                                                                {data.status === 'Failed' && (
-                                                                    <TouchableOpacity
-                                                                        onPress={() => handleInflight(data.gatewaytxnid)}
-                                                                        style={styles.retryButtonCompact}
-                                                                        activeOpacity={0.7}>
-                                                                        <Refresh1 width={14} height={14} fill={themeColor || '#F97316'} />
-                                                                        <Text style={styles.retryButtonCompactText}>Retry</Text>
-                                                                    </TouchableOpacity>
-                                                                )}
-                                                            </View>
-                                                        </View>
-
-                                                        {/* Transaction Details */}
-                                                        <View style={styles.transactionDetails}>
-                                                            <View style={styles.detailRow}>
-                                                                <Text style={styles.detailLabel}>Transaction ID</Text>
-                                                                <Text style={styles.detailValue} numberOfLines={1}>
-                                                                    {data.gatewaytxnid}
-                                                                </Text>
-                                                            </View>
-
-                                                            {data.reason && (
-                                                                <View style={styles.reasonContainer}>
-                                                                    <Text style={styles.reasonLabel}>Reason:</Text>
-                                                                    <Text style={styles.reasonText}>{data.reason}</Text>
-                                                                </View>
-                                                            )}
-                                                        </View>
+                                <ScrollView
+                                    showsVerticalScrollIndicator={true}
+                                    style={styles.transactionsScrollView}
+                                    contentContainerStyle={styles.transactionsScrollContent}
+                                    nestedScrollEnabled={true}
+                                    scrollEnabled={!isDropdownOpen}
+                                    pointerEvents={isDropdownOpen ? 'none' : 'auto'}
+                                >
+                                    {filteredTransactions.length > 0 ? (
+                                        filteredTransactions.map((data, id) => (
+                                            <View key={id} style={styles.transactionCard}>
+                                                {/* Header with Amount and Status */}
+                                                <View style={styles.transactionHeader}>
+                                                    <View style={styles.amountContainer}>
+                                                        <Text style={styles.amountLarge}>₹{data.txnAmt}</Text>
+                                                        <Text style={styles.transactionDate}>{handleDate(data.txnDte)}</Text>
                                                     </View>
-                                                ))
-                                            ) : (
-                                                <View style={styles.noDataContainer}>
-                                                    <Text style={styles.noDataText}>
-                                                        No transactions found for {selectedFilter}
-                                                    </Text>
+                                                    <View style={styles.statusActionContainer}>
+                                                        <View style={[styles.statusBadge, { backgroundColor: getStatusBgColor(data.status) }]}>
+                                                            <Text style={[styles.statusText, { color: getStatusColor(data.status) }]}>
+                                                                {data.status}
+                                                            </Text>
+                                                        </View>
+                                                        {data.status === 'Failed' && (
+                                                            <TouchableOpacity
+                                                                onPress={() => handleInflight(data.gatewaytxnid)}
+                                                                style={styles.retryButtonCompact}
+                                                                activeOpacity={0.7}>
+                                                                <Refresh1 width={14} height={14} fill={themeColor || '#F97316'} />
+                                                                <Text style={styles.retryButtonCompactText}>Retry</Text>
+                                                            </TouchableOpacity>
+                                                        )}
+                                                    </View>
                                                 </View>
-                                            )}
-                                        </ScrollView>
 
-                                    </Animatable.View>
-                                )}
-                            </>
+                                                {/* Transaction Details */}
+                                                <View style={styles.transactionDetails}>
+                                                    <View style={styles.detailRow}>
+                                                        <Text style={styles.detailLabel}>Transaction ID</Text>
+                                                        <Text style={styles.detailValue} numberOfLines={1}>
+                                                            {data.gatewaytxnid}
+                                                        </Text>
+                                                    </View>
+
+                                                    {data.reason && (
+                                                        <View style={styles.reasonContainer}>
+                                                            <Text style={styles.reasonLabel}>Reason:</Text>
+                                                            <Text style={styles.reasonText}>{data.reason}</Text>
+                                                        </View>
+                                                    )}
+                                                </View>
+                                            </View>
+                                        ))
+                                    ) : (
+                                        <View style={styles.noDataContainer}>
+                                            <Text style={styles.noDataText}>
+                                                No transactions found for {selectedFilter}
+                                            </Text>
+                                        </View>
+                                    )}
+                                </ScrollView>
+
+                            </Animatable.View>
                         )}
                     </View>
                 )}
-            </SafeAreaView >
+            </SafeAreaView>
         </>
     );
 };
@@ -966,6 +981,55 @@ const dropdownStyles = StyleSheet.create({
         width: 8,
         height: 8,
         borderRadius: 4,
+    },
+    // Skeleton Loader Styles
+    skeletonContainer: {
+        flex: 1,
+    },
+    skeletonTitle: {
+        width: '70%',
+        height: 28,
+        backgroundColor: '#E5E7EB',
+        borderRadius: 6,
+        marginBottom: 8,
+    },
+    skeletonSubtitle: {
+        width: '85%',
+        height: 16,
+        backgroundColor: '#E5E7EB',
+        borderRadius: 4,
+        marginLeft: 2,
+    },
+    skeletonAmountCard: {
+        flex: 1,
+        height: 48,
+        backgroundColor: '#E5E7EB',
+        borderRadius: 10,
+        marginHorizontal: 6,
+    },
+    skeletonInput: {
+        height: 52,
+        backgroundColor: '#E5E7EB',
+        borderRadius: 12,
+        marginBottom: 20,
+    },
+    skeletonButton: {
+        height: 48,
+        backgroundColor: '#E5E7EB',
+        borderRadius: 12,
+    },
+    skeletonSectionHeader: {
+        width: '60%',
+        height: 24,
+        backgroundColor: '#E5E7EB',
+        borderRadius: 6,
+        marginBottom: 12,
+    },
+    skeletonTransactionCard: {
+        height: 120,
+        backgroundColor: '#E5E7EB',
+        borderRadius: 16,
+        marginBottom: 14,
     },
 });
 

@@ -8,7 +8,7 @@ import { post } from './ApiService';
 import { login, setAuthKey } from './AuthService';
 import { useFocusEffect } from '@react-navigation/native';
 import LinearGradient from 'react-native-linear-gradient';
-import jwtDecodeLib from 'jwt-decode';
+import { jwtDecode } from 'jwt-decode';
 import { useDispatch } from 'react-redux';
 import getEnvVars from '../config/env.js';
 import {
@@ -111,17 +111,23 @@ function LoginPage() {
         });
     }, [])
 
-    const getValidDeviceToken = async (retries = 2, delay = 1000) => {
+    const getValidDeviceToken = async (retries = 3, delay = 1000) => {
         let token = await AsyncStorage.getItem('deviceToken');
-        console.log("retries token", token)
+
         if (!token) {
             console.log("Device token not found, fetching...");
-            await GetDeviceToken();
             for (let i = 0; i < retries; i++) {
-                token = await AsyncStorage.getItem('deviceToken');
-                if (token) break;
-                console.log(`Waiting for token... attempt ${i + 1}`);
-                await new Promise(res => setTimeout(res, delay));
+                try {
+                    token = await GetDeviceToken();
+                    if (token) {
+                        return token;
+                    }
+                } catch (error) {
+                    console.error(`Token fetch attempt ${i + 1} failed:`, error);
+                }
+                if (i < retries - 1) {
+                    await new Promise(res => setTimeout(res, delay));
+                }
             }
         }
         return token;
@@ -177,12 +183,16 @@ function LoginPage() {
             }
 
             if (response.status === 'OK') {
-                const decoder = jwtDecodeLib?.default ?? jwtDecodeLib;
                 let decodedToken = null;
                 try {
-                    decodedToken = decoder ? decoder(response.authKey) : null;
+                    console.log('Attempting to decode authKey...');
+                    decodedToken = jwtDecode(response.authKey);
+                    console.log('JWT decoded successfully:', decodedToken);
                 } catch (decodeErr) {
                     console.error('JWT decode failed (login):', decodeErr);
+                    setErr('Authentication error. Please try again.');
+                    setIsLoading(false);
+                    return;
                 }
 
                 const role = decodedToken?.roles?.[0] ?? 'user';
@@ -226,8 +236,7 @@ function LoginPage() {
                 }
             } else {
                 setIsLoading(false);
-                const errorMessage =
-                    response.message || response.error || 'Invalid username or password';
+                const errorMessage = response.message || 'Invalid username or password';
                 setErr(errorMessage);
                 console.log('Login failed:', errorMessage);
             }

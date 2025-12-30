@@ -56,7 +56,7 @@ const Live_Data = () => {
         setData(null);
 
         get('/userservice/livedata')
-            .then(response => {
+            .then(async response => {
                 if (response.data.entityObject.allowedToFetch === true) {
                     setData(response.data.entityObject);
                     setToggleValue(response.data.entityObject.relayStatus === 'ON');
@@ -103,52 +103,50 @@ const Live_Data = () => {
                     setTimer(response.data.entityObject.waitingTimeForLiveData);
                     setEndTime(Date.now() + response.data.entityObject.waitingTimeForLiveData);
 
-                    AsyncStorage.getItem('lastReadingTime').then(lastReadingTime => {
-                        setLastReadingTime(JSON.parse(lastReadingTime));
-                    });
+                    try {
+                        const [
+                            lastReadingTimeStr,
+                            lastDGStr,
+                            lastGridStr,
+                            lastvPhaseRStr,
+                            lastvPhaseYStr,
+                            lastvPhaseBStr,
+                            cPhaseRStr,
+                            cPhaseYStr,
+                            cPhaseBStr,
+                            runningLoadStr,
+                            relayStatusStr,
+                            lastEnergySourceStr
+                        ] = await Promise.all([
+                            AsyncStorage.getItem('lastReadingTime'),
+                            AsyncStorage.getItem('lastDG'),
+                            AsyncStorage.getItem('lastGrid'),
+                            AsyncStorage.getItem('lastvphaseR'),
+                            AsyncStorage.getItem('lastvphaseY'),
+                            AsyncStorage.getItem('lastvphaseB'),
+                            AsyncStorage.getItem('cPhaseR'),
+                            AsyncStorage.getItem('cPhaseY'),
+                            AsyncStorage.getItem('cPhaseB'),
+                            AsyncStorage.getItem('runningLoad'),
+                            AsyncStorage.getItem('relayStatus'),
+                            AsyncStorage.getItem('lastEnergySource')
+                        ]);
 
-                    AsyncStorage.getItem('lastDG').then(dg => {
-                        setLastDG(dg);
-                    });
-
-                    AsyncStorage.getItem('lastGrid').then(grid => {
-                        setLastGrid(grid);
-                    });
-
-                    AsyncStorage.getItem('lastvphaseR').then(vPhaseR => {
-                        setLastvPhaseR(vPhaseR);
-                    });
-                    AsyncStorage.getItem('lastvphaseY').then(vPhaseY => {
-                        setLastvPhaseY(vPhaseY);
-                    });
-
-                    AsyncStorage.getItem('lastvphaseB').then(vPhaseB => {
-                        setLastvPhaseB(vPhaseB);
-                    });
-
-                    AsyncStorage.getItem('cPhaseR').then(cPhaseR => {
-                        setLastcPhaseR(cPhaseR);
-                    });
-
-                    AsyncStorage.getItem('cPhaseY').then(cPhaseY => {
-                        setLastcPhaseY(cPhaseY);
-                    });
-
-                    AsyncStorage.getItem('cPhaseB').then(cPhaseB => {
-                        setLastcPhaseB(cPhaseB);
-                    });
-
-                    AsyncStorage.getItem('runningLoad').then(runningLoad => {
-                        setLastRunningLoad(runningLoad);
-                    });
-
-                    AsyncStorage.getItem('relayStatus').then(relayStatus => {
-                        setRelayStatus(relayStatus);
-                    });
-
-                    AsyncStorage.getItem('lastEnergySource').then(source => {
-                        setLastEnergySource(source);
-                    });
+                        setLastReadingTime(lastReadingTimeStr ? JSON.parse(lastReadingTimeStr) : null);
+                        setLastDG(lastDGStr);
+                        setLastGrid(lastGridStr);
+                        setLastvPhaseR(lastvPhaseRStr);
+                        setLastvPhaseY(lastvPhaseYStr);
+                        setLastvPhaseB(lastvPhaseBStr);
+                        setLastcPhaseR(cPhaseRStr);
+                        setLastcPhaseY(cPhaseYStr);
+                        setLastcPhaseB(cPhaseBStr);
+                        setLastRunningLoad(runningLoadStr);
+                        setRelayStatus(relayStatusStr);
+                        setLastEnergySource(lastEnergySourceStr);
+                    } catch (error) {
+                        console.error('Error loading cached data:', error);
+                    }
                 } else {
                     setError('Unable to read Energy Meter, Please try after some time');
                 }
@@ -169,19 +167,14 @@ const Live_Data = () => {
     }, []);
 
     useEffect(() => {
-        if (endTime !== null) {
+        if (endTime !== null && endTime > Date.now()) {
             const intervalId = setInterval(() => {
-                const remainingRaw = endTime - Date.now();
-                const remaining = remainingRaw > 0 ? remainingRaw : 0;
+                const remaining = Math.max(0, endTime - Date.now());
                 setTimer(remaining);
-                if (remaining <= 0) {
-                    setEndTime(null);
-                }
             }, 1000);
-
-            return () => {
-                clearInterval(intervalId);
-            };
+            return () => clearInterval(intervalId);
+        } else if (endTime !== null) {
+            setTimer(0);
         }
     }, [endTime]);
 

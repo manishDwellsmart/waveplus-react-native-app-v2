@@ -6,7 +6,6 @@ import { updateLabel } from './Redux-toolkit-reducer/transactionDropdown';
 import { FontAwesomeIcon } from '@fortawesome/react-native-fontawesome';
 import { faFilter } from '@fortawesome/free-solid-svg-icons/faFilter';
 import getEnvVars from '../config/env';
-import { getLineHeight } from 'antd/es/theme/internal';
 
 
 const CustomDropdown = () => {

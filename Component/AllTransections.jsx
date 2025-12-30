@@ -1,16 +1,5 @@
-import {
-    View,
-    Text,
-    FlatList,
-    RefreshControl,
-    StatusBar,
-    StyleSheet,
-    Modal,
-    Pressable,
-    TouchableWithoutFeedback,
-    Dimensions,
-    Button,
-} from 'react-native';
+import {View, Text, FlatList, RefreshControl, StatusBar, StyleSheet, Modal, Pressable, TouchableWithoutFeedback,
+    Dimensions, Button, } from 'react-native';
 import ArrowUp from '../Images/arrow_up.svg';
 import ArrowDown from '../Images/arrow_down.svg';
 import InfoIcon from '../Images/info.svg';
@@ -59,7 +48,7 @@ function Transactions({ route }) {
         return dayjs
             .utc(ts)
             .utcOffset(330)
-            .format('DD MMM YYYY:HH:00');
+            .format('DD MMM YYYY:HH:mm');
     }
 
     const onRefresh = () => {
@@ -217,7 +206,7 @@ function Transactions({ route }) {
                                         {dayjs.utc(item.txnTime).utcOffset(330).format('YYYY')}
                                     </Text>
                                     <Text style={Styles.timeText}>
-                                        {dayjs.utc(item.txnTime).utcOffset(330).format('HH:00')}
+                                        {dayjs.utc(item.txnTime).utcOffset(330).format('HH:mm')}
                                     </Text>
                                 </View>
                             </View>

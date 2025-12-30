@@ -37,11 +37,11 @@ import EditEmail from './Component/EditEmail';
 import EditEmailPreference from './Component/EditEmailPreference';
 import EditPhone from './Component/EditPhone';
 import EditSmsPreference from './Component/EditSmsPreference';
-import PaymentStatus from './Component/PaymentStatus';
 import Live_Data from './Component/LiveData';
 import Notification_screen from './Component/Notification_screen';
 import ChangePassword from './Component/ChangePassword';
 import Admin from './Component/Admin';
+import PaymentStatus from './Component/PaymentStatus';
 
 const Stack = createNativeStackNavigator();
 const themeColor = getEnvVars().THEMECOLOR;

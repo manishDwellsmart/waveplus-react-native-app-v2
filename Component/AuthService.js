@@ -49,6 +49,7 @@ export const removeAuthenticationKey = async () => {
   }
 };
 
+
 export async function login(username, passWord, deviceId) {
   try {
     const AuthKey = await AuthService.post('/authenticate', {

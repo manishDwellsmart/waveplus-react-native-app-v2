@@ -1,13 +1,13 @@
 import {
-    TouchableOpacity,
-    View,
-    Text,
-    StyleSheet,
-    Dimensions,
-    StatusBar,
-    ScrollView,
+  TouchableOpacity,
+  View,
+  Text,
+  StyleSheet,
+  Dimensions,
+  StatusBar,
+  SafeAreaView,
+  ScrollView,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
 import { useDispatch } from 'react-redux';
 import { updateBalance } from './Redux-toolkit-reducer/updateBalance';
 import { useEffect, useState } from 'react';
@@ -15,6 +15,8 @@ import LottieView from 'lottie-react-native';
 import getEnvVars from '../config/env.js';
 import { useNavigation } from '@react-navigation/native';
 import { responsiveFontSize } from 'react-native-responsive-dimensions';
+import LinearGradient from 'react-native-linear-gradient';
+import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityIcons';
 import dayjs from 'dayjs';
 import utc from 'dayjs/plugin/utc';
 import timezone from 'dayjs/plugin/timezone';
@@ -22,221 +24,293 @@ import timezone from 'dayjs/plugin/timezone';
 dayjs.extend(utc);
 dayjs.extend(timezone);
 
-
 themeColor = getEnvVars().THEMECOLOR;
 PG_STATUS = getEnvVars.apply().PG_STATUS;
 
 function PaymentStatus({ route }) {
-    const { responseData } = route.params;
-    const [newbalance, setnewBalance] = useState(
-        responseData.entityObject ? responseData.entityObject.accountBalance : 0
-    );
+  const { responseData } = route.params;
+  const [newbalance, setnewBalance] = useState(
+    responseData.entityObject ? responseData.entityObject.accountBalance : 0
+  );
 
-    const [data, setData] = useState([]);
+  const [data, setData] = useState([]);
 
-    useEffect(() => {
-        if (responseData) {
-            setData(responseData)
-        }
-    }, [])
-
-    const dispatch = useDispatch();
-    const navigation = useNavigation();
-    function BackHandler() {
-        if (responseData.message === 'success') {
-            dispatch(updateBalance(newbalance));
-
-        }
-        navigation.goBack();
+  useEffect(() => {
+    if (responseData) {
+      setData(responseData)
     }
+  }, [])
 
-    function handleDate(ts) {
-        return dayjs
-            .utc(ts)
-            .tz('Asia/Kolkata')
-            .format('D MMM YY hh:mm A');
+  const dispatch = useDispatch();
+  const navigation = useNavigation();
+  function BackHandler() {
+    if (responseData.message === 'success') {
+      dispatch(updateBalance(newbalance));
+      
     }
+    navigation.goBack();
+  }
+
+  function handleDate(ts) {
+    const istDateString = dayjs
+      .utc(ts)
+      .tz('Asia/Kolkata')
+      .format('Do MMM YY LT');
+    return istDateString;
+  }
+
+  function getIconForField(field) {
+    const iconMap = {
+      'Recharge Amount': 'cash',
+      'Gateway Txn Id': 'identifier',
+      'Txn Date': 'calendar',
+      'Pre Balance': 'wallet-outline',
+      'Bank Ref No': 'bank',
+      'Payment Mode': 'credit-card',
+      'Reason': 'information-outline',
+    };
+    return iconMap[field] || 'circle';
+  }
 
     const responseField = [
-        {
-            field: 'Recharge Amount',
-            value: data.entityObject ? `₹${data.entityObject.txnAmt}` : 'N/A',
-        },
+      {
+        field: 'Recharge Amount',
+        value: data.entityObject ? `₹${data.entityObject.txnAmt}` : 'N/A',
+      },
 
 
 
 
-        {
-            field: 'Gateway Txn Id',
-            value: data.entityObject ? data.entityObject.gatewaytxnid : 'N/A'
+    {
+      field: 'Gateway Txn Id',
+     value: data.entityObject ? data.entityObject.gatewaytxnid : 'N/A'
+   
+    },
 
-        },
+    {
+      field: 'Txn Date',
+      value: data.entityObject ? handleDate(data.entityObject.txnTime) : 'N/A',
+    },
 
-        {
-            field: 'Txn Date',
-            value: data.entityObject ? handleDate(data.entityObject.txnTime) : 'N/A',
-        },
+    {
+      field: 'Pre Balance',
+      value:
+        data.message === PG_STATUS
+          ? '₹' + data.entityObject.prevBalance
+          : null,
+    },
 
-        {
-            field: 'Pre Balance',
-            value:
-                data.message === PG_STATUS
-                    ? '₹' + data.entityObject.prevBalance
-                    : null,
-        },
+    {
+      field: 'Bank Ref No',
+      value:
+        data.message === PG_STATUS
+          ? data.entityObject.bankRefNum
+          : null,
+    },
 
-        {
-            field: 'Bank Ref No',
-            value:
-                data.message === PG_STATUS
-                    ? data.entityObject.bankRefNum
-                    : null,
-        },
+    {
+      field: 'Payment Mode',
+      value:
+        data.message === PG_STATUS
+          ? data.entityObject.paymentMode
+          : null,
+    },
 
-        {
-            field: 'Payment Mode',
-            value:
-                data.message === PG_STATUS
-                    ? data.entityObject.paymentMode
-                    : null,
-        },
+    {
+      field: 'Reason',
+   
+      value: data.message !== PG_STATUS && data.entityObject ? data.entityObject.reason : 'N/A',
+    },
+  ];
 
-        {
-            field: 'Reason',
+  return (
+    <ScrollView style={styles.container}>
+      <SafeAreaView style={styles.safearea}>
+        <StatusBar  barStyle={'light-content'} />
+        
+        {/* Header with Gradient */}
+        <LinearGradient
+          colors={data.message === PG_STATUS ? ['#4CAF50', '#66BB6A'] : ['#F44336', '#EF5350']}
+          style={styles.headerGradient}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 1, y: 1 }}
+        >
+          <View style={styles.iconView}>
+            <LottieView
+              source={
+                responseData.message === PG_STATUS
+                  ? require('../Images/successfully-done.json')
+                  : require('../Images/failed_cross.json')
+              }
+              loop
+              autoPlay
+              style={styles.lottieAnimation}
+            />
 
-            value: data.message !== PG_STATUS && data.entityObject ? data.entityObject.reason : 'N/A',
-        },
-    ];
+            <Text style={styles.statusText}>
+              {data.message === PG_STATUS ? 'Recharge Successful' : 'Recharge Failed'}
+            </Text>
+          </View>
+        </LinearGradient>
 
-    return (
-        <ScrollView>
-            <SafeAreaView style={styles.safearea} edges={['bottom', 'left', 'right']}>
-                <StatusBar backgroundColor={'white'} barStyle={'dark-content'} />
-                <View style={styles.iconView}>
-                    <LottieView
-                        source={
-                            responseData.message === PG_STATUS
-                                ? require('../Images/successfully-done.json')
-                                : require('../Images/failed_cross.json')
-                        }
-                        loop
-                        autoPlay
-                        style={{
-                            height: Dimensions.get('window').height / 3.5,
-                            width: '100%',
-                        }}
-                    />
-
-                    {data.message === PG_STATUS ? (
-                        <Text
-                            style={{
-                                color: 'green',
-                                fontWeight: 700,
-                                fontSize: responsiveFontSize(2),
-                            }}>
-                            Recharge Successful
-                        </Text>
-                    ) : (
-                        <Text
-                            style={{
-                                color: 'red',
-                                fontWeight: 700,
-                                fontSize: responsiveFontSize(2),
-                            }}>
-                            Recharge Failed
-                        </Text>
-                    )}
+        {/* Transaction Details Card */}
+        <View style={styles.detailsCard}>
+          <Text style={styles.detailsTitle}>Transaction Details</Text>
+          
+          {responseField.map((item, index) =>
+            item.value != null ? (
+              <View key={index} style={styles.detailRow}>
+                <View style={styles.detailLabelContainer}>
+                  <MaterialCommunityIcons 
+                    name={getIconForField(item.field)} 
+                    size={20} 
+                    color={themeColor} 
+                  />
+                  <Text style={styles.detailLabel}>{item.field}</Text>
                 </View>
+                <Text style={[
+                  styles.detailValue,
+                  item.field === 'Recharge Amount' && styles.amountValue
+                ]}>
+                  {item.value}
+                </Text>
+              </View>
+            ) : null,
+          )}
+        </View>
 
-                <View style={styles.contentContainerView}>
-                    {responseField.map((data, index) =>
-                        data.value != null ? (
-                            <View
-                                key={index}
-                                style={{
-                                    display: 'flex',
-                                    justifyContent: 'space-between',
-                                    alignItems: 'center',
-                                    flexDirection: 'row',
-                                    width: '100%',
-                                    borderBottomWidth: index < responseField.length - 2 ? 1 : 0,
-                                    borderBottomColor: '#e0e0e0',
-                                    paddingVertical: 15,
-                                    gap: 10,
-                                    flexWrap: 'wrap',
-                                }}>
-                                <Text style={{ color: '#666666' }}>{data.field}</Text>
-                                <Text
-                                    style={{
-                                        color: '#333333',
-                                        fontWeight:
-                                            data.field === 'Recharge Amount' ? 700 : 'normal',
-                                        // fontSize:
-                                        //   data.field === 'Recharge Amount'
-                                        //     ? responsiveFontSize(2.3)
-                                        //     : responsiveFontSize(1.7),
-                                    }}>
-                                    {data.value}
-                                </Text>
-                            </View>
-                        ) : null,
-                    )}
-                </View>
-
-                <TouchableOpacity onPress={() => BackHandler()} style={styles.btnView}>
-                    <Text style={{ color: 'white', fontWeight: 700 }}>OK</Text>
-                </TouchableOpacity>
-            </SafeAreaView>
-        </ScrollView>
-    );
+        {/* Action Button */}
+        <TouchableOpacity onPress={() => BackHandler()} style={styles.actionButton}>
+          <LinearGradient
+            colors={[themeColor, themeColor + 'CC']}
+            style={styles.buttonGradient}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 1, y: 0 }}
+          >
+            <Text style={styles.buttonText}>Continue</Text>
+            <MaterialCommunityIcons name="arrow-right" size={20} color="white" />
+          </LinearGradient>
+        </TouchableOpacity>
+      </SafeAreaView>
+    </ScrollView>
+  );
 }
 
 const styles = StyleSheet.create({
-    safearea: {
-        flex: 1,
-        justifyContent: 'flex-start',
-        alignItems: 'center',
-        width: '100%',
-        gap: 20,
-        paddingBottom: 20,
+  container: {
+    flex: 1,
+    backgroundColor: '#f8f9fa',
+  },
+  safearea: {
+    flex: 1,
+    alignItems: 'center',
+  },
+  headerGradient: {
+    width: '100%',
+    borderBottomLeftRadius: 30,
+    borderBottomRightRadius: 30,
+    paddingBottom: 15,
+  },
+  iconView: {
+    alignItems: 'center',
+    // paddingTop: 20,
+  },
+  lottieAnimation: {
+    height: Dimensions.get('window').height / 4,
+    width: Dimensions.get('window').width / 2,
+  },
+  statusText: {
+    color: 'white',
+    fontSize: responsiveFontSize(2.5),
+    fontWeight: 'bold',
+    // marginTop: 10,
+    textAlign: 'center',
+  },
+  subStatusText: {
+    color: 'rgba(255, 255, 255, 0.8)',
+    fontSize: responsiveFontSize(1.8),
+    // marginTop: 5,
+    textAlign: 'center',
+  },
+  detailsCard: {
+    backgroundColor: 'white',
+    marginTop: 18,
+    width: '90%',
+    borderRadius: 20,
+    padding: 15,
+    shadowColor: '#000',
+    shadowOffset: {
+      width: 0,
+      height: 4,
     },
-    text: {
-        color: 'black',
-        fontSize: responsiveFontSize(2.5),
-        marginTop: 5,
-        textAlign: 'left',
+    shadowOpacity: 0.1,
+    shadowRadius: 8,
+    elevation: 8,
+  },
+  detailsTitle: {
+    fontSize: responsiveFontSize(2.2),
+    fontWeight: 'bold',
+    color: '#333',
+    marginBottom: 10,
+    textAlign: 'center',
+  },
+  detailRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingVertical: 11,
+    borderBottomWidth: 1,
+    borderBottomColor: '#f0f0f0',
+  },
+  detailLabelContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flex: 1,
+  },
+  detailLabel: {
+    color: '#666',
+    fontSize: responsiveFontSize(1.8),
+    marginLeft: 10,
+    flex: 1,
+  },
+  detailValue: {
+    color: '#333',
+    fontSize: responsiveFontSize(1.8),
+    fontWeight: '500',
+    textAlign: 'right',
+  },
+  amountValue: {
+    color: themeColor,
+    fontSize: responsiveFontSize(2.2),
+    fontWeight: 'bold',
+  },
+  actionButton: {
+    marginTop: 20,
+    width: '85%',
+    borderRadius: 25,
+    overflow: 'hidden',
+    shadowColor: '#000',
+    shadowOffset: {
+      width: 0,
+      height: 2,
     },
-
-    iconView: {
-        width: '100%',
-        backgroundColor: 'white',
-        borderBottomLeftRadius: 60,
-        borderBottomRightRadius: 60,
-        display: 'flex',
-        justifyContent: 'center',
-        alignItems: 'center',
-        paddingBottom: 20,
-    },
-
-    contentContainerView: {
-        backgroundColor: 'white',
-        marginTop: 30,
-        width: '90%',
-        paddingHorizontal: 18,
-        borderRadius: 10,
-        borderWidth: 1,
-        borderColor: '#e0e0e0',
-    },
-
-    btnView: {
-        backgroundColor: '#F97316',
-        width: '85%',
-        display: 'flex',
-        justifyContent: 'center',
-        alignItems: 'center',
-        paddingVertical: 15,
-        borderRadius: 30,
-    },
+    shadowOpacity: 0.1,
+    shadowRadius: 4,
+    elevation: 4,
+  },
+  buttonGradient: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 15,
+    paddingHorizontal: 20,
+  },
+  buttonText: {
+    color: 'white',
+    fontSize: responsiveFontSize(2),
+    fontWeight: 'bold',
+    marginRight: 10,
+  },
 });
 
 export default PaymentStatus;
