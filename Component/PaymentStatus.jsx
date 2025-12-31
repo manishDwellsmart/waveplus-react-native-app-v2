@@ -1,13 +1,4 @@
-import {
-  TouchableOpacity,
-  View,
-  Text,
-  StyleSheet,
-  Dimensions,
-  StatusBar,
-  SafeAreaView,
-  ScrollView,
-} from 'react-native';
+import { TouchableOpacity, View, Text, StyleSheet, Dimensions, StatusBar, SafeAreaView, ScrollView, } from 'react-native';
 import { useDispatch } from 'react-redux';
 import { updateBalance } from './Redux-toolkit-reducer/updateBalance';
 import { useEffect, useState } from 'react';
@@ -20,9 +11,13 @@ import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityI
 import dayjs from 'dayjs';
 import utc from 'dayjs/plugin/utc';
 import timezone from 'dayjs/plugin/timezone';
+import advancedFormat from 'dayjs/plugin/advancedFormat';
+import localizedFormat from 'dayjs/plugin/localizedFormat';
 
 dayjs.extend(utc);
 dayjs.extend(timezone);
+dayjs.extend(advancedFormat);
+dayjs.extend(localizedFormat);
 
 themeColor = getEnvVars().THEMECOLOR;
 PG_STATUS = getEnvVars.apply().PG_STATUS;
@@ -46,14 +41,15 @@ function PaymentStatus({ route }) {
   function BackHandler() {
     if (responseData.message === 'success') {
       dispatch(updateBalance(newbalance));
-      
+
     }
     navigation.goBack();
   }
 
   function handleDate(ts) {
-    const istDateString = dayjs
-      .utc(ts)
+    if (!ts) return 'N/A';
+
+    const istDateString = dayjs.utc(ts)
       .tz('Asia/Kolkata')
       .format('Do MMM YY LT');
     return istDateString;
@@ -72,19 +68,16 @@ function PaymentStatus({ route }) {
     return iconMap[field] || 'circle';
   }
 
-    const responseField = [
-      {
-        field: 'Recharge Amount',
-        value: data.entityObject ? `₹${data.entityObject.txnAmt}` : 'N/A',
-      },
-
-
-
+  const responseField = [
+    {
+      field: 'Recharge Amount',
+      value: data.entityObject ? `₹${data.entityObject.txnAmt}` : 'N/A',
+    },
 
     {
       field: 'Gateway Txn Id',
-     value: data.entityObject ? data.entityObject.gatewaytxnid : 'N/A'
-   
+      value: data.entityObject ? data.entityObject.gatewaytxnid : 'N/A'
+
     },
 
     {
@@ -118,16 +111,16 @@ function PaymentStatus({ route }) {
 
     {
       field: 'Reason',
-   
-      value: data.message !== PG_STATUS && data.entityObject ? data.entityObject.reason : 'N/A',
+
+      value: data.message !== PG_STATUS && data.entityObject ? data.entityObject.reason : null,
     },
   ];
 
   return (
     <ScrollView style={styles.container}>
       <SafeAreaView style={styles.safearea}>
-        <StatusBar  barStyle={'light-content'} />
-        
+        <StatusBar barStyle={'light-content'} />
+
         {/* Header with Gradient */}
         <LinearGradient
           colors={data.message === PG_STATUS ? ['#4CAF50', '#66BB6A'] : ['#F44336', '#EF5350']}
@@ -156,15 +149,15 @@ function PaymentStatus({ route }) {
         {/* Transaction Details Card */}
         <View style={styles.detailsCard}>
           <Text style={styles.detailsTitle}>Transaction Details</Text>
-          
+
           {responseField.map((item, index) =>
             item.value != null ? (
               <View key={index} style={styles.detailRow}>
                 <View style={styles.detailLabelContainer}>
-                  <MaterialCommunityIcons 
-                    name={getIconForField(item.field)} 
-                    size={20} 
-                    color={themeColor} 
+                  <MaterialCommunityIcons
+                    name={getIconForField(item.field)}
+                    size={20}
+                    color={themeColor}
                   />
                   <Text style={styles.detailLabel}>{item.field}</Text>
                 </View>
@@ -209,7 +202,7 @@ const styles = StyleSheet.create({
     width: '100%',
     borderBottomLeftRadius: 30,
     borderBottomRightRadius: 30,
-    paddingBottom: 15,
+    paddingBottom: 20,
   },
   iconView: {
     alignItems: 'center',
@@ -290,6 +283,7 @@ const styles = StyleSheet.create({
     borderRadius: 25,
     overflow: 'hidden',
     shadowColor: '#000',
+    height: 50,
     shadowOffset: {
       width: 0,
       height: 2,
@@ -302,8 +296,9 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    paddingVertical: 15,
-    paddingHorizontal: 20,
+    height: '100%',
+    // paddingVertical: 15,
+    // paddingHorizontal: 20,
   },
   buttonText: {
     color: 'white',

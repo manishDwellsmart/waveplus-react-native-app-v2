@@ -171,6 +171,11 @@ const Recharge = ({ route }) => {
     };
 
     function paymentHandler() {
+        if (Loading) {
+            console.log('Payment already in progress');
+            return;
+        }
+
         try {
             setLoading(true);
             setErr(null);
@@ -192,16 +197,71 @@ const Recharge = ({ route }) => {
                     }
                 })
                 .catch((error) => {
-                    Alert.alert("An unexpected error has occurred. Please retry later or write to support@dwellsmart.co.in")
                     setLoading(false);
+
+                    console.error('Payment Handler Error:', {
+                        message: error.message,
+                        status: error.response?.status,
+                        data: error.response?.data,
+                        code: error.code,
+                    });
+
+                    if (error.response) {
+                        const status = error.response.status;
+
+                        if (status === 401) {
+                            Alert.alert(
+                                'Session Expired',
+                                'Your session has expired. Please login again.',
+                                [{ text: 'OK', onPress: () => navigation.replace('Login_Pin') }]
+                            );
+                        } else if (status === 502 || status === 503 || status === 504) {
+                            Alert.alert(
+                                'Service Temporarily Unavailable',
+                                'Our payment service is temporarily unavailable. Please try again in a few moments.',
+                                [{ text: 'OK' }]
+                            );
+                        } else if (status === 400) {
+                            const errorMsg = error.response.data?.message || 'Invalid payment details. Please check the amount and try again.';
+                            Alert.alert('Invalid Request', errorMsg);
+                        } else if (status >= 500) {
+                            Alert.alert(
+                                'Server Error',
+                                'An error occurred on our server. Please try again later or contact support@dwellsmart.co.in'
+                            );
+                        } else {
+                            Alert.alert(
+                                'Payment Error',
+                                error.response.data?.message || 'An unexpected error occurred. Please retry later or write to support@dwellsmart.co.in'
+                            );
+                        }
+                    } else if (error.request) {
+                        Alert.alert(
+                            'Network Error',
+                            'Unable to connect to payment service. Please check your internet connection and try again.',
+                            [{ text: 'OK' }]
+                        );
+                    } else if (error.code === 'ECONNABORTED') {
+                        Alert.alert(
+                            'Request Timeout',
+                            'The request took too long. Please check your connection and try again.',
+                            [{ text: 'OK' }]
+                        );
+                    } else {
+                        Alert.alert(
+                            'Error',
+                            'An unexpected error has occurred. Please retry later or write to support@dwellsmart.co.in'
+                        );
+                    }
                 });
         } catch (error) {
             setLoading(false);
-            if (error.response && (error.response.status === 502 || error.response.status === 401)) {
-                navigation.replace('Login_Pin');
-            }
-            console.error('Error: ', error);
-            throw error;
+            console.error('Payment Handler Exception:', error);
+
+            Alert.alert(
+                'Error',
+                'An unexpected error occurred. Please try again or contact support@dwellsmart.co.in'
+            );
         }
     }
 
@@ -313,9 +373,48 @@ const Recharge = ({ route }) => {
                 Alert.alert('Transaction Status', inflightResponse.message);
             }
         } catch (err) {
-            if (err) {
-                navigation.goBack();
-                Alert.alert('Message', 'An unexpected error has occurred. Please retry later or write to support@dwellsmart.co.in');
+            console.error('Handle Inflight Error:', {
+                message: err.message,
+                status: err.response?.status,
+                data: err.response?.data,
+            });
+
+            if (err.response) {
+                const status = err.response.status;
+
+                if (status === 401) {
+                    Alert.alert(
+                        'Session Expired',
+                        'Your session has expired. Please login again.',
+                        [{ text: 'OK', onPress: () => navigation.replace('Login_Pin') }]
+                    );
+                } else if (status === 404) {
+                    Alert.alert(
+                        'Transaction Not Found',
+                        'The transaction could not be found. It may have already been processed.',
+                        [{ text: 'OK', onPress: () => inFlight() }]
+                    );
+                } else if (status >= 500) {
+                    Alert.alert(
+                        'Server Error',
+                        'Unable to process the transaction. Please try again later or contact support@dwellsmart.co.in'
+                    );
+                } else {
+                    Alert.alert(
+                        'Error',
+                        err.response.data?.message || 'An unexpected error has occurred. Please retry later or write to support@dwellsmart.co.in'
+                    );
+                }
+            } else if (err.request) {
+                Alert.alert(
+                    'Network Error',
+                    'Unable to connect to the service. Please check your internet connection and try again.'
+                );
+            } else {
+                Alert.alert(
+                    'Error',
+                    'An unexpected error has occurred. Please retry later or write to support@dwellsmart.co.in'
+                );
             }
         }
     }
@@ -429,7 +528,7 @@ const Recharge = ({ route }) => {
                                     </TouchableOpacity>
                                 ))}
                             </View>
-                        </Animatable.View>
+                        </Animatable.View>1
 
                         {/* Fixed Custom Amount Input */}
                         <Animatable.View
@@ -448,7 +547,6 @@ const Recharge = ({ route }) => {
                                     onChangeText={text => handleInputAmount(text)}
                                 />
                             </View>
-
                             {err && (
                                 <Text style={styles.errorText}>{err}</Text>
                             )}

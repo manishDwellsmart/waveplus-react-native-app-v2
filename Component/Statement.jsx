@@ -319,9 +319,9 @@ function Statement({ route, responseData: propResponseData } = {}) {
       }
 
       const apiUrl = `${baseUrl}/userservice/invoicePDF?invoiceId=${invoiceData.invoiceId}`;
-
-      console.log('Download URL:', apiUrl);
-      console.log('Auth Token Present:', !!responseData.authKey);
+      // console.log('API URL:', apiUrl);
+      // console.log('Download URL:', apiUrl);
+      // console.log('Auth Token Present:', !!responseData.authKey);
 
       const options = {
         fromUrl: apiUrl,
@@ -343,7 +343,6 @@ function Statement({ route, responseData: propResponseData } = {}) {
           console.log('File successfully downloaded to:', localFile);
           setLoading(false);
 
-          // Show success message for Android
           if (Platform.OS === 'android') {
             Alert.alert(
               'Success',
@@ -365,8 +364,24 @@ function Statement({ route, responseData: propResponseData } = {}) {
               ]
             );
           } else {
-            // For iOS, open directly
-            await FileViewer.open(localFile, { showOpenWithDialog: false });
+            Alert.alert(
+              'Success',
+              'PDF downloaded successfully!\nIn your device',
+              [
+                {
+                  text: 'Open PDF',
+                  onPress: async () => {
+                    try {
+                      await FileViewer.open(localFile, { showOpenWithDialog: false });
+                    } catch (error) {
+                      console.error('Error opening file:', error);
+                      Alert.alert('Error', 'Could not open file');
+                    }
+                  },
+                },
+                { text: 'OK', style: 'cancel' },
+              ]
+            );
           }
         } else {
           setLoading(false);

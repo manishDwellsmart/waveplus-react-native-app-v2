@@ -29,6 +29,7 @@ const CustomDropdown = () => {
         <View style={styles.container}>
             <Dropdown
                 style={styles.dropdown}
+                containerStyle={styles.dropdownContainer}
                 placeholderStyle={styles.placeholderStyle}
                 selectedTextStyle={styles.selectedTextStyle}
                 data={data}
@@ -51,8 +52,17 @@ const CustomDropdown = () => {
 };
 
 const styles = StyleSheet.create({
-    container: {
+    dropdown: {
         width: '60%',
+    },
+    dropdownContainer: {
+        width: '60%',
+    },
+    placeholderStyle: {
+        fontSize: 14,
+    },
+    selectedTextStyle: {
+        fontSize: 14,
     },
 });
 

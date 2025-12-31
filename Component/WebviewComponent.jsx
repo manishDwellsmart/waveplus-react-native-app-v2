@@ -77,22 +77,41 @@ function WebviewComponent({ route }) {
             if (isSuccessUrl && !isProcessing && (extractedOrderId || extractedOrderId2)) {
                 setIsProcessing(true);
 
-                post('/recharge/processRecharge', extractedOrderId2 || extractedOrderId)
-                    .then((process) => {
-                        navigation.replace('PaymentStatus', { responseData: process.data });
-                    })
-                    .catch((error) => {
-                        console.error('Error in post request:', error.message);
-                        setIsProcessing(false);
+                // Helper function to retry API call with exponential backoff
+                const processRechargeWithRetry = (orderId, retryCount = 0, maxRetries = 2) => {
+                    post('/recharge/processRecharge', orderId)
+                        .then((process) => {
+                            console.log('processRecharge successful:', process);
+                            navigation.replace('PaymentStatus', { responseData: process.data });
+                        })
+                        .catch((error) => {
+                            console.error(`Error in processRecharge (attempt ${retryCount + 1}):`, error.message);
 
-                        if (error.response && error.response.status === 404) {
-                            setAlertMessage('Your payment is currently being processed. Please wait for up to 30 minutes as we reconcile the transaction. You can also refresh the status from the Recharge screen.');
-                            setAlertVisible(true);
-                        } else {
-                            setAlertMessage(`Recharge process failed: ${error.message}`);
-                            setAlertVisible(true);
-                        }
-                    });
+                            // Handle 404 - Backend hasn't received webhook yet
+                            if (error.response && error.response.status === 404 && retryCount < maxRetries) {
+                                const delayMs = (retryCount + 1) * 3000; // 3s, 6s delays
+                                console.log(`Retrying after ${delayMs}ms... (attempt ${retryCount + 2}/${maxRetries + 1})`);
+
+                                setTimeout(() => {
+                                    processRechargeWithRetry(orderId, retryCount + 1, maxRetries);
+                                }, delayMs);
+                            } else {
+                                // All retries exhausted or other error
+                                setIsProcessing(false);
+
+                                if (error.response && error.response.status === 404) {
+                                    setAlertMessage('Your payment is currently being processed. Please wait for up to 30 minutes as we reconcile the transaction. You can also refresh the status from the Recharge screen.');
+                                    setAlertVisible(true);
+                                } else {
+                                    setAlertMessage(`Recharge process failed: ${error.message}`);
+                                    setAlertVisible(true);
+                                }
+                            }
+                        });
+                };
+
+                // Start the retry process
+                processRechargeWithRetry(extractedOrderId2 || extractedOrderId);
             }
         } catch (error) {
             console.log(error.message);

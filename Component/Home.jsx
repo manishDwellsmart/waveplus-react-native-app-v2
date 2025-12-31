@@ -13,12 +13,7 @@ import dayjs from 'dayjs';
 import utc from 'dayjs/plugin/utc';
 import timezone from 'dayjs/plugin/timezone';
 import isBetween from 'dayjs/plugin/isBetween';
-import {
-  responsiveFontSize,
-  responsiveHeight,
-  responsiveScreenHeight,
-  responsiveScreenWidth,
-} from 'react-native-responsive-dimensions';
+import { responsiveFontSize, responsiveHeight, responsiveScreenHeight, responsiveScreenWidth, } from 'react-native-responsive-dimensions';
 import { post } from './ApiService';
 import Right_Arrow from '../Images/rightArrow.svg';
 import LottieView from 'lottie-react-native';
@@ -211,6 +206,11 @@ function Home(props) {
     y: 0,
     visible: false,
     value: 0,
+    label: '',
+    ebValue: 0,
+    dgValue: 0,
+    datasetIndex: 0,
+    showBelow: false,
   });
 
   function handleReadingStatement() {
@@ -342,13 +342,9 @@ function Home(props) {
                     loop
                   />
                 ) : (
-                  <ScrollView
-                    horizontal
-                    nestedScrollEnabled={true}
-                    showsHorizontalScrollIndicator={false}
-                    bounces={true}
-                    scrollEnabled={true}
-                    contentContainerStyle={{ paddingVertical: 0, paddingLeft: 10 }}>
+                  <ScrollView horizontal nestedScrollEnabled={true}
+                    showsHorizontalScrollIndicator={false} bounces={true}
+                    scrollEnabled={true} contentContainerStyle={{ paddingVertical: 0, paddingLeft: 0 }}>
                     <LineChart
                       data={{
                         labels: labels_x,
@@ -383,37 +379,60 @@ function Home(props) {
                         marginLeft: -20,
                       }}
                       decorator={() => {
-                        return tooltipPos.visible ? (
+                        if (!tooltipPos.visible) return null;
+
+                        const isBelow = tooltipPos.showBelow;
+                        const containerY = isBelow ? tooltipPos.y + 25 : tooltipPos.y - 100;
+                        const lineY = isBelow ? tooltipPos.y : tooltipPos.y - 25;
+                        const lineHeight = 25;
+                        const labelY = isBelow ? tooltipPos.y + 48 : tooltipPos.y - 77;
+                        const ebY = isBelow ? tooltipPos.y + 68 : tooltipPos.y - 57;
+                        const dgY = isBelow ? tooltipPos.y + 88 : tooltipPos.y - 37;
+
+                        return (
                           <View>
                             <Svg>
-                              <Rect
-                                x={tooltipPos.x - 15}
-                                y={tooltipPos.y + 10}
-                                width="60"
-                                height="30"
-                                fill="white"
-                                stroke={THEMECOLOR_SECONDARY}
-                                strokeWidth="0.5"
-                                rx="3"
-                                ry="3"
+                              <Rect x={tooltipPos.x - 50} y={containerY} width="100" height="75"
+                                fill="white" stroke={THEMECOLOR_SECONDARY} strokeWidth="1.5"
+                                rx="8" ry="8"
                               />
-                              <TextSVG
-                                x={tooltipPos.x + 5}
-                                y={tooltipPos.y + 30}
+                              <Rect x={tooltipPos.x - 1.5} y={lineY} width="3" height={lineHeight}
                                 fill={THEMECOLOR_SECONDARY}
-                                fontSize="16"
-                                fontWeight="bold"
-                                textAnchor="middle">
-                                {'  '}
-                                {tooltipPos.value}
+                              />
+                              <TextSVG x={tooltipPos.x} y={labelY} fill="#64748B" fontSize="10" fontWeight="600"
+                                textAnchor="middle">{tooltipPos.label}</TextSVG>
+
+                              <TextSVG x={tooltipPos.x} y={ebY} fill={GRIDCOLOR} fontSize="14" fontWeight="bold"
+                                textAnchor="middle">{tooltipPos.ebValue}k</TextSVG>
+
+                              <TextSVG x={tooltipPos.x - 35} y={ebY} fill="#64748B"
+                                fontSize="11" fontWeight="600" textAnchor="start">
+                                EB: </TextSVG>
+
+                              <TextSVG x={tooltipPos.x} y={dgY} fill={DGCOLOR}
+                                fontSize="14" fontWeight="bold" textAnchor="middle">
+                                {tooltipPos.dgValue}k
                               </TextSVG>
+
+                              <TextSVG x={tooltipPos.x - 35} y={dgY} fill="#64748B"
+                                fontSize="11" fontWeight="600" textAnchor="start">
+                                DG:
+                              </TextSVG>
+
                             </Svg>
                           </View>
-                        ) : null;
+                        );
                       }}
                       onDataPointClick={data => {
                         let isSamePoint =
                           tooltipPos.x === data.x && tooltipPos.y === data.y;
+
+                        const dataIndex = data.index;
+                        const clickedLabel = labels_x[dataIndex] || '';
+                        const ebValue = differencesList_eb[dataIndex] || 0;
+                        const dgValue = differencesList_dg[dataIndex] || 0;
+                        const shouldShowBelow = data.y < 150;
+
                         isSamePoint
                           ? setTooltipPos(previousState => {
                             return {
@@ -427,6 +446,11 @@ function Home(props) {
                             value: data.value,
                             y: data.y,
                             visible: true,
+                            label: clickedLabel,
+                            ebValue: ebValue,
+                            dgValue: dgValue,
+                            datasetIndex: data.datasetIndex || 0,
+                            showBelow: shouldShowBelow,
                           });
                       }}
                     />

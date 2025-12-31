@@ -1,26 +1,12 @@
 import React, { useState, useRef, useEffect } from 'react';
 import {
-  View,
-  Text,
-  TextInput,
-  StyleSheet,
-  TouchableOpacity,
-  ActivityIndicator,
-  Alert,
-  Keyboard,
-  StatusBar,
-  Platform,
-  Dimensions,
+  View, Text, TextInput, StyleSheet, TouchableOpacity, ActivityIndicator, Alert, Keyboard, StatusBar, Platform, Dimensions,
 } from 'react-native';
 import { useDispatch } from 'react-redux';
 import { useNavigation } from '@react-navigation/native';
 import { updateBalance } from './Redux-toolkit-reducer/updateBalance';
 import getEnvVars from '../config/env.js';
-import {
-  responsiveFontSize,
-  responsiveScreenHeight,
-  responsiveScreenWidth,
-} from 'react-native-responsive-dimensions';
+import { responsiveFontSize, responsiveScreenHeight, responsiveScreenWidth } from 'react-native-responsive-dimensions';
 import { post, getFromSharedPref, removeFromSharedPref } from './ApiService';
 import { NotificationManager } from '../utils/NotificationManager';
 import { FontAwesomeIcon } from '@fortawesome/react-native-fontawesome';
@@ -33,8 +19,8 @@ import { Image } from 'react-native';
 
 const THEMECOLOR = '#F47A26';
 const THEMECOLOR_SECONDARY = '#939597';
-const THEMECOLOR_VARIANT1 = '#F9A76A'; // lighter variant
-const THEMECOLOR_VARIANT2 = '#D66A1F'; // darker variant
+const THEMECOLOR_VARIANT1 = '#F9A76A';
+const THEMECOLOR_VARIANT2 = '#D66A1F';
 
 const themeColor = getEnvVars().THEMECOLOR;
 const refreshTokenKey = getEnvVars().REFRESH_TOKEN_KEY;
@@ -129,7 +115,6 @@ export default function Login_Pin() {
         updateBalance(response.data.entityObject.customer.accountId.accountBalance),
       );
 
-      // Check if we have a pending notification navigation
       const shouldGoToNotification = await NotificationManager.getPendingNavigation();
 
       navigation.replace('BottomNavigator', {

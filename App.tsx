@@ -160,6 +160,7 @@ function App() {
     headerTitleAlign: Platform.OS === 'android' ? 'left' : 'center',
     headerTintColor: themeColor,
     headerBackTitle: 'Back',
+
     headerTitleStyle: {
       fontWeight: 'bold',
     },

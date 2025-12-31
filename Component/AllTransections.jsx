@@ -1,5 +1,7 @@
-import {View, Text, FlatList, RefreshControl, StatusBar, StyleSheet, Modal, Pressable, TouchableWithoutFeedback,
-    Dimensions, Button, } from 'react-native';
+import {
+    View, Text, FlatList, RefreshControl, StatusBar, StyleSheet, Modal, Pressable, TouchableWithoutFeedback,
+    Dimensions, Button,
+} from 'react-native';
 import ArrowUp from '../Images/arrow_up.svg';
 import ArrowDown from '../Images/arrow_down.svg';
 import InfoIcon from '../Images/info.svg';

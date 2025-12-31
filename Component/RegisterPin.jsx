@@ -82,7 +82,13 @@ export default function Register_Pin() {
 
     if (enteredPin !== confirmedPin) {
       setErr('PINs do not match');
+      setPin(['', '', '', '']);
+      setCPin(['', '', '', '']);
       setLoading(false);
+      // Focus on the first input field after clearing
+      setTimeout(() => {
+        pinRefs[0].current?.focus();
+      }, 100);
       return;
     }
 

@@ -54,58 +54,68 @@ const Payment = ({ route }) => {
 
             RazorpayCheckout.open(options)
                 .then((paymentData) => {
-                    post('/recharge/processRecharge', orderId)
-                        .then((process) => {
-                            console.log("processRecharge called here ...", process);
-                            setIsLoading(false);
-                            navigation.replace('PaymentStatus', { responseData: process.data });
-                        })
-                        .catch((error) => {
-                            console.error('Error in post request:', error.message);
-                            setIsLoading(false);
+                    console.log('Razorpay payment successful:', paymentData);
 
-                            // Handle different error scenarios
-                            if (!error.response) {
-                                // Network error (no response from server)
-                                Alert.alert(
-                                    'Network Error',
-                                    'Unable to connect to server. Please check your internet connection and try again.',
-                                    [{ text: 'OK', onPress: () => navigation.goBack() }]
-                                );
-                            } else if (error.response.status === 404) {
-                                Alert.alert(
-                                    'Info',
-                                    'Your payment is being processed. Please wait up to 30 minutes or refresh from the Recharge screen.'
-                                );
-                            } else if (error.response.status === 408 || error.code === 'ECONNABORTED') {
-                                // Request timeout
-                                Alert.alert(
-                                    'Timeout',
-                                    'Request timed out. Your payment may still be processing. Please check your transaction history.',
-                                    [{ text: 'OK', onPress: () => navigation.goBack() }]
-                                );
-                            } else if (error.response.status >= 500) {
-                                // Server error
-                                Alert.alert(
-                                    'Server Error',
-                                    'Server is experiencing issues. Please try again later or contact support if payment was deducted.',
-                                    [{ text: 'OK', onPress: () => navigation.goBack() }]
-                                );
-                            } else {
-                                // Other errors
-                                Alert.alert(
-                                    'Error',
-                                    `Recharge process failed: ${error.message}. Please contact support if payment was deducted.`,
-                                    [{ text: 'OK', onPress: () => navigation.goBack() }]
-                                );
-                            }
-                        });
+                    const processRechargeWithRetry = (orderId, retryCount = 0, maxRetries = 2) => {
+                        post('/recharge/processRecharge', orderId)
+                            .then((process) => {
+                                console.log('processRecharge successful:', process);
+                                setIsLoading(false);
+                                navigation.replace('PaymentStatus', { responseData: process.data });
+                            })
+                            .catch((error) => {
+                                console.error(`Error in processRecharge (attempt ${retryCount + 1}):`, error.message);
+
+                                if (error.response && error.response.status === 404 && retryCount < maxRetries) {
+                                    const delayMs = (retryCount + 1) * 3000;
+                                    console.log(`Retrying after ${delayMs}ms... (attempt ${retryCount + 2}/${maxRetries + 1})`);
+
+                                    setTimeout(() => {
+                                        processRechargeWithRetry(orderId, retryCount + 1, maxRetries);
+                                    }, delayMs);
+                                } else {
+                                    setIsLoading(false);
+
+                                    if (!error.response) {
+                                        Alert.alert(
+                                            'Network Error',
+                                            'Unable to connect to server. Please check your internet connection and try again.',
+                                            [{ text: 'OK', onPress: () => navigation.goBack() }]
+                                        );
+                                    } else if (error.response.status === 404) {
+                                        Alert.alert(
+                                            'Info',
+                                            'Your payment is being processed. Please wait up to 30 minutes or refresh from the Recharge screen.'
+                                        );
+                                    } else if (error.response.status === 408 || error.code === 'ECONNABORTED') {
+                                        Alert.alert(
+                                            'Timeout',
+                                            'Request timed out. Your payment may still be processing. Please check your transaction history.',
+                                            [{ text: 'OK', onPress: () => navigation.goBack() }]
+                                        );
+                                    } else if (error.response.status >= 500) {
+                                        Alert.alert(
+                                            'Server Error',
+                                            'Server is experiencing issues. Please try again later or contact support if payment was deducted.',
+                                            [{ text: 'OK', onPress: () => navigation.goBack() }]
+                                        );
+                                    } else {
+                                        Alert.alert(
+                                            'Error',
+                                            `Recharge process failed: ${error.message}. Please contact support if payment was deducted.`,
+                                            [{ text: 'OK', onPress: () => navigation.goBack() }]
+                                        );
+                                    }
+                                }
+                            });
+                    };
+
+                    processRechargeWithRetry(orderId);
                 })
                 .catch((error) => {
                     console.log('Payment Error:', error);
                     setIsLoading(false);
 
-                    // Handle Razorpay specific errors
                     const errorCode = error.error?.code;
                     const errorDescription = error.error?.description;
 
@@ -128,7 +138,6 @@ const Payment = ({ route }) => {
                             [{ text: 'OK', onPress: () => navigation.goBack() }]
                         );
                     } else {
-                        // User cancelled or other error
                         Alert.alert(
                             'Payment Cancelled',
                             errorDescription || 'Payment was cancelled or failed. No amount has been charged.',
