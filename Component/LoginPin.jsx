@@ -364,7 +364,6 @@ const styles = StyleSheet.create({
     fontSize: isTablet ? responsiveFontSize(4) : responsiveFontSize(3.5),
     fontWeight: '700',
     color: '#ffffff',
-    marginBottom: 8,
     letterSpacing: 0.5,
   },
   subtitleText: {
@@ -475,7 +474,6 @@ const styles = StyleSheet.create({
   forgotButton: {
     paddingVertical: 12,
     paddingHorizontal: 20,
-    marginTop: 10,
   },
   forgotText: {
     color: THEMECOLOR,

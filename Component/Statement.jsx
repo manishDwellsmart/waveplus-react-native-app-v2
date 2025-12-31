@@ -298,7 +298,7 @@ function Statement({ route, responseData: propResponseData } = {}) {
         return;
       }
 
-      const fileName = `${invoiceData.flatNo}_${invoiceData.billingMonth}_Invoice.pdf`;
+      const fileName = `${invoiceData.flatNo}_${invoiceData.billingMonth}_${invoiceData.invoiceId}.pdf`;
 
       const downloadPath = Platform.OS === 'android'
         ? RNFS.DownloadDirectoryPath
@@ -306,7 +306,7 @@ function Statement({ route, responseData: propResponseData } = {}) {
 
       const localFile = `${downloadPath}/${fileName}`;
 
-      console.log('Download path:', localFile);
+      // console.log('Download path:', localFile);
 
       const fileExists = await RNFS.exists(localFile);
       if (fileExists) {
@@ -343,46 +343,25 @@ function Statement({ route, responseData: propResponseData } = {}) {
           console.log('File successfully downloaded to:', localFile);
           setLoading(false);
 
-          if (Platform.OS === 'android') {
-            Alert.alert(
-              'Success',
-              // `PDF downloaded successfully!\nSaved to: Downloads/${fileName}`,
-              'PDF downloaded successfully!\nIn your device',
-              [
-                {
-                  text: 'Open PDF',
-                  onPress: async () => {
-                    try {
-                      await FileViewer.open(localFile, { showOpenWithDialog: false });
-                    } catch (error) {
-                      console.error('Error opening file:', error);
-                      Alert.alert('Error', 'Could not open file');
-                    }
-                  },
+          Alert.alert(
+            'Success',
+            // `PDF downloaded successfully!\nSaved to: Downloads/${fileName}`,
+            'PDF downloaded successfully!\nIn your device',
+            [
+              {
+                text: 'Open PDF',
+                onPress: async () => {
+                  try {
+                    await FileViewer.open(localFile, { showOpenWithDialog: false });
+                  } catch (error) {
+                    console.error('Error opening file:', error);
+                    Alert.alert('Error', 'Could not open file');
+                  }
                 },
-                { text: 'OK', style: 'cancel' },
-              ]
-            );
-          } else {
-            Alert.alert(
-              'Success',
-              'PDF downloaded successfully!\nIn your device',
-              [
-                {
-                  text: 'Open PDF',
-                  onPress: async () => {
-                    try {
-                      await FileViewer.open(localFile, { showOpenWithDialog: false });
-                    } catch (error) {
-                      console.error('Error opening file:', error);
-                      Alert.alert('Error', 'Could not open file');
-                    }
-                  },
-                },
-                { text: 'OK', style: 'cancel' },
-              ]
-            );
-          }
+              },
+              { text: 'OK', style: 'cancel' },
+            ]
+          );
         } else {
           setLoading(false);
           Alert.alert('Error', 'Downloaded file is empty.');

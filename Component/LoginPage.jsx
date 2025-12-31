@@ -441,7 +441,6 @@ const styles = StyleSheet.create({
         fontSize: 32,
         fontWeight: '700',
         color: '#ffffff',
-        marginBottom: 8,
         letterSpacing: 0.5,
     },
     subtitleText: {
@@ -456,7 +455,7 @@ const styles = StyleSheet.create({
         borderTopLeftRadius: 32,
         borderTopRightRadius: 32,
         paddingHorizontal: isTablet ? responsiveScreenWidth(15) : responsiveScreenWidth(6),
-        paddingTop: isTablet ? 50 : 40,
+        paddingTop: isTablet ? 50 : 35,
         paddingBottom: 40,
         ...Platform.select({
             ios: {

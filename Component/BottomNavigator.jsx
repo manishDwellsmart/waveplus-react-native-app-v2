@@ -26,7 +26,7 @@ const scale = SCREEN_WIDTH / 375;
 
 const normalize = (size) => (Platform.OS === 'ios' ? Math.round(size * scale) : Math.round(size * scale) - 2);
 const getFontSize = (size) => normalize(size);
-const getTabBarHeight = () => (Platform.OS === 'ios' ? (SCREEN_HEIGHT > 800 ? 85 : 75) : 60);
+const getTabBarHeight = () => (Platform.OS === 'ios' ? 50 : 60);
 
 const Tab = createBottomTabNavigator();
 

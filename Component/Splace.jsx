@@ -75,7 +75,6 @@ const Splace = ({ navigation }) => {
     removeFromSharedPref('authKey');
     removeFromSharedPref('mPin');
     removeFromSharedPref('fingerprintRegistered');
-    //  Alert.alert("data removed")
     await Linking.canOpenURL(url).then(supported => {
       if (supported) {
         Linking.openURL(url);

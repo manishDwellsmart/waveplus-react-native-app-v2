@@ -1,37 +1,31 @@
 import React, { useState, useEffect } from 'react';
 import {
     View, Text, StyleSheet, TouchableOpacity, Image, FlatList, StatusBar, Switch,
-    Alert, ActivityIndicator, Platform, Dimensions, Modal,
+    Alert, ActivityIndicator, Platform, Dimensions, Modal, ScrollView,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useSelector } from 'react-redux';
 import { useNavigation } from '@react-navigation/native';
 import getEnvVars from '../config/env.js';
 import { removeFromSharedPref, putInSharedPref, getFromSharedPref } from './ApiService';
-import Right_Arrow from '../Images/rightArrow.svg';
 import DeviceInfo from 'react-native-device-info';
 import User from '../Images/user.svg';
 import Noti from '../Images/noti_bell.svg';
 import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityIcons';
 import ReactNativeBiometrics from 'react-native-biometrics';
 import faceid from '../Images/face2.png';
-import { useFocusEffect } from '@react-navigation/native';
-import { NotificationManager } from '../utils/NotificationManager';
 import { launchImageLibrary } from 'react-native-image-picker';
 
 const refreshTokenKey = getEnvVars().REFRESH_TOKEN_KEY;
 const themeColor = getEnvVars().THEMECOLOR;
 
-// Screen dimensions
 const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get('window');
 
-// Responsive helpers
 const responsiveFontSize = (percentage) => Math.round((SCREEN_HEIGHT * percentage) / 100);
 const responsiveScreenHeight = (percentage) => (SCREEN_HEIGHT * percentage) / 100;
 const responsiveScreenWidth = (percentage) => (SCREEN_WIDTH * percentage) / 100;
 
-// Profile image size
-const IMAGE_SIZE = responsiveScreenWidth(25);
+const IMAGE_SIZE = responsiveScreenWidth(28);
 
 function Profile({ route, responseData: propResponseData }) {
     const navigation = useNavigation();
@@ -54,7 +48,6 @@ function Profile({ route, responseData: propResponseData }) {
         loadProfileImage();
     }, []);
 
-    // Load saved profile image on mount
     const loadProfileImage = async () => {
         try {
             const savedImage = await getFromSharedPref('profileImage');
@@ -131,8 +124,20 @@ function Profile({ route, responseData: propResponseData }) {
     };
 
     const data = [
-        { icon: <User height={24} width={24} />, fieldName: 'User Info', description: 'Manage your account details' },
-        { icon: <Noti fill={themeColor} height={24} width={24} />, fieldName: 'Notification', description: 'Configure notifications' },
+        {
+            icon: <User height={22} width={22} />,
+            fieldName: 'User Info',
+            description: 'Manage your account details',
+            iconBg: `${themeColor}15`,
+            iconName: 'account-outline'
+        },
+        {
+            icon: <Noti fill={themeColor} height={22} width={22} />,
+            fieldName: 'Notification',
+            description: 'Configure notifications',
+            iconBg: '#FF6B6B15',
+            iconName: 'bell-outline'
+        },
     ];
 
     const handleDetails = (field) => {
@@ -145,7 +150,6 @@ function Profile({ route, responseData: propResponseData }) {
         }
     };
 
-    // Save profile image to SharedPreferences
     const saveProfileImage = async (imageUri) => {
         try {
             await putInSharedPref('profileImage', imageUri);
@@ -155,7 +159,6 @@ function Profile({ route, responseData: propResponseData }) {
         }
     };
 
-    // Remove profile image
     const removeProfileImage = async () => {
         try {
             await removeFromSharedPref('profileImage');
@@ -165,11 +168,9 @@ function Profile({ route, responseData: propResponseData }) {
         }
     };
 
-    // Select image from library
     const selectImageFromLibrary = async () => {
         setModalVisible(false);
 
-        // Small delay to ensure modal closes properly before opening picker
         setTimeout(async () => {
             try {
                 const result = await launchImageLibrary({
@@ -200,147 +201,148 @@ function Profile({ route, responseData: propResponseData }) {
     };
 
     return (
-        <SafeAreaView style={Styles.mainView} edges={['bottom', 'left', 'right']}>
-            <StatusBar backgroundColor={'white'} />
-            <View style={Styles.topView}>
+        <SafeAreaView style={Styles.mainView} edges={['top', 'bottom', 'left', 'right']}>
+            <StatusBar backgroundColor={'#FAFAFA'} barStyle="dark-content" />
 
-                {/* Profile Image */}
-                <TouchableOpacity onPress={showEditMenu}>
-                    <Image
-                        source={
-                            profileImage
-                                ? { uri: profileImage }
-                                : require('../Images/boy.png')
-                        }
-                        style={Styles.profileImage}
-                    />
+            <ScrollView
+                showsVerticalScrollIndicator={false}
+                contentContainerStyle={Styles.scrollContent}
+            >
+                <View style={Styles.headerCard}>
+                    <View style={Styles.gradientOverlay} />
 
-                    {/* Edit icon / text */}
-                    <View style={Styles.editBadge}>
-                        <Text style={Styles.editText}>Edit</Text>
-                    </View>
-                </TouchableOpacity>
+                    <TouchableOpacity onPress={showEditMenu} activeOpacity={0.8}>
+                        <View style={Styles.profileContainer}>
+                            <View style={Styles.profileRing}>
+                                <Image
+                                    source={
+                                        profileImage
+                                            ? { uri: profileImage }
+                                            : require('../Images/boy.png')
+                                    }
+                                    style={Styles.profileImage}
+                                />
+                            </View>
 
-                {/* Name */}
-                <Text style={Styles.userName}>
-                    {responseData.entityObject.customer
-                        ? responseData.entityObject.customer.customerName
-                        : 'No Name'}
-                </Text>
+                            <View style={Styles.cameraIconBadge}>
+                                <MaterialCommunityIcons
+                                    name="camera"
+                                    size={16}
+                                    color="#FFFFFF"
+                                />
+                            </View>
+                        </View>
+                    </TouchableOpacity>
 
-            </View>
+                    <Text style={Styles.userName}>
+                        {responseData.entityObject.customer
+                            ? responseData.entityObject.customer.customerName
+                            : 'No Name'}
+                    </Text>
+                </View>
 
+                <View style={Styles.menuSection}>
 
-            <View style={Styles.flatListView}>
-                <FlatList
-                    data={data}
-                    style={{ width: '100%' }}
-                    contentContainerStyle={{
-                        paddingHorizontal: responsiveScreenWidth(5),
-                        paddingVertical: 5
-                    }}
-                    showsVerticalScrollIndicator={false}
-                    renderItem={({ item }) => (
+                    {data.map((item, index) => (
                         <TouchableOpacity
+                            key={index}
                             onPress={() => handleDetails(item.fieldName)}
-                            activeOpacity={0.5}
+                            activeOpacity={0.6}
                         >
-                            <View style={Styles.listView}>
-                                <View style={Styles.iconContainer}>
+                            <View style={Styles.menuItem}>
+                                <View style={[Styles.menuIconContainer, { backgroundColor: item.iconBg }]}>
                                     {item.icon}
                                 </View>
-                                <View style={Styles.textContainer}>
-                                    <Text style={Styles.itemName}>{item.fieldName}</Text>
-                                    <Text style={Styles.itemDescription}>{item.description}</Text>
+
+                                <View style={Styles.menuTextContainer}>
+                                    <Text style={Styles.menuTitle}>{item.fieldName}</Text>
+                                    <Text style={Styles.menuDescription}>{item.description}</Text>
                                 </View>
+
                                 {item.fieldName === 'Notification' && unreadCount > 0 && (
-                                    <View style={{
-                                        backgroundColor: 'red',
-                                        borderRadius: 10,
-                                        minWidth: 20,
-                                        height: 20,
-                                        justifyContent: 'center',
-                                        alignItems: 'center',
-                                        paddingHorizontal: 6,
-                                        marginRight: 10
-                                    }}>
-                                        <Text style={{ color: 'white', fontSize: 12, fontWeight: 'bold' }}>
+                                    <View style={Styles.notificationBadge}>
+                                        <Text style={Styles.notificationText}>
                                             {unreadCount > 99 ? '99+' : unreadCount}
                                         </Text>
                                     </View>
                                 )}
-                                <View style={Styles.arrowContainer}>
-                                    <MaterialCommunityIcons
-                                        name="chevron-right"
-                                        size={24}
-                                        color="#C0C0C0"
-                                    />
-                                </View>
+
+                                <MaterialCommunityIcons
+                                    name="chevron-right"
+                                    size={20}
+                                    color="#B0B0B0"
+                                />
                             </View>
                         </TouchableOpacity>
-                    )}
-                />
-            </View>
+                    ))}
+                </View>
 
-            <View style={Styles.biometricCard}>
-                <View style={Styles.biometricIconContainer}>
-                    {isFaceID ? (
-                        <Image source={faceid} style={Styles.faceIdImage} />
-                    ) : (
-                        <MaterialCommunityIcons
-                            name="fingerprint"
-                            size={32}
-                            color={themeColor}
+                <View style={Styles.menuSection}>
+
+                    <View style={Styles.menuItem}>
+                        <View style={[Styles.menuIconContainer, { backgroundColor: '#4CAF5015' }]}>
+                            {isFaceID ? (
+                                <Image source={faceid} style={Styles.faceIdImage} />
+                            ) : (
+                                <MaterialCommunityIcons
+                                    name="fingerprint"
+                                    size={22}
+                                    color="#4CAF50"
+                                />
+                            )}
+                        </View>
+
+                        <View style={Styles.menuTextContainer}>
+                            <Text style={Styles.menuTitle}>
+                                {isFaceID ? 'Face ID' : 'Biometric'}
+                            </Text>
+                            <Text style={Styles.menuDescription}>
+                                {fingerprintRegistered ? 'Enabled for quick access' : 'Secure your account'}
+                            </Text>
+                        </View>
+
+                        <Switch
+                            trackColor={{ false: '#E5E5E5', true: `${themeColor}40` }}
+                            thumbColor={fingerprintRegistered ? themeColor : '#FFFFFF'}
+                            ios_backgroundColor="#E5E5E5"
+                            value={fingerprintRegistered}
+                            onValueChange={handleFingerprintToggle}
                         />
-                    )}
+                    </View>
                 </View>
-                <View style={Styles.biometricTextContainer}>
-                    <Text style={Styles.biometricTitle}>
-                        {isFaceID ? 'Face ID' : 'Biometric'}
-                    </Text>
-                    <Text style={Styles.biometricSubtitle}>
-                        {fingerprintRegistered ? 'Enabled for quick access' : 'Secure your account'}
-                    </Text>
-                </View>
-                <View style={Styles.switchContainer}>
-                    <Switch
-                        trackColor={{ false: '#E5E5E5', true: `${themeColor}50` }}
-                        thumbColor={fingerprintRegistered ? themeColor : '#FFFFFF'}
-                        ios_backgroundColor="#E5E5E5"
-                        value={fingerprintRegistered}
-                        onValueChange={handleFingerprintToggle}
-                        style={Styles.switch}
-                    />
-                </View>
-            </View>
 
-            {loading && (
-                <View style={Styles.loadingContainer}>
-                    <ActivityIndicator size="large" color={themeColor} />
-                </View>
-            )}
-
-            <TouchableOpacity activeOpacity={0.7} onPress={handleLogOut}>
-                <View style={Styles.logoutView}>
+                <TouchableOpacity
+                    activeOpacity={0.7}
+                    onPress={handleLogOut}
+                    style={Styles.logoutButton}
+                >
                     <MaterialCommunityIcons
-                        size={responsiveScreenHeight(2.5)}
-                        color={themeColor}
+                        size={22}
+                        color="#FF3B30"
                         name="logout"
                     />
                     <Text style={Styles.logoutText}>Log Out</Text>
+                </TouchableOpacity>
+
+                <View style={Styles.versionContainer}>
+                    <Text style={Styles.versionText}>
+                        Version {appVersion}
+                    </Text>
+                    <Text style={Styles.appNameText}>
+                        WavePLUS
+                    </Text>
                 </View>
-            </TouchableOpacity>
+            </ScrollView>
 
-            <View style={Styles.versionContainer}>
-                <Text style={Styles.versionText}>
-                    V {appVersion || null}
-                </Text>
-                <Text style={Styles.appNameText}>
-                    WavePLUS
-                </Text>
-            </View>
+            {loading && (
+                <View style={Styles.loadingContainer}>
+                    <View style={Styles.loadingCard}>
+                        <ActivityIndicator size="large" color={themeColor} />
+                        <Text style={Styles.loadingText}>Processing...</Text>
+                    </View>
+                </View>
+            )}
 
-            {/* Custom Bottom Sheet Modal */}
             <Modal
                 animationType="slide"
                 transparent={true}
@@ -357,19 +359,16 @@ function Profile({ route, responseData: propResponseData }) {
                         onPress={(e) => e.stopPropagation()}
                     >
                         <View style={Styles.modalContent}>
-                            {/* Header */}
                             <View style={Styles.modalHeader}>
                                 <View style={Styles.modalHandle} />
-                                <Text style={Styles.modalTitle}>Edit Profile Photo</Text>
+                                <Text style={Styles.modalTitle}>Profile Photo</Text>
                             </View>
 
-                            {/* Options */}
                             <View style={Styles.modalOptions}>
-                                {/* Select Photo */}
                                 <TouchableOpacity
                                     style={Styles.modalOption}
                                     onPress={selectImageFromLibrary}
-                                    activeOpacity={0.7}
+                                    activeOpacity={0.6}
                                 >
                                     <View style={[Styles.modalIconContainer, { backgroundColor: `${themeColor}15` }]}>
                                         <MaterialCommunityIcons
@@ -379,48 +378,46 @@ function Profile({ route, responseData: propResponseData }) {
                                         />
                                     </View>
                                     <View style={Styles.modalOptionText}>
-                                        <Text style={Styles.modalOptionTitle}>Select Photo</Text>
-                                        <Text style={Styles.modalOptionSubtitle}>Choose from gallery</Text>
+                                        <Text style={Styles.modalOptionTitle}>Choose Photo</Text>
+                                        <Text style={Styles.modalOptionSubtitle}>Select from gallery</Text>
                                     </View>
                                     <MaterialCommunityIcons
                                         name="chevron-right"
-                                        size={24}
+                                        size={20}
                                         color="#C0C0C0"
                                     />
                                 </TouchableOpacity>
 
-                                {/* Remove Photo - Only show if image exists */}
                                 {profileImage && (
                                     <TouchableOpacity
                                         style={Styles.modalOption}
                                         onPress={handleRemoveImage}
-                                        activeOpacity={0.7}
+                                        activeOpacity={0.6}
                                     >
-                                        <View style={[Styles.modalIconContainer, { backgroundColor: '#FF000015' }]}>
+                                        <View style={[Styles.modalIconContainer, { backgroundColor: '#FF3B3015' }]}>
                                             <MaterialCommunityIcons
                                                 name="delete-outline"
                                                 size={24}
-                                                color="#FF0000"
+                                                color="#FF3B30"
                                             />
                                         </View>
                                         <View style={Styles.modalOptionText}>
-                                            <Text style={[Styles.modalOptionTitle, { color: '#FF0000' }]}>Remove Photo</Text>
-                                            <Text style={Styles.modalOptionSubtitle}>Reset to default</Text>
+                                            <Text style={[Styles.modalOptionTitle, { color: '#FF3B30' }]}>Remove Photo</Text>
+                                            <Text style={Styles.modalOptionSubtitle}>Use default avatar</Text>
                                         </View>
                                         <MaterialCommunityIcons
                                             name="chevron-right"
-                                            size={24}
+                                            size={20}
                                             color="#C0C0C0"
                                         />
                                     </TouchableOpacity>
                                 )}
                             </View>
 
-                            {/* Cancel Button */}
                             <TouchableOpacity
                                 style={Styles.modalCancelButton}
                                 onPress={() => setModalVisible(false)}
-                                activeOpacity={0.7}
+                                activeOpacity={0.6}
                             >
                                 <Text style={Styles.modalCancelText}>Cancel</Text>
                             </TouchableOpacity>
@@ -428,7 +425,7 @@ function Profile({ route, responseData: propResponseData }) {
                     </TouchableOpacity>
                 </TouchableOpacity>
             </Modal>
-        </SafeAreaView >
+        </SafeAreaView>
     );
 }
 
@@ -437,125 +434,196 @@ export default Profile;
 const Styles = StyleSheet.create({
     mainView: {
         flex: 1,
-        width: responsiveScreenWidth(100),
-        justifyContent: 'center',
-        backgroundColor: 'white',
+        backgroundColor: '#FAFAFA',
     },
-    topView: {
-        justifyContent: 'center',
-        alignItems: 'center',
-        width: '100%',
-        backgroundColor: 'white',
+    scrollContent: {
+        paddingBottom: responsiveScreenHeight(3),
     },
-    flatListView: {
-        justifyContent: 'center',
-        alignItems: 'center',
-        width: responsiveScreenWidth(100),
-        overflow: 'visible',
-    },
-    listView: {
-        marginTop: responsiveScreenHeight(1.5),
-        flexDirection: 'row',
-        alignItems: 'center',
+    headerCard: {
         backgroundColor: '#FFFFFF',
-        paddingVertical: responsiveScreenHeight(1),
-        paddingHorizontal: responsiveScreenWidth(2),
-        borderRadius: 16,
-        // shadowColor: '#000',
-        // shadowOffset: {
-        //     width: 0,
-        //     height: 4,
-        // },
-        // shadowOpacity: 0.1,
-        // shadowRadius: 10,
-        // elevation: 5,
-        borderWidth: 1,
-        borderColor: '#c0c0c0ff',
+        paddingTop: responsiveScreenHeight(4),
+        paddingBottom: responsiveScreenHeight(3),
+        alignItems: 'center',
+        marginBottom: responsiveScreenHeight(2),
+        borderBottomLeftRadius: 32,
+        borderBottomRightRadius: 32,
+        shadowColor: '#000',
+        shadowOffset: {
+            width: 0,
+            height: 4,
+        },
+        shadowOpacity: 0.08,
+        shadowRadius: 12,
+        elevation: 8,
+        overflow: 'hidden',
     },
-    iconContainer: {
-        width: 45,
-        height: 45,
-        borderRadius: 12,
-        backgroundColor: `${themeColor}10`,
+    gradientOverlay: {
+        position: 'absolute',
+        top: 0,
+        left: 0,
+        right: 0,
+        height: '60%',
+        backgroundColor: `${themeColor}08`,
+    },
+    profileContainer: {
+        position: 'relative',
+    },
+    profileRing: {
+        width: IMAGE_SIZE + 8,
+        height: IMAGE_SIZE + 8,
+        borderRadius: (IMAGE_SIZE + 8) / 2,
+        backgroundColor: `${themeColor}20`,
         justifyContent: 'center',
         alignItems: 'center',
-        marginRight: 12,
+        padding: 4,
     },
-    textContainer: {
-        flex: 1,
-        justifyContent: 'center',
+    profileImage: {
+        width: IMAGE_SIZE,
+        height: IMAGE_SIZE,
+        borderRadius: IMAGE_SIZE / 2,
+        borderWidth: 4,
+        borderColor: '#FFFFFF',
     },
-    itemName: {
-        fontSize: responsiveFontSize(2),
-        color: '#1A1A1A',
-        fontWeight: '600',
-        marginBottom: 4,
-    },
-    itemDescription: {
-        fontSize: responsiveFontSize(1.6),
-        color: '#8E8E8E',
-        fontWeight: '400',
-    },
-    arrowContainer: {
-        justifyContent: 'center',
-        alignItems: 'center',
-        marginLeft: 8,
-    },
-    biometricCard: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        backgroundColor: '#FFFFFF',
-        marginHorizontal: responsiveScreenWidth(5),
-        marginTop: responsiveScreenHeight(1.5),
-        paddingVertical: responsiveScreenHeight(1),
-        paddingHorizontal: responsiveScreenWidth(2),
-        borderRadius: 16,
-        // shadowColor: '#000',
-        // shadowOffset: {
-        //     width: 0,
-        //     height: 4,
-        // },
-        // shadowOpacity: 0.1,
-        // shadowRadius: 10,
-        // elevation: 5,
-        borderWidth: 1,
-        borderColor: '#c0c0c0ff',
-    },
-    biometricIconContainer: {
-        width: 45,
-        height: 45,
-        borderRadius: 14,
-        backgroundColor: `${themeColor}10`,
-        justifyContent: 'center',
-        alignItems: 'center',
-        marginRight: 12,
-    },
-    faceIdImage: {
+    cameraIconBadge: {
+        position: 'absolute',
+        bottom: 0,
+        right: 0,
+        backgroundColor: themeColor,
         width: 36,
         height: 36,
-        resizeMode: 'contain',
-    },
-    biometricTextContainer: {
-        flex: 1,
+        borderRadius: 18,
         justifyContent: 'center',
+        alignItems: 'center',
+        borderWidth: 3,
+        borderColor: '#FFFFFF',
+        shadowColor: '#000',
+        shadowOffset: {
+            width: 0,
+            height: 2,
+        },
+        shadowOpacity: 0.2,
+        shadowRadius: 4,
+        elevation: 5,
     },
-    biometricTitle: {
-        fontSize: responsiveFontSize(2),
-        color: '#1A1A1A',
+    userName: {
+        fontSize: responsiveFontSize(2.8),
+        fontWeight: '700',
+        color: themeColor,
+        marginTop: responsiveScreenHeight(3),
+        letterSpacing: 0.5,
+    },
+    menuSection: {
+        marginHorizontal: responsiveScreenWidth(5),
+    },
+    sectionTitle: {
+        fontSize: responsiveFontSize(1.5),
+        fontWeight: '700',
+        color: '#8E8E8E',
+        marginBottom: 12,
+        marginLeft: 4,
+        letterSpacing: 0.8,
+    },
+    menuItem: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        backgroundColor: '#FFFFFF',
+        paddingVertical: responsiveScreenHeight(1.8),
+        paddingHorizontal: responsiveScreenWidth(4),
+        borderRadius: 16,
+        marginBottom: 10,
+        shadowColor: '#000',
+        shadowOffset: {
+            width: 0,
+            height: 2,
+        },
+        shadowOpacity: 0.05,
+        shadowRadius: 8,
+        elevation: 2,
+    },
+    menuIconContainer: {
+        width: 44,
+        height: 44,
+        borderRadius: 12,
+        justifyContent: 'center',
+        alignItems: 'center',
+        marginRight: 14,
+    },
+    menuTextContainer: {
+        flex: 1,
+    },
+    menuTitle: {
+        fontSize: responsiveFontSize(1.85),
         fontWeight: '600',
-        marginBottom: 4,
+        color: '#1A1A1A',
+        marginBottom: 3,
     },
-    biometricSubtitle: {
-        fontSize: responsiveFontSize(1.6),
+    menuDescription: {
+        fontSize: responsiveFontSize(1.5),
         color: '#8E8E8E',
         fontWeight: '400',
     },
-    switchContainer: {
+    notificationBadge: {
+        backgroundColor: '#FF3B30',
+        borderRadius: 12,
+        minWidth: 24,
+        height: 24,
         justifyContent: 'center',
         alignItems: 'center',
+        paddingHorizontal: 8,
+        marginRight: 8,
     },
-    switch: {
-        transform: [{ scaleX: 1.1 }, { scaleY: 1.1 }],
+    notificationText: {
+        color: '#FFFFFF',
+        fontSize: responsiveFontSize(1.3),
+        fontWeight: '700',
+    },
+    faceIdImage: {
+        width: 28,
+        height: 28,
+        resizeMode: 'contain',
+    },
+    logoutButton: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'center',
+        backgroundColor: '#FFFFFF',
+        marginHorizontal: responsiveScreenWidth(5),
+        marginTop: responsiveScreenHeight(3),
+        paddingVertical: responsiveScreenHeight(1.8),
+        borderRadius: 16,
+        gap: 10,
+        shadowColor: '#FF3B30',
+        shadowOffset: {
+            width: 0,
+            height: 2,
+        },
+        shadowOpacity: 0.1,
+        shadowRadius: 8,
+        elevation: 3,
+        borderWidth: 1,
+        borderColor: '#FF3B3020',
+    },
+    logoutText: {
+        color: '#FF3B30',
+        fontSize: responsiveFontSize(1.9),
+        fontWeight: '700',
+    },
+    versionContainer: {
+        alignItems: 'center',
+        marginTop: responsiveScreenHeight(3),
+        paddingBottom: responsiveScreenHeight(1),
+    },
+    versionText: {
+        fontSize: responsiveFontSize(1.5),
+        color: '#B0B0B0',
+        marginBottom: 6,
+        fontWeight: '500',
+    },
+    appNameText: {
+        fontSize: responsiveFontSize(1.8),
+        fontWeight: '700',
+        color: '#8E8E8E',
+        letterSpacing: 1.5,
     },
     loadingContainer: {
         position: 'absolute',
@@ -565,114 +633,62 @@ const Styles = StyleSheet.create({
         bottom: 0,
         justifyContent: 'center',
         alignItems: 'center',
-        backgroundColor: 'rgba(255, 255, 255, 0.8)',
+        backgroundColor: 'rgba(0, 0, 0, 0.4)',
     },
-    logoutView: {
-        justifyContent: 'center',
+    loadingCard: {
+        backgroundColor: '#FFFFFF',
+        paddingHorizontal: 40,
+        paddingVertical: 30,
+        borderRadius: 20,
         alignItems: 'center',
-        flexDirection: 'row',
-        backgroundColor: `${themeColor}10`,
-        marginHorizontal: responsiveScreenWidth(5),
-        marginTop: responsiveScreenHeight(3.5),
-        padding: 10,
-        borderRadius: 16,
-        borderWidth: 1.0,
-        borderColor: `${themeColor}30`,
-        gap: 10,
+        shadowColor: '#000',
+        shadowOffset: {
+            width: 0,
+            height: 4,
+        },
+        shadowOpacity: 0.3,
+        shadowRadius: 12,
+        elevation: 10,
     },
-    logoutText: {
-        color: themeColor,
-        fontSize: responsiveFontSize(2.4),
-        fontWeight: '800',
-    },
-    versionContainer: {
-        alignItems: 'center',
-        marginTop: 30,
-    },
-    versionText: {
-        textAlign: 'center',
-        color: '#8E8E8E',
+    loadingText: {
+        marginTop: 16,
         fontSize: responsiveFontSize(1.8),
-        marginBottom: 4,
-    },
-    appNameText: {
-        textAlign: 'center',
-        fontWeight: 'bold',
-        letterSpacing: 1,
         color: '#1A1A1A',
-        fontSize: responsiveFontSize(2),
+        fontWeight: '600',
     },
-
-
-    // profile image //
-    profileImage: {
-        width: IMAGE_SIZE,
-        height: IMAGE_SIZE,
-        borderRadius: IMAGE_SIZE / 2,
-        resizeMode: 'cover',
-    },
-
-    editBadge: {
-        position: 'absolute',
-        bottom: 5,
-        right: 5,
-        backgroundColor: themeColor,
-        paddingHorizontal: 8,
-        paddingVertical: 2,
-        borderRadius: 12,
-    },
-
-    editText: {
-        color: '#fff',
-        fontSize: responsiveFontSize(1.4),
-    },
-
-    userName: {
-        fontWeight: 'bold',
-        color: themeColor,
-        fontSize: responsiveFontSize(3),
-        marginTop: responsiveScreenHeight(2),
-    },
-
-    // Modal Styles
     modalOverlay: {
         flex: 1,
-        backgroundColor: 'rgba(0, 0, 0, 0.5)',
+        backgroundColor: 'rgba(0, 0, 0, 0.6)',
         justifyContent: 'flex-end',
     },
     modalContent: {
         backgroundColor: '#FFFFFF',
-        borderTopLeftRadius: 24,
-        borderTopRightRadius: 24,
-        paddingBottom: responsiveScreenHeight(3),
-        shadowColor: '#000',
-        shadowOffset: {
-            width: 0,
-            height: -4,
-        },
-        shadowOpacity: 0.15,
-        shadowRadius: 12,
-        elevation: 10,
+        borderTopLeftRadius: 28,
+        borderTopRightRadius: 28,
+        paddingBottom: responsiveScreenHeight(4),
     },
     modalHeader: {
         alignItems: 'center',
         paddingTop: 12,
         paddingBottom: 20,
+        borderBottomWidth: 1,
+        borderBottomColor: '#F0F0F0',
     },
     modalHandle: {
         width: 40,
         height: 4,
-        backgroundColor: '#E0E0E0',
+        backgroundColor: '#D0D0D0',
         borderRadius: 2,
         marginBottom: 16,
     },
     modalTitle: {
-        fontSize: responsiveFontSize(2.2),
+        fontSize: responsiveFontSize(2.1),
         fontWeight: '700',
         color: '#1A1A1A',
     },
     modalOptions: {
         paddingHorizontal: responsiveScreenWidth(5),
+        paddingTop: 20,
         gap: 12,
     },
     modalOption: {
@@ -682,8 +698,6 @@ const Styles = StyleSheet.create({
         paddingVertical: responsiveScreenHeight(1.8),
         paddingHorizontal: responsiveScreenWidth(4),
         borderRadius: 16,
-        borderWidth: 1,
-        borderColor: '#E8E8E8',
     },
     modalIconContainer: {
         width: 48,
@@ -697,10 +711,10 @@ const Styles = StyleSheet.create({
         flex: 1,
     },
     modalOptionTitle: {
-        fontSize: responsiveFontSize(1.9),
+        fontSize: responsiveFontSize(1.85),
         fontWeight: '600',
         color: '#1A1A1A',
-        marginBottom: 2,
+        marginBottom: 3,
     },
     modalOptionSubtitle: {
         fontSize: responsiveFontSize(1.5),
@@ -708,14 +722,14 @@ const Styles = StyleSheet.create({
     },
     modalCancelButton: {
         marginHorizontal: responsiveScreenWidth(5),
-        marginTop: 16,
+        marginTop: 20,
         paddingVertical: responsiveScreenHeight(1.8),
         backgroundColor: '#F0F0F0',
         borderRadius: 16,
         alignItems: 'center',
     },
     modalCancelText: {
-        fontSize: responsiveFontSize(1.9),
+        fontSize: responsiveFontSize(1.85),
         fontWeight: '600',
         color: '#666666',
     },

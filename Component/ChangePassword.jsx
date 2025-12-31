@@ -12,6 +12,8 @@ import {
 import LinearGradient from 'react-native-linear-gradient';
 import getEnvVars from '../config/env.js';
 import CustomModal from './CustomModal.jsx';
+import EyeOpen from '../Images/eye-open.svg';
+import EyeClose from '../Images/eye-close.svg';
 
 const THEMECOLOR = '#F47A26';
 const THEMECOLOR_SECONDARY = '#939597';
@@ -24,6 +26,8 @@ const apiUrl = envVars.API_URL;
 function ChangePassword({ route }) {
     const { responseData } = route.params;
     const [email, setEmail] = useState(responseData.emailId);
+    const [isNewPasswordVisible, setIsNewPasswordVisible] = useState(false);
+    const [isConfirmPasswordVisible, setIsConfirmPasswordVisible] = useState(false);
     const [userId, setuserId] = useState(responseData.userId);
     const [visible, setVisible] = useState(false);
     const navigation = useNavigation();
@@ -54,105 +58,75 @@ function ChangePassword({ route }) {
         };
     }, []);
 
-    const validatePassword = (password) => {
-        const minLength = 8;
-        const hasUpperCase = /[A-Z]/.test(password);
-        const hasLowerCase = /[a-z]/.test(password);
-        const hasNumbers = /\d/.test(password);
-        const hasSpecialChar = /[!@#$%^&*(),.?":{}|<>]/.test(password);
-
-        if (password.length < minLength) {
-            return `Password must be at least ${minLength} characters long`;
-        }
-        if (!hasUpperCase) {
-            return 'Password must contain at least one uppercase letter';
-        }
-        if (!hasLowerCase) {
-            return 'Password must contain at least one lowercase letter';
-        }
-        if (!hasNumbers) {
-            return 'Password must contain at least one number';
-        }
-        if (!hasSpecialChar) {
-            return 'Password must contain at least one special character (!@#$%^&*(),.?":{}|<>)';
-        }
-        return null; // Valid password
-    };
 
     const changePassword = async () => {
         console.log('change password called ');
         try {
-            // Validate password length
-            if (newPassword.length < 8 || cPassword.length < 8) {
-                setErr('Password must be at least 8 characters long');
-                return;
-            }
+            if (newPassword.length >= 6 && cPassword.length >= 6) {
+                if (newPassword === cPassword) {
+                    if (otp.some(digit => digit !== '')) {
+                        setErr(null);
+                        const headers = {
+                            userId: userId,
+                            otp: otp.join(''),
+                            newPassword: newPassword,
+                        };
 
-            // Validate password strength
-            const passwordError = validatePassword(newPassword);
-            if (passwordError) {
-                setErr(passwordError);
-                return;
-            }
+                        console.log('header', headers);
 
-            // Check if passwords match
-            if (newPassword !== cPassword) {
-                setErr('Password and confirm password do not match');
-                return;
-            }
+                        const response = await axios.post(
+                            apiUrl + '/authenticate/saveNewPassword',
+                            {},
+                            {
+                                headers: headers,
+                            },
+                        );
 
-            // Check if OTP is provided
-            if (otp.some(digit => digit !== '')) {
-                setErr(null);
-                const headers = {
-                    userId: responseData.username,
-                    otp: otp.join(''),
-                    newPassword: newPassword,
-                };
+                        if (response.data.message === 'Please! Enter Correct OTP!') {
+                            setErr('Please Enter Correct OTP!');
+                        } else if (response.data.message === 'Your Password has been changed!') {
+                            Toast.show({
+                                type: 'success',
+                                text1: 'Success',
+                                text2: 'Your Password successfully Changed',
+                                visibilityTime: 2000,
+                                autoHide: true,
+                                topOffset: 20,
+                                bottomOffset: 40,
+                                position: 'top',
+                                style: {
+                                    backgroundColor: 'green',
+                                    borderRadius: 8,
+                                },
+                                textStyle: {
+                                    color: 'black',
+                                },
+                            });
 
-                console.log('header', headers);
-
-                const response = await axios.post(
-                    apiUrl + '/authenticate/saveNewPassword',
-                    {},
-                    {
-                        headers: headers,
-                    },
-                );
-
-                if (response.data.message === 'Please! Enter Correct OTP!') {
-                    setErr('Please Enter Correct OTP! ');
-                } else if (
-                    response.data.message === 'Your Password has been changed!'
-                ) {
-                    Toast.show({
-                        type: 'success',
-                        text1: 'Success',
-                        text2: 'Your Password successfully Changed',
-                        visibilityTime: 2000,
-                        autoHide: true,
-                        topOffset: 20,
-                        bottomOffset: 40,
-                        position: 'top',
-                        style: {
-                            backgroundColor: 'green',
-                            borderRadius: 8,
-                        },
-                        textStyle: {
-                            color: 'black',
-                        },
-                    });
-
-                    timeoutRef.current = setTimeout(() => {
-                        navigation.replace('LoginPage');
-                    }, 2000);
+                            timeoutRef.current = setTimeout(() => {
+                                navigation.replace('LoginPage');
+                            }, 2000);
+                        } else {
+                            setErr(response.data.message || 'An error occurred');
+                        }
+                    } else {
+                        setErr('otp required!');
+                    }
+                } else {
+                    setErr('password and confirm password do not match');
                 }
             } else {
-                setErr('OTP is required!');
+                setErr('password length should be at least 6 digits');
             }
-        } catch (err) {
-            setErr('Session expired, please try again');
-            console.log(err);
+        } catch (error) {
+            console.error('Change Password Error:', error);
+            if (error.response && error.response.data && error.response.data.message) {
+                setErr(error.response.data.message);
+            } else if (error.message) {
+                setErr(error.message);
+            } else {
+                setErr('session expired, please try again');
+            }
         }
     };
 
@@ -279,12 +253,23 @@ function ChangePassword({ route }) {
                                         value={newPassword}
                                         autoCapitalize="none"
                                         placeholderTextColor={THEMECOLOR_SECONDARY}
-                                        secureTextEntry={true}
+                                        secureTextEntry={!isNewPasswordVisible}
                                         cursorColor={THEMECOLOR}
                                         onChangeText={password => handlePassword(password)}
                                         onFocus={() => setNewPasswordFocused(true)}
                                         onBlur={() => setNewPasswordFocused(false)}
                                     />
+                                    <TouchableOpacity
+                                        onPress={() => setIsNewPasswordVisible(!isNewPasswordVisible)}
+                                        hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+                                        activeOpacity={0.7}
+                                        style={styles.eyeIcon}>
+                                        {isNewPasswordVisible ? (
+                                            <EyeOpen height={22} width={22} />
+                                        ) : (
+                                            <EyeClose height={22} width={22} />
+                                        )}
+                                    </TouchableOpacity>
                                 </View>
                             </View>
 
@@ -302,12 +287,23 @@ function ChangePassword({ route }) {
                                         value={cPassword}
                                         autoCapitalize="none"
                                         cursorColor={THEMECOLOR}
-                                        secureTextEntry={true}
+                                        secureTextEntry={!isConfirmPasswordVisible}
                                         placeholderTextColor={THEMECOLOR_SECONDARY}
                                         onChangeText={confirmPassword => handleCPassword(confirmPassword)}
                                         onFocus={() => setCPasswordFocused(true)}
                                         onBlur={() => setCPasswordFocused(false)}
                                     />
+                                    <TouchableOpacity
+                                        onPress={() => setIsConfirmPasswordVisible(!isConfirmPasswordVisible)}
+                                        hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+                                        activeOpacity={0.7}
+                                        style={styles.eyeIcon}>
+                                        {isConfirmPasswordVisible ? (
+                                            <EyeOpen height={22} width={22} />
+                                        ) : (
+                                            <EyeClose height={22} width={22} />
+                                        )}
+                                    </TouchableOpacity>
                                 </View>
                             </View>
 
@@ -491,6 +487,10 @@ const styles = StyleSheet.create({
         fontSize: 15,
         color: '#1f2937',
         padding: 0,
+    },
+    eyeIcon: {
+        padding: 8,
+        marginLeft: 8,
     },
     otpWrapper: {
         marginBottom: 20,

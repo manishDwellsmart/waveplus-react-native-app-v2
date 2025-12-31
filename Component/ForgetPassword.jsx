@@ -47,7 +47,7 @@ export default function ForgotPassword({ isVisible, close }) {
 
                 if (response.data.message.includes("New Password sent at your registered mail id")) {
                     setLoading(false);
-                    navigation.replace("Change Password", { responseData: { username, email } });
+                    navigation.replace("Change Password", { responseData: { userId: username, emailId: email, username: username } });
                     setUsername('');
                     setEmail('');
                     setErr(null);

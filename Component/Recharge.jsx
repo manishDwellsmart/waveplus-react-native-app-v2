@@ -540,11 +540,11 @@ const Recharge = ({ route }) => {
                                 <Text style={styles.currencySymbol}>₹</Text>
                                 <TextInput
                                     style={styles.textInput}
-                                    keyboardType="numeric"
+                                    keyboardType="number-pad"
                                     placeholder="Enter amount"
                                     placeholderTextColor={'#9CA3AF'}
                                     value={amount}
-                                    onChangeText={text => handleInputAmount(text)}
+                                    onChangeText={text => handleInputAmount(text.replace(/[^0-9]/g, ''))}
                                 />
                             </View>
                             {err && (

@@ -93,7 +93,6 @@ const Live_Data = () => {
                             relayStatus: String(response.data.entityObject.relayStatus ?? ''),
                             lastEnergySource: String(response.data.entityObject.energySource ?? ''),
                         };
-
                         AsyncStorage.multiSet(Object.entries(saveItem)).then(() => {
                             console.log('New data saved to storage');
                         });

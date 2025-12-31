@@ -248,10 +248,10 @@ function Home(props) {
   const insets = useSafeAreaInsets();
 
   const getTabBarHeight = () => {
-    return Platform.OS === 'ios' ? (height > 800 ? 90 : 75) : 50;
-  };
+    return Platform.OS === 'ios' ? 20 : 60;
+  }
 
-  const scrollViewBottomPadding = getTabBarHeight() + 20;
+  const scrollViewBottomPadding = getTabBarHeight() + (Platform.OS === 'ios' ? insets.bottom : 0) + 10;
 
   return (
     <SafeAreaView style={Styles.mainView} edges={['top', 'bottom', 'left', 'right']}>

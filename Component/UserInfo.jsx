@@ -257,8 +257,7 @@ const Styles = StyleSheet.create({
         paddingHorizontal: 20,
     },
     section: {
-        marginTop: 20,
-        marginBottom: 20,
+        marginTop: 10,
     },
     sectionTitleContainer: {
         flexDirection: 'row',
