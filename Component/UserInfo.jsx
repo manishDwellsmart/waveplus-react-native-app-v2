@@ -6,11 +6,14 @@ import { useSelector } from 'react-redux';
 import Icon from 'react-native-vector-icons/FontAwesome6';
 import LinearGradient from 'react-native-linear-gradient';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { useTheme } from '../utils/ThemeContext';
 
 const THEMECOLOR = '#F47A26';
 const THEMECOLOR_SECONDARY = '#939597';
 
 export default function UserInfo({ route }) {
+    const { theme } = useTheme();
+    const styles = createStyles(theme);
     const { responseData } = route.params;
     const navigation = useNavigation();
     const updatePhone = useSelector(state => state.phone.value);
@@ -25,7 +28,7 @@ export default function UserInfo({ route }) {
             fieldName: 'User Name',
             value: responseData.username,
             icon: 'user',
-            iconBg: '#FFFFFF',
+            iconBg: theme.cardBackground,
             iconColor: '#6B7280',
         },
         {
@@ -33,7 +36,7 @@ export default function UserInfo({ route }) {
             value: updateEmail > 0 ? updateEmail : responseData.emailId,
             edit: true,
             icon: 'envelope',
-            iconBg: '#FFFFFF',
+            iconBg: theme.cardBackground,
             iconColor: '#6B7280',
         },
         {
@@ -41,14 +44,14 @@ export default function UserInfo({ route }) {
             value: updatePhone > 0 ? updatePhone : responseData.phoneNumber,
             edit: true,
             icon: 'phone',
-            iconBg: '#FFFFFF',
+            iconBg: theme.cardBackground,
             iconColor: '#6B7280',
         },
         {
             fieldName: 'Flat No.',
             value: responseData.flatNo,
             icon: 'house',
-            iconBg: '#FFFFFF',
+            iconBg: theme.cardBackground,
             iconColor: '#6B7280',
         },
     ];
@@ -60,7 +63,7 @@ export default function UserInfo({ route }) {
             edit: true,
             enabled: emailPreferenceText === 'Y',
             icon: 'bell',
-            iconBg: '#FFFFFF',
+            iconBg: theme.cardBackground,
             iconColor: '#6B7280',
         },
         {
@@ -69,7 +72,7 @@ export default function UserInfo({ route }) {
             edit: true,
             enabled: smsPreferenceText,
             icon: 'message',
-            iconBg: '#FFFFFF',
+            iconBg: theme.cardBackground,
             iconColor: '#6B7280',
         },
     ];
@@ -79,21 +82,21 @@ export default function UserInfo({ route }) {
             fieldName: 'Meter Id',
             value: responseData.meterId,
             icon: 'gauge-high',
-            iconBg: '#FFFFFF',
+            iconBg: theme.cardBackground,
             iconColor: '#6B7280',
         },
         {
             fieldName: 'Load Grid',
             value: responseData.loadGrid,
             icon: 'bolt',
-            iconBg: '#FFFFFF',
+            iconBg: theme.cardBackground,
             iconColor: '#6B7280',
         },
         {
             fieldName: 'Load DG',
             value: responseData.loadDg,
             icon: 'plug',
-            iconBg: '#FFFFFF',
+            iconBg: theme.cardBackground,
             iconColor: '#6B7280',
         },
     ];
@@ -112,24 +115,24 @@ export default function UserInfo({ route }) {
 
     const renderInfoItem = ({ item }) => (
 
-        <View style={Styles.infoRow}>
-            <View style={[Styles.iconContainer, { backgroundColor: item.iconBg }]}>
+        <View style={styles.infoRow}>
+            <View style={[styles.iconContainer, { backgroundColor: item.iconBg }]}>
                 <Icon name={item.icon} size={20} color={item.iconColor} solid />
             </View>
-            <View style={Styles.infoContent}>
-                <Text style={Styles.labelText}>{item.fieldName}</Text>
-                <Text style={Styles.valueText} numberOfLines={1}>{item.value}</Text>
+            <View style={styles.infoContent}>
+                <Text style={styles.labelText}>{item.fieldName}</Text>
+                <Text style={styles.valueText} numberOfLines={1}>{item.value}</Text>
             </View>
             {item.edit && (
                 <TouchableOpacity
-                    style={Styles.editBtn}
+                    style={styles.editBtn}
                     onPress={() => handleEdit(item.fieldName)}
                     activeOpacity={0.8}>
                     <LinearGradient
                         colors={['#FF8C42', '#F47A26']}
                         start={{ x: 0, y: 0 }}
                         end={{ x: 1, y: 1 }}
-                        style={Styles.editBtnGradient}>
+                        style={styles.editBtnGradient}>
                         <Icon name="pen" size={12} color="#FFF" solid />
                     </LinearGradient>
                 </TouchableOpacity>
@@ -138,15 +141,15 @@ export default function UserInfo({ route }) {
     );
 
     const renderPreferenceItem = ({ item }) => (
-        <View style={Styles.infoRow}>
-            <View style={[Styles.iconContainer, { backgroundColor: item.iconBg }]}>
+        <View style={styles.infoRow}>
+            <View style={[styles.iconContainer, { backgroundColor: item.iconBg }]}>
                 <Icon name={item.icon} size={20} color={item.iconColor} solid />
             </View>
-            <View style={Styles.infoContent}>
-                <Text style={Styles.labelText}>{item.fieldName}</Text>
-                <View style={Styles.statusBadgeContainer}>
+            <View style={styles.infoContent}>
+                <Text style={styles.labelText}>{item.fieldName}</Text>
+                <View style={styles.statusBadgeContainer}>
                     <View style={[
-                        Styles.statusBadge,
+                        styles.statusBadge,
                         {
                             backgroundColor: item.enabled ? '#ECFDF5' : '#FEF2F2',
                             borderWidth: 1,
@@ -154,11 +157,11 @@ export default function UserInfo({ route }) {
                         }
                     ]}>
                         <View style={[
-                            Styles.statusDot,
+                            styles.statusDot,
                             { backgroundColor: item.enabled ? '#10B981' : '#EF4444' }
                         ]} />
                         <Text style={[
-                            Styles.statusText,
+                            styles.statusText,
                             { color: item.enabled ? '#047857' : '#DC2626' }
                         ]}>
                             {item.value}
@@ -168,14 +171,14 @@ export default function UserInfo({ route }) {
             </View>
             {item.edit && (
                 <TouchableOpacity
-                    style={Styles.editBtn}
+                    style={styles.editBtn}
                     onPress={() => handleEdit(item.fieldName)}
                     activeOpacity={0.8}>
                     <LinearGradient
                         colors={['#FF8C42', '#F47A26']}
                         start={{ x: 0, y: 0 }}
                         end={{ x: 1, y: 1 }}
-                        style={Styles.editBtnGradient}>
+                        style={styles.editBtnGradient}>
                         <Icon name="pen" size={12} color="#FFF" solid />
                     </LinearGradient>
                 </TouchableOpacity>
@@ -184,58 +187,58 @@ export default function UserInfo({ route }) {
     );
 
     const SectionTitle = ({ title, icon }) => (
-        <View style={Styles.sectionTitleContainer}>
-            <View style={Styles.sectionTitleIconContainer}>
+        <View style={styles.sectionTitleContainer}>
+            <View style={styles.sectionTitleIconContainer}>
                 <Icon name={icon} size={14} color={THEMECOLOR} solid />
             </View>
-            <Text style={Styles.sectionTitle}>{title}</Text>
+            <Text style={styles.sectionTitle}>{title}</Text>
         </View>
     );
 
     return (
-        <SafeAreaView style={Styles.container} edges={['left', 'right', 'bottom']}>
-            <StatusBar barStyle="dark-content" backgroundColor="#FAFAFA" />
+        <SafeAreaView style={styles.container} edges={['left', 'right', 'bottom']}>
+            <StatusBar barStyle={theme.statusBarStyle} backgroundColor={theme.statusBarBackground} />
 
             <ScrollView
                 showsVerticalScrollIndicator={false}
                 bounces={false}
-                contentContainerStyle={Styles.scrollContent}>
+                contentContainerStyle={styles.scrollContent}>
 
-                <View style={Styles.contentContainer}>
+                <View style={styles.contentContainer}>
                     {/* Personal Information */}
-                    <View style={Styles.section}>
+                    <View style={styles.section}>
                         <SectionTitle title="Personal Information" />
-                        <View style={Styles.card}>
+                        <View style={styles.card}>
                             {personalInfo.map((item, index) => (
                                 <View key={`p-${index}`}>
                                     {renderInfoItem({ item })}
-                                    {index < personalInfo.length - 1 && <View style={Styles.divider} />}
+                                    {index < personalInfo.length - 1 && <View style={styles.divider} />}
                                 </View>
                             ))}
                         </View>
                     </View>
 
                     {/* Preferences */}
-                    <View style={Styles.section}>
+                    <View style={styles.section}>
                         <SectionTitle title="Preferences" />
-                        <View style={Styles.card}>
+                        <View style={styles.card}>
                             {preferences.map((item, index) => (
                                 <View key={`pref-${index}`}>
                                     {renderPreferenceItem({ item })}
-                                    {index < preferences.length - 1 && <View style={Styles.divider} />}
+                                    {index < preferences.length - 1 && <View style={styles.divider} />}
                                 </View>
                             ))}
                         </View>
                     </View>
 
                     {/* Meter Details */}
-                    <View style={Styles.section}>
+                    <View style={styles.section}>
                         <SectionTitle title="Meter Details" />
-                        <View style={Styles.card}>
+                        <View style={styles.card}>
                             {meterInfo.map((item, index) => (
                                 <View key={`m-${index}`}>
                                     {renderInfoItem({ item })}
-                                    {index < meterInfo.length - 1 && <View style={Styles.divider} />}
+                                    {index < meterInfo.length - 1 && <View style={styles.divider} />}
                                 </View>
                             ))}
                         </View>
@@ -248,10 +251,10 @@ export default function UserInfo({ route }) {
     );
 }
 
-const Styles = StyleSheet.create({
+const createStyles = (theme) => StyleSheet.create({
     container: {
         flex: 1,
-        backgroundColor: '#FAFAFA',
+        backgroundColor: theme.background,
     },
     contentContainer: {
         paddingHorizontal: 20,
@@ -267,18 +270,20 @@ const Styles = StyleSheet.create({
     sectionTitle: {
         fontSize: responsiveFontSize(2),
         fontWeight: '700',
-        color: '#374151',
+        color: theme.primaryText,
         letterSpacing: 0.3,
     },
     card: {
-        backgroundColor: '#FFFFFF',
+        backgroundColor: theme.cardBackground,
         borderRadius: 20,
         paddingVertical: 4,
         elevation: 4,
-        shadowColor: '#000',
+        shadowColor: theme.shadow,
         shadowOffset: { width: 0, height: 2 },
         shadowOpacity: 0.08,
         shadowRadius: 12,
+        borderWidth: 1,
+        borderColor: theme.border,
     },
     infoRow: {
         flexDirection: 'row',
@@ -294,21 +299,21 @@ const Styles = StyleSheet.create({
         alignItems: 'center',
         marginRight: 14,
         borderWidth: 1,
-        borderColor: '#E5E7EB',
+        borderColor: theme.border,
     },
     infoContent: {
         flex: 1,
     },
     labelText: {
         fontSize: responsiveFontSize(1.4),
-        color: '#9CA3AF',
+        color: theme.secondaryText,
         marginBottom: 4,
         fontWeight: '600',
         letterSpacing: 0.2,
     },
     valueText: {
         fontSize: responsiveFontSize(1.85),
-        color: '#111827',
+        color: theme.primaryText,
         fontWeight: '600',
     },
     editBtn: {
@@ -352,7 +357,7 @@ const Styles = StyleSheet.create({
     },
     divider: {
         height: 1,
-        backgroundColor: '#F3F4F6',
+        backgroundColor: theme.border,
         marginLeft: 76,
         marginRight: 18,
     },

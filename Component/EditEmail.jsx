@@ -13,6 +13,7 @@ import { useNavigation } from '@react-navigation/native';
 import { updateEmail } from './Redux-toolkit-reducer/updateEmail';
 import Toast from 'react-native-toast-message';
 import getEnvVars from '../config/env.js';
+import { useTheme } from '../utils/ThemeContext';
 
 themeColor = getEnvVars().THEMECOLOR;
 
@@ -24,6 +25,8 @@ function EditEmail({ route }) {
 
     const navigation = useNavigation();
     const dispatch = useDispatch();
+    const { theme } = useTheme();
+    const styles = createStyles(theme);
 
     const regex = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
 
@@ -120,9 +123,9 @@ function EditEmail({ route }) {
 
 export default EditEmail;
 
-const styles = StyleSheet.create({
+const createStyles = (theme) => StyleSheet.create({
     mainView: {
-        backgroundColor: 'white',
+        backgroundColor: theme.background,
         height: '100%',
         display: 'flex',
         justifyContent: 'center',
@@ -143,7 +146,7 @@ const styles = StyleSheet.create({
         height: '50%',
         marginLeft: 15,
         marginRight: 15,
-        backgroundColor: 'whitesmoke',
+        backgroundColor: theme.cardBackground,
         borderRadius: 20,
         paddingHorizontal: 15,
         width: '90%',
@@ -152,15 +155,15 @@ const styles = StyleSheet.create({
         marginLeft: 5,
         fontWeight: 'bold',
         fontSize: 18,
-        color: 'gray',
+        color: theme.secondaryText,
     },
     textInput: {
         paddingHorizontal: 5,
-        backgroundColor: 'whitesmoke',
+        backgroundColor: theme.inputBackground,
         marginTop: 20,
-        borderColor: 'green',
+        borderColor: theme.success,
         borderBottomWidth: 1,
-        color: 'black',
+        color: theme.primaryText,
         width: '100%',
     },
     btnView: {

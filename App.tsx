@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { View, Text, StyleSheet, Platform, LogBox, StatusBar, Dimensions, Pressable, } from 'react-native';
+import { View, Text, StyleSheet, Platform, LogBox, StatusBar, Dimensions, Pressable, useColorScheme } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { NavigationContainer } from '@react-navigation/native';
@@ -13,6 +13,7 @@ import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityI
 // Config & Store
 import getEnvVars from './config/env';
 import { GetDeviceToken } from './utils/GetDeviceToken';
+import { ThemeProvider, useTheme } from './utils/ThemeContext';
 
 // Essential Screens
 import LoginPage from './Component/LoginPage';
@@ -87,8 +88,9 @@ const NoInternetScreen: React.FC = () => (
   </View>
 );
 
-// Main App Component
-function App() {
+// Navigation Component with Theme Support
+function AppNavigator() {
+  const { theme, isDark } = useTheme();
   const [isFirstLaunch, setIsFirstLaunch] = useState<boolean | null>(null);
   const [hasInternet, setHasInternet] = useState<boolean>(false);
   const [initialRoute, setInitialRoute] = useState<string>('Onboarding');
@@ -150,7 +152,7 @@ function App() {
     return <NoInternetScreen />;
   }
 
-  // Common header options
+  // Common header options with theme support
   const getHeaderOptions = (
     title: string,
     options?: Partial<NativeStackNavigationOptions>
@@ -160,7 +162,9 @@ function App() {
     headerTitleAlign: Platform.OS === 'android' ? 'left' : 'center',
     headerTintColor: themeColor,
     headerBackTitle: 'Back',
-
+    headerStyle: {
+      backgroundColor: theme.cardBackground,
+    },
     headerTitleStyle: {
       fontWeight: 'bold',
     },
@@ -217,7 +221,7 @@ function App() {
               component={BottomNavigator}
               options={{
                 headerShown: false,
-                gestureEnabled: false, // Prevent back gesture from home
+                gestureEnabled: false,
               }}
             />
 
@@ -231,7 +235,7 @@ function App() {
               name="All Transaction"
               component={AllTransaction}
               options={getHeaderOptions('Transactions', {
-                headerTitleAlign: 'center',
+                headerTitleAlign: 'left',
                 headerTitleStyle: {
                   fontWeight: 'bold',
                   fontSize: responsiveFontSize(2.3),
@@ -252,7 +256,6 @@ function App() {
               options={getHeaderOptions('Recharge')}
             />
 
-
             <Stack.Screen
               name="Payment"
               component={Payment}
@@ -265,14 +268,11 @@ function App() {
               options={getHeaderOptions('Recharge')}
             />
 
-
             <Stack.Screen
               name="Live_Data"
               component={Live_Data}
               options={getHeaderOptions('Live Data')}
             />
-
-
 
             <Stack.Screen
               name="UserInfo"
@@ -324,6 +324,7 @@ function App() {
                 headerTitleStyle: {
                   fontWeight: 'bold',
                   fontSize: responsiveFontSize(2.3),
+                  color: theme.primaryText,
                 },
                 headerRight: () => (
                   <Pressable
@@ -356,6 +357,15 @@ function App() {
         </NavigationContainer>
       </Provider>
     </SafeAreaProvider>
+  );
+}
+
+// Main App Component Wrapper
+function App() {
+  return (
+    <ThemeProvider>
+      <AppNavigator />
+    </ThemeProvider>
   );
 }
 

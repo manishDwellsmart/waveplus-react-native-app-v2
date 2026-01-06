@@ -14,6 +14,7 @@ import getEnvVars from '../config/env.js';
 import CustomModal from './CustomModal.jsx';
 import EyeOpen from '../Images/eye-open.svg';
 import EyeClose from '../Images/eye-close.svg';
+import { useTheme } from '../utils/ThemeContext';
 
 const THEMECOLOR = '#F47A26';
 const THEMECOLOR_SECONDARY = '#939597';
@@ -24,6 +25,8 @@ const envVars = getEnvVars();
 const apiUrl = envVars.API_URL;
 
 function ChangePassword({ route }) {
+    const { theme } = useTheme();
+    const styles = createStyles(theme);
     const { responseData } = route.params;
     const [email, setEmail] = useState(responseData.emailId);
     const [isNewPasswordVisible, setIsNewPasswordVisible] = useState(false);
@@ -378,7 +381,7 @@ function ChangePassword({ route }) {
     );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme) => StyleSheet.create({
     main: {
         flex: 1,
         backgroundColor: THEMECOLOR,
@@ -415,7 +418,7 @@ const styles = StyleSheet.create({
     },
     formContainer: {
         flex: 1,
-        backgroundColor: '#ffffff',
+        backgroundColor: theme.isDark ? '#1a1a1a' : theme.cardBackground,
         borderTopLeftRadius: 32,
         borderTopRightRadius: 32,
         paddingHorizontal: responsiveScreenWidth(6),
@@ -423,9 +426,9 @@ const styles = StyleSheet.create({
         paddingBottom: 30,
         ...Platform.select({
             ios: {
-                shadowColor: '#000',
+                shadowColor: theme.shadow,
                 shadowOffset: { width: 0, height: -4 },
-                shadowOpacity: 0.1,
+                shadowOpacity: theme.isDark ? 0.3 : 0.1,
                 shadowRadius: 12,
             },
             android: {
@@ -439,24 +442,24 @@ const styles = StyleSheet.create({
     inputLabel: {
         fontSize: 14,
         fontWeight: '600',
-        color: THEMECOLOR_SECONDARY,
+        color: theme.secondaryText,
         marginBottom: 8,
         marginLeft: 4,
     },
     inputContainer: {
         flexDirection: 'row',
         alignItems: 'center',
-        backgroundColor: '#f8fafc',
+        backgroundColor: theme.isDark ? '#2a2a2a' : theme.inputBackground,
         borderRadius: 16,
         borderWidth: 2,
-        borderColor: '#e2e8f0',
+        borderColor: theme.isDark ? '#333333' : theme.border,
         paddingHorizontal: 16,
         height: 50,
         ...Platform.select({
             ios: {
-                shadowColor: '#000',
+                shadowColor: theme.shadow,
                 shadowOffset: { width: 0, height: 2 },
-                shadowOpacity: 0.05,
+                shadowOpacity: theme.isDark ? 0.2 : 0.05,
                 shadowRadius: 4,
             },
             android: {
@@ -466,7 +469,7 @@ const styles = StyleSheet.create({
     },
     inputContainerFocused: {
         borderColor: THEMECOLOR,
-        backgroundColor: '#ffffff',
+        backgroundColor: theme.isDark ? '#2a2a2a' : theme.cardBackground,
         ...Platform.select({
             ios: {
                 shadowColor: THEMECOLOR,
@@ -485,7 +488,7 @@ const styles = StyleSheet.create({
     input: {
         flex: 1,
         fontSize: 15,
-        color: '#1f2937',
+        color: theme.primaryText,
         padding: 0,
     },
     eyeIcon: {
@@ -504,17 +507,17 @@ const styles = StyleSheet.create({
     otpBox: {
         width: '15%',
         aspectRatio: 1,
-        backgroundColor: '#f8fafc',
+        backgroundColor: theme.isDark ? '#2a2a2a' : theme.inputBackground,
         borderRadius: 12,
         borderWidth: 2,
-        borderColor: '#e2e8f0',
+        borderColor: theme.isDark ? '#333333' : theme.border,
         justifyContent: 'center',
         alignItems: 'center',
         ...Platform.select({
             ios: {
-                shadowColor: '#000',
+                shadowColor: theme.shadow,
                 shadowOffset: { width: 0, height: 2 },
-                shadowOpacity: 0.05,
+                shadowOpacity: theme.isDark ? 0.2 : 0.05,
                 shadowRadius: 4,
             },
             android: {
@@ -524,7 +527,7 @@ const styles = StyleSheet.create({
     },
     otpBoxFocused: {
         borderColor: THEMECOLOR,
-        backgroundColor: '#ffffff',
+        backgroundColor: theme.isDark ? '#2a2a2a' : theme.cardBackground,
         ...Platform.select({
             ios: {
                 shadowColor: THEMECOLOR,
@@ -539,12 +542,12 @@ const styles = StyleSheet.create({
     },
     otpBoxFilled: {
         borderColor: THEMECOLOR,
-        backgroundColor: '#fff7ed',
+        backgroundColor: theme.isDark ? '#3a2a1a' : '#fff7ed',
     },
     otpInput: {
         fontSize: 20,
         fontWeight: '600',
-        color: '#1f2937',
+        color: theme.primaryText,
         textAlign: 'center',
         width: '100%',
         padding: 0,

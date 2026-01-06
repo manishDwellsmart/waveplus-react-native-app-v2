@@ -12,6 +12,7 @@ import { useDispatch } from 'react-redux';
 import getEnvVars from '../config/env.js';
 import { post } from './ApiService.js';
 import { updateEmailPrefence } from './Redux-toolkit-reducer/updateEmailPreference.js';
+import { useTheme } from '../utils/ThemeContext';
 const themeColor = getEnvVars().THEMECOLOR;
 
 
@@ -21,6 +22,8 @@ function EditEmailPreference({ route }) {
     const [loading, setLoading] = useState(false);
     const navigation = useNavigation();
     const dispatch = useDispatch();
+    const { theme } = useTheme();
+    const styles = createStyles(theme);
 
 
     useEffect(() => {
@@ -110,9 +113,9 @@ function EditEmailPreference({ route }) {
 
 export default EditEmailPreference;
 
-const styles = StyleSheet.create({
+const createStyles = (theme) => StyleSheet.create({
     mainView: {
-        backgroundColor: 'white',
+        backgroundColor: theme.background,
         height: '100%',
         justifyContent: 'center',
         width: '100%',
@@ -129,7 +132,7 @@ const styles = StyleSheet.create({
         height: '50%',
         marginLeft: 15,
         marginRight: 15,
-        backgroundColor: 'whitesmoke',
+        backgroundColor: theme.cardBackground,
         borderRadius: 20,
         paddingHorizontal: 15,
         width: '90%',
@@ -138,7 +141,7 @@ const styles = StyleSheet.create({
         marginLeft: 5,
         fontWeight: 'bold',
         fontSize: 18,
-        color: 'gray',
+        color: theme.secondaryText,
     },
     btnView: {
         width: '100%',
@@ -167,7 +170,7 @@ const styles = StyleSheet.create({
         width: 20,
         borderRadius: 10,
         borderWidth: 2,
-        borderColor: '#666',
+        borderColor: theme.secondaryText,
         alignItems: 'center',
         justifyContent: 'center',
         marginRight: 10,
@@ -180,6 +183,6 @@ const styles = StyleSheet.create({
     },
     radioLabel: {
         fontSize: 16,
-        color: '#333',
+        color: theme.primaryText,
     },
 });

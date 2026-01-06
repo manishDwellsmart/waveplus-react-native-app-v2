@@ -8,13 +8,14 @@ import { responsiveFontSize, responsiveScreenHeight, responsiveScreenWidth } fro
 import * as Animatable from 'react-native-animatable';
 import RNFS from 'react-native-fs';
 import FileViewer from 'react-native-file-viewer';
+import { useTheme } from '../utils/ThemeContext';
 
 const themeColor = getEnvVars().THEMECOLOR;
 const envVars = getEnvVars();
 const baseUrl = envVars.API_URL;
 
 // Skeleton Card Component
-const SkeletonCard = () => {
+const SkeletonCard = ({ styles }) => {
   const shimmerAnim = new Animated.Value(0);
 
   useEffect(() => {
@@ -90,7 +91,7 @@ const SkeletonCard = () => {
   );
 };
 
-const StatementItem = React.memo(({ item, index, onDownload }) => (
+const StatementItem = React.memo(({ item, index, onDownload, styles }) => (
   <Animatable.View
     animation={'fadeInUp'}
     duration={800}
@@ -240,6 +241,7 @@ const StatementItem = React.memo(({ item, index, onDownload }) => (
 ));
 
 function Statement({ route, responseData: propResponseData } = {}) {
+  const { theme } = useTheme();
   const [isLoading, setLoading] = useState(false);
   const [showSkeleton, setShowSkeleton] = useState(true);
 
@@ -379,10 +381,12 @@ function Statement({ route, responseData: propResponseData } = {}) {
 
 
 
+  const styles = createStyles(theme);
+
   return (
     <>
       <SafeAreaView style={styles.mainView} edges={['top', 'bottom', 'left', 'right']}>
-        <StatusBar backgroundColor="#f8f9fa" barStyle="dark-content" />
+        <StatusBar backgroundColor={theme.statusBarBackground} barStyle={theme.statusBarStyle} />
         {isLoading ? (
           <View style={styles.loaderView}>
             <ActivityIndicator size="large" color={themeColor} />
@@ -394,7 +398,7 @@ function Statement({ route, responseData: propResponseData } = {}) {
             </View>
             <Text style={styles.pageTitle}>Statements</Text>
             {[1, 2, 3].map((_, index) => (
-              <SkeletonCard key={index} />
+              <SkeletonCard key={index} styles={styles} />
             ))}
           </View>
         ) : (
@@ -584,9 +588,9 @@ function Statement({ route, responseData: propResponseData } = {}) {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme) => StyleSheet.create({
   mainView: {
-    backgroundColor: '#f8f9fa',
+    backgroundColor: theme.background,
     flex: 1,
   },
   loaderView: {
@@ -597,7 +601,7 @@ const styles = StyleSheet.create({
   chartContainer: {
     marginBottom: 8,
     paddingBottom: 8,
-    shadowColor: '#000',
+    shadowColor: theme.shadow,
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.1,
     shadowRadius: 4,
@@ -615,12 +619,12 @@ const styles = StyleSheet.create({
     paddingBottom: 60,
   },
   statementCard: {
-    backgroundColor: 'white',
+    backgroundColor: theme.cardBackground,
     borderRadius: 10,
     marginBottom: 16,
     marginHorizontal: 16,
     padding: 10,
-    shadowColor: '#000',
+    shadowColor: theme.shadow,
     shadowOffset: { width: 0, height: 1 },
     shadowOpacity: 0.06,
     shadowRadius: 4,
@@ -640,7 +644,7 @@ const styles = StyleSheet.create({
   },
   invoiceIdText: {
     fontSize: 11,
-    color: '#6c757d',
+    color: theme.secondaryText,
   },
   pdfButton: {
     flexDirection: 'row',
@@ -683,7 +687,7 @@ const styles = StyleSheet.create({
   },
   divider: {
     height: 1,
-    backgroundColor: '#e0e0e0',
+    backgroundColor: theme.border,
     marginVertical: 8,
   },
   chargesSection: {
@@ -692,7 +696,7 @@ const styles = StyleSheet.create({
   sectionTitle: {
     fontSize: 12,
     fontWeight: 'bold',
-    color: '#212529',
+    color: theme.primaryText,
     marginBottom: 4,
   },
   chargeRow: {
@@ -704,33 +708,33 @@ const styles = StyleSheet.create({
   },
   chargeLabel: {
     fontSize: 10,
-    color: '#495057',
+    color: theme.secondaryText,
     flex: 1,
   },
   chargeValue: {
     fontSize: 10,
     fontWeight: '600',
-    color: '#212529',
+    color: theme.primaryText,
   },
   powerSection: {
     marginTop: 0,
   },
   powerTable: {
     borderWidth: 1,
-    borderColor: '#dee2e6',
+    borderColor: theme.border,
     borderRadius: 8,
     overflow: 'hidden',
   },
   powerTableHeader: {
     flexDirection: 'row',
-    backgroundColor: '#f8f9fa',
+    backgroundColor: theme.inputBackground,
     paddingVertical: 6,
   },
   powerHeaderCell: {
     flex: 1,
     fontSize: 11,
     fontWeight: 'bold',
-    color: '#495057',
+    color: theme.secondaryText,
     textAlign: 'center',
   },
   powerHeaderCellFirst: {
@@ -741,16 +745,16 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     paddingVertical: 8,
     borderTopWidth: 1,
-    borderTopColor: '#dee2e6',
-    backgroundColor: 'white',
+    borderTopColor: theme.border,
+    backgroundColor: theme.cardBackground,
   },
   powerTableRowLast: {
-    backgroundColor: '#f8f9fa',
+    backgroundColor: theme.inputBackground,
   },
   powerCell: {
     flex: 1,
     fontSize: 12,
-    color: '#212529',
+    color: theme.primaryText,
     textAlign: 'center',
   },
   powerCellFirst: {
@@ -766,7 +770,7 @@ const styles = StyleSheet.create({
     height: responsiveScreenHeight(40),
     justifyContent: 'center',
     alignItems: 'center',
-    backgroundColor: 'white',
+    backgroundColor: theme.cardBackground,
     marginHorizontal: 16,
     borderRadius: 12,
     marginBottom: 20,
@@ -777,70 +781,70 @@ const styles = StyleSheet.create({
   },
   emptyText: {
     fontSize: 16,
-    color: '#6c757d',
+    color: theme.secondaryText,
     marginTop: 16,
   },
   // Skeleton Styles
   skeletonChart: {
     height: 200,
-    backgroundColor: '#e0e0e0',
+    backgroundColor: theme.border,
     borderRadius: 8,
     marginHorizontal: 16,
   },
   skeletonMonth: {
     width: 120,
     height: 18,
-    backgroundColor: '#e0e0e0',
+    backgroundColor: theme.border,
     borderRadius: 4,
   },
   skeletonButton: {
     width: 80,
     height: 28,
-    backgroundColor: '#e0e0e0',
+    backgroundColor: theme.border,
     borderRadius: 6,
   },
   skeletonLabel: {
     width: 80,
     height: 14,
-    backgroundColor: '#d0d0d0',
+    backgroundColor: theme.border,
     borderRadius: 4,
   },
   skeletonAmount: {
     width: 60,
     height: 16,
-    backgroundColor: '#d0d0d0',
+    backgroundColor: theme.border,
     borderRadius: 4,
   },
   skeletonSectionTitle: {
     width: 140,
     height: 14,
-    backgroundColor: '#e0e0e0',
+    backgroundColor: theme.border,
     borderRadius: 4,
     marginBottom: 8,
   },
   skeletonChargeLabel: {
     width: '60%',
     height: 12,
-    backgroundColor: '#e0e0e0',
+    backgroundColor: theme.border,
     borderRadius: 4,
   },
   skeletonChargeValue: {
     width: 50,
     height: 12,
-    backgroundColor: '#e0e0e0',
+    backgroundColor: theme.border,
     borderRadius: 4,
   },
   skeletonTableHeader: {
     flex: 1,
     height: 12,
-    backgroundColor: '#e0e0e0',
+    backgroundColor: theme.border,
     borderRadius: 4,
     marginHorizontal: 4,
   },
   skeletonTableCell: {
     flex: 1,
     height: 14,
-    backgroundColor: '#e0e0e0',
+    backgroundColor: theme.border,
     borderRadius: 4,
     marginHorizontal: 4,
   },

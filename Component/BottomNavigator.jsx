@@ -15,6 +15,7 @@ import getEnvVars from '../config/env.js';
 import { showNotification, updateUnreadCount as updateReduxCount } from './Redux-toolkit-reducer/notification';
 import { NotificationManager } from '../utils/NotificationManager';
 import { useFocusEffect } from '@react-navigation/native';
+import { useTheme } from '../utils/ThemeContext';
 
 const envVars = getEnvVars();
 const themeColor = envVars?.THEMECOLOR || '#F47A26';
@@ -32,6 +33,7 @@ const Tab = createBottomTabNavigator();
 
 function BottomNavigator({ route, navigation }) {
   const { responseData, navigateToNotification } = route.params;
+  const { theme } = useTheme();
   const dispatch = useDispatch();
   const insets = useSafeAreaInsets();
   const [unreadCount, setUnreadCount] = useState(0);
@@ -140,17 +142,17 @@ function BottomNavigator({ route, navigation }) {
           }
           return <MaterialCommunityIcons name={iconName} size={focused ? normalize(28) : normalize(24)} color={color} />;
         },
-        tabBarActiveTintColor: themeColor,
-        tabBarInactiveTintColor: themeColorSecondary,
+        tabBarActiveTintColor: theme.themeColor,
+        tabBarInactiveTintColor: theme.secondaryText,
         tabBarStyle: {
           height: getTabBarHeight() + insets.bottom,
           paddingBottom: insets.bottom,
-          backgroundColor: '#fff',
+          backgroundColor: theme.cardBackground,
           borderTopLeftRadius: 20,
           borderTopRightRadius: 20,
           borderTopWidth: 0,
           elevation: 10,
-          shadowColor: '#000',
+          shadowColor: theme.shadow,
           shadowOffset: { width: 0, height: -4 },
           shadowOpacity: 0.1,
           shadowRadius: 10,

@@ -20,11 +20,13 @@ import { useDispatch, useSelector } from 'react-redux';
 import { updateLabel } from './Redux-toolkit-reducer/transactionDropdown';
 import { FontAwesomeIcon } from '@fortawesome/react-native-fontawesome';
 import { faSliders, faChevronDown } from '@fortawesome/free-solid-svg-icons';
+import { useTheme } from '../utils/ThemeContext';
 
 dayjs.extend(utc);
 dayjs.extend(timezone);
 
 const CustomDropdown = ({ onOpenChange }) => {
+    const { theme } = useTheme();
     const [selectedLabel, setSelectedLabel] = useState('All');
     const [value, setValue] = useState('all');
     const [isOpen, setIsOpen] = useState(false);
@@ -62,6 +64,8 @@ const CustomDropdown = ({ onOpenChange }) => {
         setValue(item.value);
         setIsOpen(false);
     };
+
+    const dropdownStyles = createDropdownStyles(theme);
 
     return (
         <>
@@ -122,6 +126,7 @@ const CustomDropdown = ({ onOpenChange }) => {
 };
 
 const Recharge = ({ route }) => {
+    const { theme } = useTheme();
     const { responseData } = route?.params || {};
     const [amount, setAmount] = useState('');
     const [inflightdata, setInflight] = useState([]);
@@ -445,10 +450,12 @@ const Recharge = ({ route }) => {
         }
     };
 
+    const styles = createStyles(theme);
+
     return (
         <>
             <SafeAreaView style={styles.mainView} edges={['bottom', 'left', 'right']}>
-                <StatusBar backgroundColor={'#FAFAFA'} barStyle="dark-content" />
+                <StatusBar backgroundColor={theme.statusBarBackground} barStyle={theme.statusBarStyle} />
                 {Loading ? (
                     <View style={styles.loadingView}>
                         <ActivityIndicator size={'large'} color={themeColor} />
@@ -655,9 +662,9 @@ const Recharge = ({ route }) => {
     );
 };
 
-const styles = StyleSheet.create({
+const createStyles = (theme) => StyleSheet.create({
     mainView: {
-        backgroundColor: '#FAFAFA',
+        backgroundColor: theme.background,
         flex: 1,
     },
     container: {
@@ -669,12 +676,12 @@ const styles = StyleSheet.create({
         display: 'flex',
         justifyContent: 'center',
         alignItems: 'center',
-        backgroundColor: '#FAFAFA',
+        backgroundColor: theme.background,
     },
     loadingText: {
         marginTop: 16,
         fontSize: 16,
-        color: '#6B7280',
+        color: theme.secondaryText,
         fontWeight: '500',
     },
     headerContainer: {
@@ -685,7 +692,7 @@ const styles = StyleSheet.create({
     headerText: {
         fontSize: 26,
         fontWeight: '800',
-        color: '#111827',
+        color: theme.primaryText,
         letterSpacing: 0.5,
         marginBottom: 5,
     },
@@ -695,7 +702,7 @@ const styles = StyleSheet.create({
         borderLeftColor: themeColor || '#F97316',
         paddingLeft: 5,
         fontSize: 14,
-        color: '#6B7280',
+        color: theme.secondaryText,
         fontWeight: '400',
     },
     quickAmountSection: {
@@ -708,16 +715,16 @@ const styles = StyleSheet.create({
     },
     amountCard: {
         flex: 1,
-        backgroundColor: '#FFFFFF',
+        backgroundColor: theme.cardBackground,
         borderRadius: 10,
         paddingVertical: 12,
         paddingHorizontal: 15,
         alignItems: 'center',
         justifyContent: 'center',
         borderWidth: 2,
-        borderColor: '#E5E7EB',
+        borderColor: theme.border,
         position: 'relative',
-        shadowColor: '#000',
+        shadowColor: theme.shadow,
         shadowOffset: { width: 0, height: 2 },
         shadowOpacity: 0.05,
         shadowRadius: 8,
@@ -734,7 +741,7 @@ const styles = StyleSheet.create({
     amountText: {
         fontSize: 15,
         fontWeight: '700',
-        color: '#374151',
+        color: theme.primaryText,
         letterSpacing: -0.3,
     },
     amountTextSelected: {
@@ -756,12 +763,12 @@ const styles = StyleSheet.create({
     inputContainer: {
         flexDirection: 'row',
         alignItems: 'center',
-        backgroundColor: '#FFFFFF',
+        backgroundColor: theme.cardBackground,
         borderRadius: 12,
         borderWidth: 2,
-        borderColor: '#E5E7EB',
+        borderColor: theme.border,
         paddingHorizontal: 20,
-        shadowColor: '#000',
+        shadowColor: theme.shadow,
         shadowOffset: { width: 0, height: 2 },
         shadowOpacity: 0.05,
         shadowRadius: 8,
@@ -770,14 +777,14 @@ const styles = StyleSheet.create({
     currencySymbol: {
         fontSize: 20,
         fontWeight: '700',
-        color: '#6B7280',
+        color: theme.secondaryText,
         marginRight: 8,
     },
     textInput: {
         flex: 1,
         paddingVertical: 12,
         fontSize: 18,
-        color: '#111827',
+        color: theme.primaryText,
         fontWeight: '600',
     },
     errorText: {
@@ -788,12 +795,12 @@ const styles = StyleSheet.create({
         fontWeight: '500',
     },
     alertContainer: {
-        backgroundColor: '#FEF2F2',
+        backgroundColor: theme.errorLight,
         borderRadius: 12,
         padding: 16,
         marginTop: 16,
         borderLeftWidth: 4,
-        borderLeftColor: '#EF4444',
+        borderLeftColor: theme.error,
     },
     alertText: {
         color: '#991B1B',
@@ -855,7 +862,7 @@ const styles = StyleSheet.create({
     sectionTitle: {
         fontSize: 20,
         fontWeight: '700',
-        color: '#111827',
+        color: theme.primaryText,
         letterSpacing: -0.3,
     },
     transactionsScrollView: {
@@ -865,13 +872,13 @@ const styles = StyleSheet.create({
         paddingBottom: 20,
     },
     transactionCard: {
-        backgroundColor: '#FFFFFF',
+        backgroundColor: theme.cardBackground,
         borderRadius: 16,
         padding: 15,
         marginBottom: 14,
         borderWidth: 1,
-        borderColor: '#E5E7EB',
-        shadowColor: '#000',
+        borderColor: theme.border,
+        shadowColor: theme.shadow,
         shadowOffset: { width: 0, height: 3 },
         shadowOpacity: 0.08,
         shadowRadius: 10,
@@ -884,7 +891,7 @@ const styles = StyleSheet.create({
         marginBottom: 10,
         paddingBottom: 8,
         borderBottomWidth: 1,
-        borderBottomColor: '#F3F4F6',
+        borderBottomColor: theme.divider,
     },
     amountContainer: {
         flex: 1,
@@ -892,11 +899,11 @@ const styles = StyleSheet.create({
     amountLarge: {
         fontSize: 18,
         fontWeight: '800',
-        color: '#111827',
+        color: theme.primaryText,
     },
     transactionDate: {
         fontSize: 12,
-        color: '#6B7280',
+        color: theme.secondaryText,
         fontWeight: '500',
     },
     statusActionContainer: {
@@ -929,32 +936,32 @@ const styles = StyleSheet.create({
     },
     detailLabel: {
         fontSize: 13,
-        color: '#9CA3AF',
+        color: theme.tertiaryText,
         fontWeight: '500',
     },
     detailValue: {
         fontSize: 13,
-        color: '#374151',
+        color: theme.primaryText,
         fontWeight: '600',
         maxWidth: '60%',
         fontFamily: Platform.OS === 'ios' ? 'Courier' : 'monospace',
     },
     reasonContainer: {
-        backgroundColor: '#FEF2F2',
+        backgroundColor: theme.errorLight,
         padding: 8,
         borderRadius: 10,
         marginTop: 4,
         borderLeftWidth: 3,
-        borderLeftColor: '#EF4444',
+        borderLeftColor: theme.error,
     },
     reasonLabel: {
         fontSize: 11,
         fontWeight: '700',
-        color: '#991B1B',
+        color: theme.error,
     },
     reasonText: {
         fontSize: 11,
-        color: '#DC2626',
+        color: theme.error,
         fontWeight: '500',
         lineHeight: 18,
     },
@@ -962,13 +969,13 @@ const styles = StyleSheet.create({
         flexDirection: 'row',
         alignItems: 'center',
         justifyContent: 'center',
-        backgroundColor: '#FFF7ED',
+        backgroundColor: theme.errorLight,
         paddingVertical: 10,
         paddingHorizontal: 14,
         borderRadius: 12,
         marginTop: 12,
         borderWidth: 1,
-        borderColor: themeColor || '#F97316',
+        borderColor: theme.error,
     },
     retryButtonText: {
         marginLeft: 8,
@@ -997,18 +1004,18 @@ const styles = StyleSheet.create({
         letterSpacing: 0.2,
     },
     noDataContainer: {
-        backgroundColor: '#FFFFFF',
+        backgroundColor: theme.cardBackground,
         borderRadius: 16,
         padding: 32,
         alignItems: 'center',
         justifyContent: 'center',
         borderWidth: 1,
-        borderColor: '#E5E7EB',
+        borderColor: theme.border,
         marginTop: 8,
     },
     noDataText: {
         fontSize: 15,
-        color: '#6B7280',
+        color: theme.secondaryText,
         fontWeight: '500',
         textAlign: 'center',
     },
@@ -1020,7 +1027,7 @@ const styles = StyleSheet.create({
     },
 });
 
-const dropdownStyles = StyleSheet.create({
+const createDropdownStyles = (theme) => StyleSheet.create({
     iconButton: {
         width: 30,
         height: 30,
@@ -1029,7 +1036,7 @@ const dropdownStyles = StyleSheet.create({
     },
     modalOverlay: {
         flex: 1,
-        backgroundColor: 'rgba(0, 0, 0, 0.3)',
+        backgroundColor: theme.overlay,
     },
     modalContent: {
         flex: 1,
@@ -1040,11 +1047,11 @@ const dropdownStyles = StyleSheet.create({
     dropdownList: {
         width: 180,
         maxHeight: 300,
-        backgroundColor: '#FFFFFF',
+        backgroundColor: theme.modalBackground,
         borderRadius: 12,
         borderWidth: 1.5,
-        borderColor: '#E5E7EB',
-        shadowColor: '#000',
+        borderColor: theme.border,
+        shadowColor: theme.shadow,
         shadowOffset: { width: 0, height: 4 },
         shadowOpacity: 0.15,
         shadowRadius: 12,
@@ -1061,7 +1068,7 @@ const dropdownStyles = StyleSheet.create({
         paddingVertical: 12,
         paddingHorizontal: 16,
         borderBottomWidth: 1,
-        borderBottomColor: '#F3F4F6',
+        borderBottomColor: theme.divider,
     },
     dropdownItemSelected: {
         backgroundColor: '#FFF7ED',
@@ -1069,7 +1076,7 @@ const dropdownStyles = StyleSheet.create({
     dropdownItemText: {
         fontSize: 14,
         fontWeight: '500',
-        color: '#374151',
+        color: theme.primaryText,
     },
     dropdownItemTextSelected: {
         fontWeight: '700',
@@ -1087,45 +1094,45 @@ const dropdownStyles = StyleSheet.create({
     skeletonTitle: {
         width: '70%',
         height: 28,
-        backgroundColor: '#E5E7EB',
+        backgroundColor: theme.border,
         borderRadius: 6,
         marginBottom: 8,
     },
     skeletonSubtitle: {
         width: '85%',
         height: 16,
-        backgroundColor: '#E5E7EB',
+        backgroundColor: theme.border,
         borderRadius: 4,
         marginLeft: 2,
     },
     skeletonAmountCard: {
         flex: 1,
         height: 48,
-        backgroundColor: '#E5E7EB',
+        backgroundColor: theme.border,
         borderRadius: 10,
         marginHorizontal: 6,
     },
     skeletonInput: {
         height: 52,
-        backgroundColor: '#E5E7EB',
+        backgroundColor: theme.border,
         borderRadius: 12,
         marginBottom: 20,
     },
     skeletonButton: {
         height: 48,
-        backgroundColor: '#E5E7EB',
+        backgroundColor: theme.border,
         borderRadius: 12,
     },
     skeletonSectionHeader: {
         width: '60%',
         height: 24,
-        backgroundColor: '#E5E7EB',
+        backgroundColor: theme.border,
         borderRadius: 6,
         marginBottom: 12,
     },
     skeletonTransactionCard: {
         height: 120,
-        backgroundColor: '#E5E7EB',
+        backgroundColor: theme.border,
         borderRadius: 16,
         marginBottom: 14,
     },

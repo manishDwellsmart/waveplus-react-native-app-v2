@@ -16,6 +16,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import LinearGradient from 'react-native-linear-gradient';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Icon from 'react-native-vector-icons/MaterialIcons';
+import { useTheme } from '../utils/ThemeContext';
 
 const themeColor = getEnvVars().THEMECOLOR;
 
@@ -50,6 +51,19 @@ const Live_Data = () => {
     const [showModal, setShowModal] = useState(false);
 
     const navigation = useNavigation();
+    const { theme, isDark } = useTheme();
+
+    const styles = createStyles(theme);
+
+    const controlGradientColors = toggleValue
+        ? (isDark ? [theme.cardBackground, '#1a2332'] : ['#fff', '#e3f2fd'])
+        : (isDark ? [theme.cardBackground, theme.cardBackground] : ['#ffffff', '#f8f9fa']);
+
+    const metricsGradientColors = isDark
+        ? [theme.cardBackground, theme.cardBackground]
+        : ['#ffffff', '#f0f4f8'];
+
+    const circularProgressBg = isDark ? '#2C2C2C' : '#eee';
 
     const fetchData = () => {
         setLoading(true);
@@ -219,10 +233,10 @@ const Live_Data = () => {
                     flex: 1,
                     justifyContent: 'center',
                     alignItems: 'center',
-                    backgroundColor: 'white',
+                    backgroundColor: theme.background,
                 }}>
-                <ActivityIndicator size="large" color="#F47A26" />
-                <Text style={{ color: 'black' }}>Fetching Data...</Text>
+                <ActivityIndicator size="large" color={themeColor} />
+                <Text style={{ color: theme.primaryText }}>Fetching Data...</Text>
             </View>
         );
     }
@@ -310,7 +324,7 @@ const Live_Data = () => {
 
                 {/* Generator Control Card */}
                 <LinearGradient
-                    colors={toggleValue ? ['#fff', '#e3f2fd'] : ['#ffffff', '#f8f9fa']}
+                    colors={controlGradientColors}
                     style={[styles.controlCard, toggleValue && styles.controlCardActive]}
                 >
                     <View style={styles.controlHeader}>
@@ -340,7 +354,7 @@ const Live_Data = () => {
                     </View>
                 </LinearGradient>
 
-                <LinearGradient colors={['#ffffff', '#f0f4f8']} style={styles.metricsCard}>
+                <LinearGradient colors={metricsGradientColors} style={styles.metricsCard}>
                     <Text style={[styles.cardTitle, { fontSize: isSmallDevice ? 17 : 18, paddingLeft: 16, paddingTop: 12 }]}>Voltage (V)</Text>
                     <View style={styles.gaugeRow}>
                         <View style={styles.gaugeWrapper}>
@@ -349,7 +363,7 @@ const Live_Data = () => {
                                 width={gaugeWidth}
                                 fill={fillR ? Number(fillR) / 3 : lastvPhaseR / 3}
                                 tintColor="#FF5252"
-                                backgroundColor="#eee"
+                                backgroundColor={circularProgressBg}
                                 rotation={0}
                                 lineCap="round"
                             >
@@ -363,7 +377,7 @@ const Live_Data = () => {
                                 width={gaugeWidth}
                                 fill={fillY ? Number(fillY) / 3 : lastvPhaseY / 3}
                                 tintColor="#FFD740"
-                                backgroundColor="#eee"
+                                backgroundColor={circularProgressBg}
                                 rotation={0}
                                 lineCap="round"
                             >
@@ -377,7 +391,7 @@ const Live_Data = () => {
                                 width={gaugeWidth}
                                 fill={fillB ? Number(fillB) / 3 : lastvPhaseB / 3}
                                 tintColor="#448AFF"
-                                backgroundColor="#eee"
+                                backgroundColor={circularProgressBg}
                                 rotation={0}
                                 lineCap="round"
                             >
@@ -388,7 +402,7 @@ const Live_Data = () => {
                     </View>
                 </LinearGradient>
 
-                <LinearGradient colors={['#ffffff', '#f0f4f8']} style={styles.metricsCard}>
+                <LinearGradient colors={metricsGradientColors} style={styles.metricsCard}>
                     <Text style={[styles.cardTitle, { fontSize: isSmallDevice ? 17 : 18, paddingLeft: 16, paddingTop: 12 }]}>Current (A)</Text>
                     <View style={styles.gaugeRow}>
                         <View style={styles.gaugeWrapper}>
@@ -397,7 +411,7 @@ const Live_Data = () => {
                                 width={gaugeWidth}
                                 fill={cPhaseR ? Number(cAvg) : 0}
                                 tintColor="#FF5252"
-                                backgroundColor="#eee"
+                                backgroundColor={circularProgressBg}
                                 rotation={0}
                                 lineCap="round"
                             >
@@ -411,7 +425,7 @@ const Live_Data = () => {
                                 width={gaugeWidth}
                                 fill={cPhaseY ? Number(cAvg) : 0}
                                 tintColor="#FFD740"
-                                backgroundColor="#eee"
+                                backgroundColor={circularProgressBg}
                                 rotation={0}
                                 lineCap="round"
                             >
@@ -425,7 +439,7 @@ const Live_Data = () => {
                                 width={gaugeWidth}
                                 fill={cPhaseB ? Number(cAvg) : 0}
                                 tintColor="#448AFF"
-                                backgroundColor="#eee"
+                                backgroundColor={circularProgressBg}
                                 rotation={0}
                                 lineCap="round"
                             >
@@ -472,10 +486,10 @@ const Live_Data = () => {
     );
 };
 
-const styles = StyleSheet.create({
+const createStyles = (theme) => StyleSheet.create({
     mainContainer: {
         flex: 1,
-        backgroundColor: '#F5F5F5',
+        backgroundColor: theme.background,
     },
     scrollContent: {
         padding: 16,
@@ -483,13 +497,13 @@ const styles = StyleSheet.create({
         paddingBottom: Platform.OS === 'ios' ? 100 : 20,
     },
     headerCard: {
-        backgroundColor: 'white',
+        backgroundColor: theme.cardBackground,
         paddingVertical: 6,
         borderRadius: 16,
         marginBottom: 16,
         ...Platform.select({
             ios: {
-                shadowColor: '#000',
+                shadowColor: theme.shadow,
                 shadowOffset: { width: 0, height: 2 },
                 shadowOpacity: 0.1,
                 shadowRadius: 8,
@@ -515,11 +529,11 @@ const styles = StyleSheet.create({
     divider: {
         width: 1,
         height: 40,
-        backgroundColor: '#e8e8e8',
+        backgroundColor: theme.divider,
         marginHorizontal: Platform.OS === 'ios' ? 8 : 10,
     },
     statusLabel: {
-        color: '#666',
+        color: theme.secondaryText,
         marginTop: 6,
         fontWeight: '600',
     },
@@ -612,10 +626,10 @@ const styles = StyleSheet.create({
         borderRadius: 16,
         marginBottom: 16,
         borderWidth: 1,
-        borderColor: '#f0f0f0',
+        borderColor: theme.border,
         ...Platform.select({
             ios: {
-                shadowColor: '#000',
+                shadowColor: theme.shadow,
                 shadowOffset: { width: 0, height: 1 },
                 shadowOpacity: 0.08,
                 shadowRadius: 4,
@@ -637,12 +651,12 @@ const styles = StyleSheet.create({
     },
     gaugeValue: {
         fontWeight: Platform.OS === 'ios' ? '600' : 'bold',
-        color: '#333',
+        color: theme.primaryText,
     },
     phaseLabel: {
         marginTop: Platform.OS === 'ios' ? 10 : 8,
         fontWeight: Platform.OS === 'ios' ? '600' : 'bold',
-        color: '#666',
+        color: theme.secondaryText,
     },
     loadCard: {
         borderRadius: 20,
@@ -650,7 +664,7 @@ const styles = StyleSheet.create({
         overflow: 'hidden',
         ...Platform.select({
             ios: {
-                shadowColor: '#000',
+                shadowColor: theme.shadow,
                 shadowOffset: { width: 0, height: 4 },
                 shadowOpacity: 0.15,
                 shadowRadius: 12,
@@ -680,12 +694,12 @@ const styles = StyleSheet.create({
     },
     modalOverlay: {
         flex: 1,
-        backgroundColor: 'rgba(0,0,0,0.5)',
+        backgroundColor: theme.overlay,
         justifyContent: 'center',
         alignItems: 'center',
     },
     modalContent: {
-        backgroundColor: 'white',
+        backgroundColor: theme.modalBackground,
         width: '80%',
         maxWidth: 340,
         padding: 24,
@@ -693,7 +707,7 @@ const styles = StyleSheet.create({
         alignItems: 'center',
         ...Platform.select({
             ios: {
-                shadowColor: '#000',
+                shadowColor: theme.shadow,
                 shadowOffset: { width: 0, height: 8 },
                 shadowOpacity: 0.3,
                 shadowRadius: 16,
@@ -706,7 +720,7 @@ const styles = StyleSheet.create({
     modalText: {
         fontSize: 18,
         fontWeight: Platform.OS === 'ios' ? '600' : '600',
-        color: '#333',
+        color: theme.primaryText,
         marginTop: 16,
     },
     timerText: {
@@ -718,7 +732,7 @@ const styles = StyleSheet.create({
     },
     minText: {
         fontSize: 14,
-        color: '#666',
+        color: theme.secondaryText,
         marginTop: 4,
     },
     modalBtn: {
@@ -756,7 +770,7 @@ const styles = StyleSheet.create({
     },
     lastSyncedLabel: {
         textAlign: 'center',
-        color: '#666',
+        color: theme.secondaryText,
     },
     lastSyncedTimeContainer: {
         paddingVertical: 5,
@@ -771,8 +785,12 @@ const styles = StyleSheet.create({
     },
     lastSyncedTimeText: {
         textAlign: 'center',
-        color: '#333',
+        color: theme.primaryText,
         fontWeight: Platform.OS === 'ios' ? '500' : 'normal',
+    },
+    cardTitle: {
+        fontWeight: Platform.OS === 'ios' ? '600' : 'bold',
+        color: theme.primaryText,
     },
 });
 

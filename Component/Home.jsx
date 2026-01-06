@@ -23,6 +23,7 @@ import DeviceInfo from 'react-native-device-info';
 import { useSafeAreaInsets, SafeAreaView } from 'react-native-safe-area-context';
 import Recharge_History from './RechargeHistory.jsx';
 import LinearGradient from 'react-native-linear-gradient';
+import { useTheme } from '../utils/ThemeContext';
 
 dayjs.extend(utc);
 dayjs.extend(timezone);
@@ -104,18 +105,10 @@ function setDataPoints(meterReadingHistory) {
   };
 }
 
-const chartConfig = {
-  backgroundGradientFrom: 'white',
-  backgroundGradientTo: 'white',
-  color: (opacity = 1) => `rgba(0, 0, 0, ${opacity})`,
-  strokeWidth: 3,
-  propsForLabels: {
-    rotation: -60,
-    fontSize: responsiveFontSize(1),
-  },
-};
+
 
 function Home(props) {
+  const { theme, isDark } = useTheme();
   const responseData = props?.route?.params?.responseData ?? props?.responseData;
   const [isLoading, setIsLoading] = useState(!responseData);
   const [userData, setUserData] = useState(responseData ?? null);
@@ -247,15 +240,29 @@ function Home(props) {
 
   const insets = useSafeAreaInsets();
 
+  const chartConfig = {
+    backgroundGradientFrom: theme.cardBackground,
+    backgroundGradientTo: theme.cardBackground,
+    color: (opacity = 1) => isDark ? `rgba(255, 255, 255, ${opacity})` : `rgba(0, 0, 0, ${opacity})`,
+    strokeWidth: 3,
+    propsForLabels: {
+      rotation: -60,
+      fontSize: responsiveFontSize(1),
+      fill: theme.secondaryText,
+    },
+  };
+
   const getTabBarHeight = () => {
     return Platform.OS === 'ios' ? 20 : 60;
   }
 
   const scrollViewBottomPadding = getTabBarHeight() + (Platform.OS === 'ios' ? insets.bottom : 0) + 10;
 
+  const Styles = createStyles(theme);
+
   return (
     <SafeAreaView style={Styles.mainView} edges={['top', 'bottom', 'left', 'right']}>
-      <StatusBar backgroundColor="#F8FAFC" barStyle="dark-content" />
+      <StatusBar backgroundColor={theme.statusBarBackground} barStyle={theme.statusBarStyle} />
 
       {/* Modern Header */}
       <View style={Styles.topView}>
@@ -393,19 +400,19 @@ function Home(props) {
                           <View>
                             <Svg>
                               <Rect x={tooltipPos.x - 50} y={containerY} width="100" height="75"
-                                fill="white" stroke={THEMECOLOR_SECONDARY} strokeWidth="1.5"
+                                fill={theme.modalBackground} stroke={THEMECOLOR_SECONDARY} strokeWidth="1.5"
                                 rx="8" ry="8"
                               />
                               <Rect x={tooltipPos.x - 1.5} y={lineY} width="3" height={lineHeight}
                                 fill={THEMECOLOR_SECONDARY}
                               />
-                              <TextSVG x={tooltipPos.x} y={labelY} fill="#64748B" fontSize="10" fontWeight="600"
+                              <TextSVG x={tooltipPos.x} y={labelY} fill={theme.secondaryText} fontSize="10" fontWeight="600"
                                 textAnchor="middle">{tooltipPos.label}</TextSVG>
 
                               <TextSVG x={tooltipPos.x} y={ebY} fill={GRIDCOLOR} fontSize="14" fontWeight="bold"
                                 textAnchor="middle">{tooltipPos.ebValue}k</TextSVG>
 
-                              <TextSVG x={tooltipPos.x - 35} y={ebY} fill="#64748B"
+                              <TextSVG x={tooltipPos.x - 35} y={ebY} fill={theme.secondaryText}
                                 fontSize="11" fontWeight="600" textAnchor="start">
                                 EB: </TextSVG>
 
@@ -414,7 +421,7 @@ function Home(props) {
                                 {tooltipPos.dgValue}k
                               </TextSVG>
 
-                              <TextSVG x={tooltipPos.x - 35} y={dgY} fill="#64748B"
+                              <TextSVG x={tooltipPos.x - 35} y={dgY} fill={theme.secondaryText}
                                 fontSize="11" fontWeight="600" textAnchor="start">
                                 DG:
                               </TextSVG>
@@ -527,10 +534,10 @@ function Home(props) {
   );
 }
 
-const Styles = StyleSheet.create({
+const createStyles = (theme) => StyleSheet.create({
   mainView: {
     flex: 1,
-    backgroundColor: '#F8FAFC',
+    backgroundColor: theme.background,
   },
   topView: {
     flexDirection: 'row',
@@ -538,9 +545,9 @@ const Styles = StyleSheet.create({
     alignItems: 'center',
     paddingHorizontal: 16,
     paddingVertical: 12,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: theme.cardBackground,
     borderBottomWidth: 1,
-    borderBottomColor: '#E2E8F0',
+    borderBottomColor: theme.border,
   },
   logo: {
     width: 42,
@@ -562,7 +569,7 @@ const Styles = StyleSheet.create({
   readingText: {
     fontSize: 12,
     fontWeight: '700',
-    color: '#0F172A',
+    color: 'black',
   },
   secondMainView: {
     paddingHorizontal: 14,
@@ -570,10 +577,10 @@ const Styles = StyleSheet.create({
     gap: 14,
   },
   walletCard: {
-    backgroundColor: '#FFFFFF',
+    backgroundColor: theme.cardBackground,
     borderRadius: 18,
     padding: 15,
-    shadowColor: '#000',
+    shadowColor: theme.shadow,
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.08,
     shadowRadius: 12,
@@ -584,7 +591,7 @@ const Styles = StyleSheet.create({
   walletLabel: {
     fontSize: 15,
     fontWeight: '600',
-    color: '#64748B',
+    color: theme.secondaryText,
     letterSpacing: 0.5,
   },
   balanceContainer: {
@@ -600,7 +607,7 @@ const Styles = StyleSheet.create({
   balanceAmount: {
     fontSize: 25,
     fontWeight: '800',
-    color: '#0F172A',
+    color: theme.primaryText,
     letterSpacing: -0.5,
   },
   balanceDecorator: {
@@ -614,10 +621,10 @@ const Styles = StyleSheet.create({
     borderRadius: 50,
   },
   trendSection: {
-    backgroundColor: '#FFFFFF',
+    backgroundColor: theme.cardBackground,
     borderRadius: 18,
     padding: 12,
-    shadowColor: '#000',
+    shadowColor: theme.shadow,
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.08,
     shadowRadius: 12,
@@ -632,13 +639,13 @@ const Styles = StyleSheet.create({
   sectionTitle: {
     fontSize: 16,
     fontWeight: '700',
-    color: '#64748B',
+    color: theme.secondaryText,
     letterSpacing: -0.3,
   },
   trendBadge: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#F1F5F9',
+    backgroundColor: theme.inputBackground,
     paddingHorizontal: 10,
     paddingVertical: 5,
     borderRadius: 20,
@@ -652,18 +659,18 @@ const Styles = StyleSheet.create({
   trendLabel: {
     fontSize: 10,
     fontWeight: '600',
-    color: '#64748B',
+    color: theme.secondaryText,
   },
   chartContainer: {
-    backgroundColor: '#F8FAFC',
+    backgroundColor: theme.inputBackground,
     borderRadius: 16,
     overflow: 'hidden',
   },
   usageCard: {
-    backgroundColor: '#FFFFFF',
+    backgroundColor: theme.cardBackground,
     borderRadius: 18,
     padding: 12,
-    shadowColor: '#000',
+    shadowColor: theme.shadow,
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.08,
     shadowRadius: 12,
@@ -697,7 +704,7 @@ const Styles = StyleSheet.create({
   periodLabel: {
     fontSize: 11,
     fontWeight: '600',
-    color: '#64748B',
+    color: theme.secondaryText,
     textTransform: 'uppercase',
     letterSpacing: 0.5,
   },
@@ -707,11 +714,11 @@ const Styles = StyleSheet.create({
   },
   periodCard: {
     flex: 1,
-    backgroundColor: '#F8FAFC',
+    backgroundColor: theme.inputBackground,
     borderRadius: 14,
     padding: 14,
     borderWidth: 1,
-    borderColor: '#E2E8F0',
+    borderColor: theme.border,
   },
   periodCardContent: {
     gap: 4,
@@ -727,7 +734,7 @@ const Styles = StyleSheet.create({
     borderRadius: responsiveScreenWidth(4.5),
     justifyContent: 'center',
     alignItems: 'center',
-    shadowColor: '#000',
+    shadowColor: theme.shadow,
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.1,
     shadowRadius: 4,
@@ -736,17 +743,17 @@ const Styles = StyleSheet.create({
   usageValue: {
     fontSize: 18,
     fontWeight: '700',
-    color: '#0F172A',
+    color: theme.primaryText,
     flex: 1,
   },
   usageUnit: {
     fontSize: 13,
     fontWeight: '600',
-    color: '#64748B',
+    color: theme.secondaryText,
   },
   verticalDivider: {
     width: 2,
-    backgroundColor: '#E2E8F0',
+    backgroundColor: theme.border,
     borderRadius: 1,
   },
   indicatorContainer: {

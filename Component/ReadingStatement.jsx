@@ -16,6 +16,7 @@ dayjs.extend(utc);
 import getEnvVars from '../config/env.js';
 import Ic_eb from '../Images/ic_eb.svg';
 import Ic_dg from '../Images/ic_dg_24.svg';
+import { useTheme } from '../utils/ThemeContext';
 
 const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get('window');
 
@@ -37,12 +38,14 @@ function formatTime(ts) {
 }
 
 function Reading_Statement({ route }) {
+    const { theme } = useTheme();
+    const styles = createStyles(theme);
     const { responseData } = route.params || {};
     const [readingData, setReadingData] = useState(responseData || []);
 
     return (
         <SafeAreaView style={styles.mainView} edges={['left', 'right', 'bottom']}>
-            <StatusBar backgroundColor={'white'} barStyle="dark-content" />
+            <StatusBar backgroundColor={theme.statusBarBackground} barStyle={theme.statusBarStyle} />
             <FlatList
                 data={readingData}
                 keyExtractor={(item, index) => index.toString()}
@@ -112,10 +115,10 @@ function Reading_Statement({ route }) {
     );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme) => StyleSheet.create({
     mainView: {
         flex: 1,
-        backgroundColor: '#F5F5F5',
+        backgroundColor: theme.background,
     },
     listContent: {
         paddingBottom: 20,
@@ -125,15 +128,17 @@ const styles = StyleSheet.create({
     card: {
         width: '100%',
         marginVertical: 6,
-        backgroundColor: 'white',
+        backgroundColor: theme.cardBackground,
         borderRadius: 12,
         paddingVertical: 8,
         paddingHorizontal: 8,
         elevation: 2,
-        shadowColor: '#000',
+        shadowColor: theme.shadow,
         shadowOffset: { width: 0, height: 1 },
         shadowOpacity: 0.1,
         shadowRadius: 3,
+        borderWidth: 1,
+        borderColor: theme.border,
     },
     readingsContainer: {
         flexDirection: 'row',
@@ -151,7 +156,7 @@ const styles = StyleSheet.create({
         width: 36,
         height: 36,
         borderRadius: 18,
-        backgroundColor: '#F0F0F0',
+        backgroundColor: theme.inputBackground,
         justifyContent: 'center',
         alignItems: 'center',
         marginRight: 8,
@@ -163,25 +168,25 @@ const styles = StyleSheet.create({
     },
     readingLabel: {
         fontSize: responsiveFontSize(1.3),
-        color: '#999',
+        color: theme.secondaryText,
         fontWeight: '600',
         marginBottom: 2,
     },
     readingValue: {
         fontSize: responsiveFontSize(1.9),
-        color: '#333',
+        color: theme.primaryText,
         fontWeight: '700',
         marginBottom: 1,
     },
     unitText: {
         fontSize: responsiveFontSize(1.2),
-        color: '#999',
+        color: theme.secondaryText,
         fontWeight: '500',
     },
     divider: {
         width: 1,
         height: 32,
-        backgroundColor: '#E0E0E0',
+        backgroundColor: theme.border,
         marginHorizontal: 10,
         flexShrink: 0,
     },
@@ -191,7 +196,7 @@ const styles = StyleSheet.create({
         paddingTop: 4,
         paddingHorizontal: 4,
         borderTopWidth: 1,
-        borderTopColor: '#F0F0F0',
+        borderTopColor: theme.border,
         minHeight: 40,
     },
     dateTimeContainer: {
@@ -203,16 +208,16 @@ const styles = StyleSheet.create({
     },
     dateText: {
         fontSize: responsiveFontSize(1.4),
-        color: '#333',
+        color: theme.primaryText,
         fontWeight: '600',
         marginBottom: 2,
     },
     timeText: {
         fontSize: responsiveFontSize(1.4),
-        color: '#666',
+        color: theme.secondaryText,
     },
     modeContainer: {
-        backgroundColor: '#F0F0F0',
+        backgroundColor: theme.inputBackground,
         paddingHorizontal: 10,
         paddingVertical: 6,
         marginBottom: 4,
@@ -223,7 +228,7 @@ const styles = StyleSheet.create({
     },
     modeText: {
         fontSize: responsiveFontSize(1.2),
-        color: '#333',
+        color: theme.primaryText,
         fontWeight: '600',
     },
     emptyContainer: {
@@ -234,7 +239,7 @@ const styles = StyleSheet.create({
     },
     emptyText: {
         fontSize: responsiveFontSize(1.8),
-        color: '#999',
+        color: theme.secondaryText,
     },
 });
 

@@ -11,6 +11,7 @@ import { post } from './ApiService';
 import getEnvVars from '../config/env';
 import { useSelector } from 'react-redux';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { useTheme } from '../utils/ThemeContext';
 
 import dayjs from 'dayjs';
 import utc from 'dayjs/plugin/utc';
@@ -23,6 +24,9 @@ const responsiveFontSize = (percentage) => Math.round((SCREEN_HEIGHT * percentag
 const themeColor = getEnvVars().THEMECOLOR;
 
 function Transactions({ route }) {
+    const { theme } = useTheme();
+    const styles = createStyles(theme);
+
     const { responseData } = route.params || {};
     const [userdata, setUserData] = useState(
         responseData?.entityObject?.accountTransactions || [],
@@ -84,25 +88,25 @@ function Transactions({ route }) {
             <View>
                 {txnNotesData.charges && txnNotesData.charges.length > 0 && (
                     txnNotesData.charges.map((item, index) => (
-                        <View key={index} style={Styles.chargeItemContainer}>
-                            <Text style={Styles.chargeTitle}>{item.cT}</Text>
-                            <View style={Styles.chargeDetails}>
+                        <View key={index} style={styles.chargeItemContainer}>
+                            <Text style={styles.chargeTitle}>{item.cT}</Text>
+                            <View style={styles.chargeDetails}>
                                 {item.amt != null && (
-                                    <View style={Styles.chargeRow}>
-                                        <Text style={Styles.chargeLabel}>Amount</Text>
-                                        <Text style={Styles.chargeValue}>&#8377;{item.amt}</Text>
+                                    <View style={styles.chargeRow}>
+                                        <Text style={styles.chargeLabel}>Amount</Text>
+                                        <Text style={styles.chargeValue}>&#8377;{item.amt}</Text>
                                     </View>
                                 )}
                                 {item.gst != null && (
-                                    <View style={Styles.chargeRow}>
-                                        <Text style={Styles.chargeLabel}>GST</Text>
-                                        <Text style={Styles.chargeValue}>&#8377;{item.gst}</Text>
+                                    <View style={styles.chargeRow}>
+                                        <Text style={styles.chargeLabel}>GST</Text>
+                                        <Text style={styles.chargeValue}>&#8377;{item.gst}</Text>
                                     </View>
                                 )}
                                 {item.units != null && (
-                                    <View style={Styles.chargeRow}>
-                                        <Text style={Styles.chargeLabel}>Units</Text>
-                                        <Text style={Styles.chargeValue}>{item.units}</Text>
+                                    <View style={styles.chargeRow}>
+                                        <Text style={styles.chargeLabel}>Units</Text>
+                                        <Text style={styles.chargeValue}>{item.units}</Text>
                                     </View>
                                 )}
                             </View>
@@ -112,9 +116,9 @@ function Transactions({ route }) {
             </View>
             <View>
                 {txnNotesData.noOfDays != null && txnNotesData.noOfDays > 1 && (
-                    <View style={Styles.daysContainer}>
-                        <Text style={Styles.daysLabel}>Duration</Text>
-                        <Text style={Styles.daysValue}>{txnNotesData.noOfDays} days</Text>
+                    <View style={styles.daysContainer}>
+                        <Text style={styles.daysLabel}>Duration</Text>
+                        <Text style={styles.daysValue}>{txnNotesData.noOfDays} days</Text>
                     </View>
                 )}
             </View>
@@ -125,8 +129,8 @@ function Transactions({ route }) {
     return (
         <>
             {(debit.length > 0 || credit.length > 0 || recharge.length > 0 || userdata.length > 0) ? (
-                <SafeAreaView style={Styles.mainView} edges={['left', 'right', 'bottom']}>
-                    <StatusBar backgroundColor={'white'} />
+                <SafeAreaView style={styles.mainView} edges={['left', 'right', 'bottom']}>
+                    <StatusBar backgroundColor={theme.statusBarBackground} barStyle={theme.statusBarStyle} />
                     <FlatList
                         showsVerticalScrollIndicator={false}
                         showsHorizontalScrollIndicator={false}
@@ -143,10 +147,10 @@ function Transactions({ route }) {
                         }
                         keyExtractor={(item, index) => index.toString()}
                         renderItem={({ item }) => (
-                            <View style={Styles.itemView}>
-                                <View style={Styles.leftSection}>
+                            <View style={styles.itemView}>
+                                <View style={styles.leftSection}>
                                     <View style={[
-                                        Styles.iconContainer,
+                                        styles.iconContainer,
                                         {
                                             backgroundColor: item.txnType === 'Recharge' || item.txnType === 'Credit'
                                                 ? '#E8F5E9'
@@ -159,10 +163,10 @@ function Transactions({ route }) {
                                             <ArrowDown width={24} height={24} />
                                         )}
                                     </View>
-                                    <View style={Styles.txnDetails}>
-                                        <View style={Styles.amountRow}>
+                                    <View style={styles.txnDetails}>
+                                        <View style={styles.amountRow}>
                                             <Text style={[
-                                                Styles.amountText,
+                                                styles.amountText,
                                                 {
                                                     color: item.txnType === 'Recharge' || item.txnType === 'Credit'
                                                         ? '#36AE7C'
@@ -178,36 +182,36 @@ function Transactions({ route }) {
                                                     setModalVisible(true);
                                                     setSelectedTxnNotes(item.txnNotes);
                                                 }}
-                                                style={Styles.infoButton}
+                                                style={styles.infoButton}
                                             >
-                                                <InfoIcon width={18} height={18} />
+                                                <InfoIcon width={18} height={18} fill={theme.secondaryText} />
                                             </Pressable>
                                         </View>
-                                        <Text style={Styles.txnType}>
+                                        <Text style={styles.txnType}>
                                             {item.txnType === 'AutoDebit' ? 'Debit' : item.txnType}
                                         </Text>
-                                        <View style={Styles.balanceContainer}>
+                                        <View style={styles.balanceContainer}>
                                             {item.prevBalance && (
-                                                <Text style={Styles.balanceText}>
+                                                <Text style={styles.balanceText}>
                                                     Prev: ₹{item.prevBalance}
                                                 </Text>
                                             )}
                                             {item.accountBalance && (
-                                                <Text style={Styles.balanceText}>
+                                                <Text style={styles.balanceText}>
                                                     Bal: ₹{item.accountBalance}
                                                 </Text>
                                             )}
                                         </View>
                                     </View>
                                 </View>
-                                <View style={Styles.rightSection}>
-                                    <Text style={Styles.dateText}>
+                                <View style={styles.rightSection}>
+                                    <Text style={styles.dateText}>
                                         {dayjs.utc(item.txnTime).utcOffset(330).format('DD MMM')}
                                     </Text>
-                                    <Text style={Styles.timeText}>
+                                    <Text style={styles.timeText}>
                                         {dayjs.utc(item.txnTime).utcOffset(330).format('YYYY')}
                                     </Text>
-                                    <Text style={Styles.timeText}>
+                                    <Text style={styles.timeText}>
                                         {dayjs.utc(item.txnTime).utcOffset(330).format('HH:mm')}
                                     </Text>
                                 </View>
@@ -223,8 +227,8 @@ function Transactions({ route }) {
                     />
                 </SafeAreaView>
             ) : (
-                <View style={Styles.noDataView}>
-                    <Text style={Styles.noDataText}>No Transactions Found</Text>
+                <View style={styles.noDataView}>
+                    <Text style={styles.noDataText}>No Transactions Found</Text>
                 </View>
             )}
             <Modal
@@ -233,24 +237,24 @@ function Transactions({ route }) {
                 animationType="fade"
                 onRequestClose={() => setModalVisible(false)}>
                 <TouchableWithoutFeedback onPress={() => setModalVisible(false)}>
-                    <View style={Styles.modalContainer}>
+                    <View style={styles.modalContainer}>
                         <TouchableWithoutFeedback>
-                            <View style={Styles.modalContent}>
-                                <View style={Styles.modalHeader}>
-                                    <Text style={Styles.modalTitle}>Transaction Details</Text>
+                            <View style={styles.modalContent}>
+                                <View style={styles.modalHeader}>
+                                    <Text style={styles.modalTitle}>Transaction Details</Text>
                                     <Pressable
                                         onPress={() => setModalVisible(false)}
-                                        style={Styles.closeButton}
+                                        style={styles.closeButton}
                                         hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
                                     >
-                                        <CloseIcon width={20} height={20} />
+                                        <CloseIcon width={20} height={20} fill={theme.secondaryText} />
                                     </Pressable>
                                 </View>
-                                <View style={Styles.modalBody}>
+                                <View style={styles.modalBody}>
                                     {isJsonString(selectedTxnNotes) ? (
                                         printData(selectedTxnNotes)
                                     ) : (
-                                        <Text style={Styles.noDataModalText}>
+                                        <Text style={styles.noDataModalText}>
                                             {selectedTxnNotes || "No details available"}
                                         </Text>
                                     )}
@@ -266,25 +270,27 @@ function Transactions({ route }) {
 
 export default Transactions;
 
-const Styles = StyleSheet.create({
+const createStyles = (theme) => StyleSheet.create({
     mainView: {
         flex: 1,
-        backgroundColor: '#F5F5F5',
+        backgroundColor: theme.background,
     },
     itemView: {
-        backgroundColor: 'white',
+        backgroundColor: theme.cardBackground,
         borderRadius: 12,
         padding: 12,
         marginHorizontal: 16,
         marginVertical: 6,
         elevation: 2,
-        shadowColor: '#000',
+        shadowColor: theme.shadow,
         shadowOffset: { width: 0, height: 1 },
         shadowOpacity: 0.1,
         shadowRadius: 3,
         flexDirection: 'row',
         justifyContent: 'space-between',
         alignItems: 'center',
+        borderWidth: 1,
+        borderColor: theme.border,
     },
     leftSection: {
         flexDirection: 'row',
@@ -317,7 +323,7 @@ const Styles = StyleSheet.create({
     },
     txnType: {
         fontSize: 14,
-        color: '#666',
+        color: theme.secondaryText,
         marginBottom: 4,
     },
     balanceContainer: {
@@ -326,7 +332,7 @@ const Styles = StyleSheet.create({
     },
     balanceText: {
         fontSize: 12,
-        color: '#999',
+        color: theme.secondaryText,
     },
     rightSection: {
         alignItems: 'flex-end',
@@ -336,22 +342,22 @@ const Styles = StyleSheet.create({
     dateText: {
         fontSize: 14,
         fontWeight: '600',
-        color: '#333',
+        color: theme.primaryText,
         marginBottom: 2,
     },
     timeText: {
         fontSize: 12,
-        color: '#999',
+        color: theme.secondaryText,
     },
     noDataView: {
         flex: 1,
         justifyContent: 'center',
         alignItems: 'center',
-        backgroundColor: '#F5F5F5',
+        backgroundColor: theme.background,
     },
     noDataText: {
         fontSize: 16,
-        color: '#999',
+        color: theme.secondaryText,
     },
     modalContainer: {
         flex: 1,
@@ -360,7 +366,7 @@ const Styles = StyleSheet.create({
         paddingHorizontal: 20,
     },
     modalContent: {
-        backgroundColor: 'white',
+        backgroundColor: theme.cardBackground,
         borderRadius: 16,
         overflow: 'hidden',
         maxHeight: '80%',
@@ -372,12 +378,12 @@ const Styles = StyleSheet.create({
         paddingHorizontal: 20,
         paddingVertical: 16,
         borderBottomWidth: 1,
-        borderBottomColor: '#E0E0E0',
+        borderBottomColor: theme.border,
     },
     modalTitle: {
         fontSize: 18,
         fontWeight: '600',
-        color: '#333',
+        color: theme.primaryText,
     },
     closeButton: {
         padding: 4,
@@ -386,7 +392,7 @@ const Styles = StyleSheet.create({
         padding: 20,
     },
     chargeItemContainer: {
-        backgroundColor: '#F9F9F9',
+        backgroundColor: theme.inputBackground,
         borderRadius: 8,
         padding: 12,
         marginBottom: 12,
@@ -394,7 +400,7 @@ const Styles = StyleSheet.create({
     chargeTitle: {
         fontSize: 15,
         fontWeight: '600',
-        color: '#333',
+        color: theme.primaryText,
         marginBottom: 8,
     },
     chargeDetails: {
@@ -407,34 +413,34 @@ const Styles = StyleSheet.create({
     },
     chargeLabel: {
         fontSize: 10,
-        color: '#666',
+        color: theme.secondaryText,
     },
     chargeValue: {
         fontSize: 12,
         fontWeight: '600',
-        color: '#333',
+        color: theme.primaryText,
     },
     daysContainer: {
         flexDirection: 'row',
         justifyContent: 'space-between',
         alignItems: 'center',
-        backgroundColor: '#F0F0F0',
+        backgroundColor: theme.inputBackground,
         borderRadius: 8,
         padding: 12,
         marginTop: 8,
     },
     daysLabel: {
         fontSize: 14,
-        color: '#666',
+        color: theme.secondaryText,
     },
     daysValue: {
         fontSize: 14,
         fontWeight: '600',
-        color: '#333',
+        color: theme.primaryText,
     },
     noDataModalText: {
         fontSize: 14,
-        color: '#999',
+        color: theme.secondaryText,
         textAlign: 'center',
     },
 });

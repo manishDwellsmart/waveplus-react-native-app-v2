@@ -14,6 +14,7 @@ import { useDispatch } from 'react-redux';
 import { updatePhone } from './Redux-toolkit-reducer/updatePhoneAndEmail';
 import Toast from 'react-native-toast-message';
 import getEnvVars from '../config/env.js';
+import { useTheme } from '../utils/ThemeContext';
 
 themeColor = getEnvVars().THEMECOLOR;
 
@@ -25,6 +26,8 @@ function EditPhone({ route }) {
 
     const navigation = useNavigation();
     const dispatch = useDispatch();
+    const { theme } = useTheme();
+    const styles = createStyles(theme);
 
     async function handleEdit(value) {
         if (value.length < 10) {
@@ -118,9 +121,9 @@ function EditPhone({ route }) {
 
 export default EditPhone;
 
-const styles = StyleSheet.create({
+const createStyles = (theme) => StyleSheet.create({
     mainView: {
-        backgroundColor: 'white',
+        backgroundColor: theme.background,
         height: '100%',
         display: 'flex',
         justifyContent: 'center',
@@ -140,23 +143,23 @@ const styles = StyleSheet.create({
         justifyContent: 'center',
         alignItems: 'start',
         height: '50%',
-        backgroundColor: 'whitesmoke',
+        backgroundColor: theme.cardBackground,
         borderRadius: 20,
         width: '90%',
     },
     textInput: {
-        backgroundColor: 'whitesmoke',
+        backgroundColor: theme.inputBackground,
         marginTop: 20,
-        borderColor: 'green',
+        borderColor: theme.success,
         borderBottomWidth: 1,
-        color: 'black',
+        color: theme.primaryText,
         width: '100%',
     },
     phoneText: {
         marginLeft: 5,
         fontWeight: 'bold',
         fontSize: 18,
-        color: 'gray',
+        color: theme.secondaryText,
     },
     updateBtnView: {
         minWidth: '100%',
@@ -164,7 +167,7 @@ const styles = StyleSheet.create({
         paddingHorizontal: 30,
         paddingVertical: 10,
         marginTop: 30,
-        backgroundColor: themeColor,
+        backgroundColor: getEnvVars().THEMECOLOR,
     },
     submitText: {
         color: 'white',

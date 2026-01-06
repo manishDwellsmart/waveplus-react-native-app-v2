@@ -12,6 +12,7 @@ import { useDispatch } from 'react-redux';
 import { updateUnreadCount as updateReduxCount } from './Redux-toolkit-reducer/notification';
 import getEnvVars from '../config/env.js';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { useTheme } from '../utils/ThemeContext';
 
 dayjs.extend(relativeTime);
 
@@ -21,6 +22,8 @@ const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get('window');
 const responsiveFontSize = (percentage) => Math.round((SCREEN_HEIGHT * percentage) / 100);
 
 const Notification_screen = () => {
+    const { theme } = useTheme();
+    const styles = createStyles(theme);
     const navigation = useNavigation();
     const route = useRoute();
     const dispatch = useDispatch();
@@ -223,7 +226,7 @@ const Notification_screen = () => {
 
     return (
         <SafeAreaView style={styles.container} edges={['left', 'right', 'bottom']}>
-            <StatusBar barStyle="dark-content" backgroundColor="#fff" />
+            <StatusBar barStyle={theme.statusBarStyle} backgroundColor={theme.statusBarBackground} />
             {loading ? (
                 renderSkeleton()
             ) : notifications.length === 0 ? (
@@ -266,7 +269,7 @@ const Notification_screen = () => {
                             <View style={styles.modalHeader}>
                                 <Text style={styles.modalTitle}>Notification Details</Text>
                                 <TouchableOpacity onPress={() => setModalVisible(false)} style={styles.closeBtn}>
-                                    <MaterialCommunityIcons name="close" size={24} color="#000" />
+                                    <MaterialCommunityIcons name="close" size={24} color={theme.primaryText} />
                                 </TouchableOpacity>
                             </View>
 
@@ -300,7 +303,7 @@ const Notification_screen = () => {
                         <View style={styles.modalHeader}>
                             <Text style={styles.modalTitle}>Notification Settings</Text>
                             <TouchableOpacity onPress={() => setSettingsModalVisible(false)} style={styles.closeBtn}>
-                                <MaterialCommunityIcons name="close" size={24} color="#000" />
+                                <MaterialCommunityIcons name="close" size={24} color={theme.primaryText} />
                             </TouchableOpacity>
                         </View>
 
@@ -337,10 +340,10 @@ const Notification_screen = () => {
     );
 };
 
-const styles = StyleSheet.create({
+const createStyles = (theme) => StyleSheet.create({
     container: {
         flex: 1,
-        backgroundColor: '#fff',
+        backgroundColor: theme.background,
     },
     listContent: {
         padding: 16,
@@ -355,16 +358,15 @@ const styles = StyleSheet.create({
     emptyText: {
         marginTop: 16,
         fontSize: 16,
-        color: '#888',
+        color: theme.secondaryText,
     },
     card: {
         flexDirection: 'row',
-        backgroundColor: '#fff',
+        backgroundColor: theme.cardBackground,
         borderRadius: 12,
         padding: 12,
         marginBottom: 12,
-        // Shadow
-        shadowColor: "#000",
+        shadowColor: theme.shadow,
         shadowOffset: {
             width: 0,
             height: 2,
@@ -373,10 +375,12 @@ const styles = StyleSheet.create({
         shadowRadius: 3.84,
         elevation: 3,
         borderLeftWidth: 4,
-        borderLeftColor: 'transparent'
+        borderLeftColor: 'transparent',
+        borderWidth: 1,
+        borderColor: theme.border,
     },
     unreadCard: {
-        backgroundColor: '#F9F9F9',
+        backgroundColor: theme.inputBackground,
         borderLeftColor: themeColor
     },
     iconContainer: {
@@ -396,22 +400,22 @@ const styles = StyleSheet.create({
     title: {
         fontSize: 16,
         fontWeight: '600',
-        color: '#333',
+        color: theme.primaryText,
         flex: 1,
         marginRight: 8,
     },
     unreadText: {
-        color: '#000',
+        color: theme.primaryText,
         fontWeight: 'bold'
     },
     bodyText: {
         fontSize: 14,
-        color: '#666',
+        color: theme.secondaryText,
         lineHeight: 20
     },
     timeText: {
         fontSize: 12,
-        color: '#999',
+        color: theme.secondaryText,
     },
     deleteBtn: {
         justifyContent: 'center',
@@ -425,7 +429,7 @@ const styles = StyleSheet.create({
     },
     countText: {
         fontSize: 14,
-        color: '#666',
+        color: theme.secondaryText,
         fontWeight: '600'
     },
     clearAllText: {
@@ -440,7 +444,7 @@ const styles = StyleSheet.create({
         justifyContent: 'flex-end',
     },
     modalContent: {
-        backgroundColor: 'white',
+        backgroundColor: theme.cardBackground,
         borderTopLeftRadius: 20,
         borderTopRightRadius: 20,
         padding: 20,
@@ -455,7 +459,7 @@ const styles = StyleSheet.create({
     modalTitle: {
         fontSize: 20,
         fontWeight: 'bold',
-        color: '#000'
+        color: theme.primaryText
     },
     closeBtn: {
         padding: 5
@@ -471,17 +475,17 @@ const styles = StyleSheet.create({
     },
     detailTime: {
         fontSize: 14,
-        color: '#888',
+        color: theme.secondaryText,
         marginBottom: 10
     },
     divider: {
         height: 1,
-        backgroundColor: '#eee',
+        backgroundColor: theme.border,
         marginBottom: 15
     },
     detailBody: {
         fontSize: 16,
-        color: '#333',
+        color: theme.primaryText,
         lineHeight: 24
     },
     modalDeleteBtn: {
@@ -498,23 +502,23 @@ const styles = StyleSheet.create({
     },
     skeletonCard: {
         flexDirection: 'row',
-        backgroundColor: '#fff',
+        backgroundColor: theme.cardBackground,
         borderRadius: 12,
         padding: 12,
         marginBottom: 12,
-        shadowColor: "#000",
+        shadowColor: theme.shadow,
         shadowOffset: { width: 0, height: 2 },
         shadowOpacity: 0.05,
         shadowRadius: 3.84,
         elevation: 2,
         borderLeftWidth: 4,
-        borderLeftColor: '#e5e7eb'
+        borderLeftColor: theme.border
     },
     skeletonIcon: {
         width: 40,
         height: 40,
         borderRadius: 20,
-        backgroundColor: '#e5e7eb',
+        backgroundColor: theme.inputBackground,
         marginRight: 12,
     },
     skeletonContent: {
@@ -528,19 +532,19 @@ const styles = StyleSheet.create({
     },
     skeletonTitle: {
         height: 14,
-        backgroundColor: '#e5e7eb',
+        backgroundColor: theme.inputBackground,
         borderRadius: 4,
         width: '50%',
     },
     skeletonTime: {
         height: 12,
-        backgroundColor: '#e5e7eb',
+        backgroundColor: theme.inputBackground,
         borderRadius: 4,
         width: 60,
     },
     skeletonBody: {
         height: 12,
-        backgroundColor: '#f3f4f6',
+        backgroundColor: theme.border,
         borderRadius: 4,
         width: '90%',
         marginBottom: 6,
@@ -551,7 +555,7 @@ const styles = StyleSheet.create({
         alignItems: 'center',
         paddingVertical: 16,
         borderBottomWidth: 1,
-        borderBottomColor: '#f0f0f0',
+        borderBottomColor: theme.border,
     },
     settingTextContainer: {
         flex: 1,
@@ -560,12 +564,12 @@ const styles = StyleSheet.create({
     settingTitle: {
         fontSize: 16,
         fontWeight: '600',
-        color: '#333',
+        color: theme.primaryText,
         marginBottom: 4,
     },
     settingDescription: {
         fontSize: 13,
-        color: '#666',
+        color: theme.secondaryText,
         lineHeight: 18,
     },
 });

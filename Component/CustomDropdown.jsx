@@ -46,17 +46,33 @@ const CustomDropdown = () => {
                     setSelectedLabel(item.label);
                 }}
                 itemTextStyle={{ color: 'gray' }}
+                dropdownPosition="auto"
             />
         </View>
     );
 };
 
 const styles = StyleSheet.create({
+    container: {
+        alignItems: 'flex-end',
+        justifyContent: 'center',
+    },
     dropdown: {
-        width: '60%',
+        width: 120,
+        paddingHorizontal: 8,
+        paddingVertical: 4,
     },
     dropdownContainer: {
-        width: '60%',
+        minWidth: 120,
+        maxWidth: 150,
+        backgroundColor: 'white',
+        borderRadius: 8,
+        elevation: 5,
+        shadowColor: '#000',
+        shadowOffset: { width: 0, height: 2 },
+        shadowOpacity: 0.25,
+        shadowRadius: 3.84,
+        zIndex: 1000,
     },
     placeholderStyle: {
         fontSize: 14,

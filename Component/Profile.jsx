@@ -15,6 +15,7 @@ import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityI
 import ReactNativeBiometrics from 'react-native-biometrics';
 import faceid from '../Images/face2.png';
 import { launchImageLibrary } from 'react-native-image-picker';
+import { useTheme } from '../utils/ThemeContext';
 
 const refreshTokenKey = getEnvVars().REFRESH_TOKEN_KEY;
 const themeColor = getEnvVars().THEMECOLOR;
@@ -29,6 +30,7 @@ const IMAGE_SIZE = responsiveScreenWidth(28);
 
 function Profile({ route, responseData: propResponseData }) {
     const navigation = useNavigation();
+    const { theme, themeMode, setThemeMode } = useTheme();
     const responseData = propResponseData || route?.params?.responseData;
     const appVersion = DeviceInfo.getVersion();
     const [fingerprintRegistered, setFingerprintRegistered] = useState(false);
@@ -128,11 +130,11 @@ function Profile({ route, responseData: propResponseData }) {
             icon: <User height={22} width={22} />,
             fieldName: 'User Info',
             description: 'Manage your account details',
-            iconBg: `${themeColor}15`,
+            iconBg: theme.themeColorLight,
             iconName: 'account-outline'
         },
         {
-            icon: <Noti fill={themeColor} height={22} width={22} />,
+            icon: <Noti fill={theme.themeColor} height={22} width={22} />,
             fieldName: 'Notification',
             description: 'Configure notifications',
             iconBg: '#FF6B6B15',
@@ -191,18 +193,20 @@ function Profile({ route, responseData: propResponseData }) {
         }, 300);
     };
 
-    const handleRemoveImage = () => {
+    const handleRemoveImage = async () => {
         setModalVisible(false);
-        removeProfileImage();
+        await removeProfileImage();
     };
 
     const showEditMenu = () => {
         setModalVisible(true);
     };
 
+    const Styles = createStyles(theme);
+
     return (
         <SafeAreaView style={Styles.mainView} edges={['top', 'bottom', 'left', 'right']}>
-            <StatusBar backgroundColor={'#FAFAFA'} barStyle="dark-content" />
+            <StatusBar backgroundColor={theme.statusBarBackground} barStyle={theme.statusBarStyle} />
 
             <ScrollView
                 showsVerticalScrollIndicator={false}
@@ -216,11 +220,12 @@ function Profile({ route, responseData: propResponseData }) {
                             <View style={Styles.profileRing}>
                                 <Image
                                     source={
-                                        profileImage
+                                        (profileImage && profileImage !== '')
                                             ? { uri: profileImage }
                                             : require('../Images/boy.png')
                                     }
                                     style={Styles.profileImage}
+                                    resizeMode="cover"
                                 />
                             </View>
 
@@ -302,12 +307,79 @@ function Profile({ route, responseData: propResponseData }) {
                         </View>
 
                         <Switch
-                            trackColor={{ false: '#E5E5E5', true: `${themeColor}40` }}
-                            thumbColor={fingerprintRegistered ? themeColor : '#FFFFFF'}
-                            ios_backgroundColor="#E5E5E5"
+                            trackColor={{ false: "#e0e0e0", true: themeColor + "50" }}
+                            thumbColor={fingerprintRegistered ? themeColor : "#f5f5f5"}
+                            ios_backgroundColor="#e0e0e0"
                             value={fingerprintRegistered}
                             onValueChange={handleFingerprintToggle}
+                            style={{ alignSelf: 'center' }}
                         />
+                    </View>
+                </View>
+
+                <View style={Styles.menuSection}>
+                    <View style={Styles.menuItem}>
+                        <View style={[Styles.menuIconContainer, { backgroundColor: '#FF9F0A15' }]}>
+                            <MaterialCommunityIcons
+                                name={themeMode === 'dark' ? 'moon-waning-crescent' : themeMode === 'light' ? 'white-balance-sunny' : 'theme-light-dark'}
+                                size={22}
+                                color="#FF9F0A"
+                            />
+                        </View>
+
+                        <View style={Styles.menuTextContainer}>
+                            <Text style={Styles.menuTitle}>Theme</Text>
+                            <Text style={Styles.menuDescription}>
+                                {themeMode === 'auto' ? 'Follow system settings' : themeMode === 'dark' ? 'Dark mode' : 'Light mode'}
+                            </Text>
+                        </View>
+
+                        <View style={Styles.themeToggleContainer}>
+                            <TouchableOpacity
+                                onPress={() => setThemeMode('light')}
+                                style={[
+                                    Styles.themeOption,
+                                    themeMode === 'light' && Styles.themeOptionActive
+                                ]}
+                                activeOpacity={0.7}
+                            >
+                                <MaterialCommunityIcons
+                                    name="white-balance-sunny"
+                                    size={16}
+                                    color={themeMode === 'light' ? '#FFFFFF' : theme.secondaryText}
+                                />
+                            </TouchableOpacity>
+
+                            <TouchableOpacity
+                                onPress={() => setThemeMode('auto')}
+                                style={[
+                                    Styles.themeOption,
+                                    themeMode === 'auto' && Styles.themeOptionActive
+                                ]}
+                                activeOpacity={0.7}
+                            >
+                                <MaterialCommunityIcons
+                                    name="theme-light-dark"
+                                    size={16}
+                                    color={themeMode === 'auto' ? '#FFFFFF' : theme.secondaryText}
+                                />
+                            </TouchableOpacity>
+
+                            <TouchableOpacity
+                                onPress={() => setThemeMode('dark')}
+                                style={[
+                                    Styles.themeOption,
+                                    themeMode === 'dark' && Styles.themeOptionActive
+                                ]}
+                                activeOpacity={0.7}
+                            >
+                                <MaterialCommunityIcons
+                                    name="moon-waning-crescent"
+                                    size={16}
+                                    color={themeMode === 'dark' ? '#FFFFFF' : theme.secondaryText}
+                                />
+                            </TouchableOpacity>
+                        </View>
                     </View>
                 </View>
 
@@ -337,7 +409,7 @@ function Profile({ route, responseData: propResponseData }) {
             {loading && (
                 <View style={Styles.loadingContainer}>
                     <View style={Styles.loadingCard}>
-                        <ActivityIndicator size="large" color={themeColor} />
+                        <ActivityIndicator size="large" color={theme.themeColor} />
                         <Text style={Styles.loadingText}>Processing...</Text>
                     </View>
                 </View>
@@ -370,11 +442,11 @@ function Profile({ route, responseData: propResponseData }) {
                                     onPress={selectImageFromLibrary}
                                     activeOpacity={0.6}
                                 >
-                                    <View style={[Styles.modalIconContainer, { backgroundColor: `${themeColor}15` }]}>
+                                    <View style={[Styles.modalIconContainer, { backgroundColor: theme.themeColorLight }]}>
                                         <MaterialCommunityIcons
                                             name="image-plus"
                                             size={24}
-                                            color={themeColor}
+                                            color={theme.themeColor}
                                         />
                                     </View>
                                     <View style={Styles.modalOptionText}>
@@ -431,31 +503,30 @@ function Profile({ route, responseData: propResponseData }) {
 
 export default Profile;
 
-const Styles = StyleSheet.create({
+const createStyles = (theme) => StyleSheet.create({
     mainView: {
         flex: 1,
-        backgroundColor: '#FAFAFA',
+        backgroundColor: theme.background,
     },
     scrollContent: {
         paddingBottom: responsiveScreenHeight(3),
     },
     headerCard: {
-        backgroundColor: '#FFFFFF',
-        paddingTop: responsiveScreenHeight(4),
-        paddingBottom: responsiveScreenHeight(3),
+        backgroundColor: theme.cardBackground,
+        paddingTop: responsiveScreenHeight(3),
+        paddingBottom: responsiveScreenHeight(2),
         alignItems: 'center',
         marginBottom: responsiveScreenHeight(2),
         borderBottomLeftRadius: 32,
         borderBottomRightRadius: 32,
-        shadowColor: '#000',
+        shadowColor: theme.shadow,
         shadowOffset: {
             width: 0,
             height: 4,
         },
-        shadowOpacity: 0.08,
-        shadowRadius: 12,
+        shadowOpacity: 0.1,
+        // shadowRadius: 12,
         elevation: 8,
-        overflow: 'hidden',
     },
     gradientOverlay: {
         position: 'absolute',
@@ -463,40 +534,40 @@ const Styles = StyleSheet.create({
         left: 0,
         right: 0,
         height: '60%',
-        backgroundColor: `${themeColor}08`,
+        backgroundColor: `${theme.themeColor}08`,
     },
     profileContainer: {
         position: 'relative',
     },
     profileRing: {
-        width: IMAGE_SIZE + 8,
-        height: IMAGE_SIZE + 8,
-        borderRadius: (IMAGE_SIZE + 8) / 2,
-        backgroundColor: `${themeColor}20`,
+        width: IMAGE_SIZE + 6,
+        height: IMAGE_SIZE + 6,
+        borderRadius: (IMAGE_SIZE + 6) / 2,
+        backgroundColor: theme.themeColorLight,
         justifyContent: 'center',
         alignItems: 'center',
-        padding: 4,
+        padding: 3,
     },
     profileImage: {
         width: IMAGE_SIZE,
         height: IMAGE_SIZE,
         borderRadius: IMAGE_SIZE / 2,
         borderWidth: 4,
-        borderColor: '#FFFFFF',
+        borderColor: theme.cardBackground,
     },
     cameraIconBadge: {
         position: 'absolute',
         bottom: 0,
         right: 0,
-        backgroundColor: themeColor,
+        backgroundColor: theme.themeColor,
         width: 36,
         height: 36,
         borderRadius: 18,
         justifyContent: 'center',
         alignItems: 'center',
         borderWidth: 3,
-        borderColor: '#FFFFFF',
-        shadowColor: '#000',
+        borderColor: theme.cardBackground,
+        shadowColor: theme.shadow,
         shadowOffset: {
             width: 0,
             height: 2,
@@ -506,9 +577,9 @@ const Styles = StyleSheet.create({
         elevation: 5,
     },
     userName: {
-        fontSize: responsiveFontSize(2.8),
+        fontSize: responsiveFontSize(2.2),
         fontWeight: '700',
-        color: themeColor,
+        color: theme.themeColor,
         marginTop: responsiveScreenHeight(3),
         letterSpacing: 0.5,
     },
@@ -516,33 +587,33 @@ const Styles = StyleSheet.create({
         marginHorizontal: responsiveScreenWidth(5),
     },
     sectionTitle: {
-        fontSize: responsiveFontSize(1.5),
+        fontSize: responsiveFontSize(1.2),
         fontWeight: '700',
-        color: '#8E8E8E',
-        marginBottom: 12,
+        color: theme.secondaryText,
+        marginBottom: 10,
         marginLeft: 4,
         letterSpacing: 0.8,
     },
     menuItem: {
         flexDirection: 'row',
         alignItems: 'center',
-        backgroundColor: '#FFFFFF',
-        paddingVertical: responsiveScreenHeight(1.8),
-        paddingHorizontal: responsiveScreenWidth(4),
+        backgroundColor: theme.cardBackground,
+        paddingVertical: responsiveScreenHeight(1.6),
+        paddingHorizontal: responsiveScreenWidth(3),
         borderRadius: 16,
         marginBottom: 10,
-        shadowColor: '#000',
+        shadowColor: theme.shadow,
         shadowOffset: {
             width: 0,
             height: 2,
         },
-        shadowOpacity: 0.05,
+        shadowOpacity: 0.1,
         shadowRadius: 8,
-        elevation: 2,
+        elevation: 3,
     },
     menuIconContainer: {
-        width: 44,
-        height: 44,
+        width: 42,
+        height: 42,
         borderRadius: 12,
         justifyContent: 'center',
         alignItems: 'center',
@@ -552,18 +623,18 @@ const Styles = StyleSheet.create({
         flex: 1,
     },
     menuTitle: {
-        fontSize: responsiveFontSize(1.85),
+        fontSize: responsiveFontSize(1.8),
         fontWeight: '600',
-        color: '#1A1A1A',
+        color: theme.primaryText,
         marginBottom: 3,
     },
     menuDescription: {
-        fontSize: responsiveFontSize(1.5),
-        color: '#8E8E8E',
+        fontSize: responsiveFontSize(1.3),
+        color: theme.secondaryText,
         fontWeight: '400',
     },
     notificationBadge: {
-        backgroundColor: '#FF3B30',
+        backgroundColor: theme.notificationBadge,
         borderRadius: 12,
         minWidth: 24,
         height: 24,
@@ -578,21 +649,21 @@ const Styles = StyleSheet.create({
         fontWeight: '700',
     },
     faceIdImage: {
-        width: 28,
-        height: 28,
-        resizeMode: 'contain',
+        textAlign: 'center',
+        width: 30,
+        height: 30,
     },
     logoutButton: {
         flexDirection: 'row',
         alignItems: 'center',
         justifyContent: 'center',
-        backgroundColor: '#FFFFFF',
+        backgroundColor: theme.cardBackground,
         marginHorizontal: responsiveScreenWidth(5),
-        marginTop: responsiveScreenHeight(3),
-        paddingVertical: responsiveScreenHeight(1.8),
+        marginTop: responsiveScreenHeight(2),
+        paddingVertical: responsiveScreenHeight(1.6),
         borderRadius: 16,
         gap: 10,
-        shadowColor: '#FF3B30',
+        shadowColor: theme.error,
         shadowOffset: {
             width: 0,
             height: 2,
@@ -601,28 +672,28 @@ const Styles = StyleSheet.create({
         shadowRadius: 8,
         elevation: 3,
         borderWidth: 1,
-        borderColor: '#FF3B3020',
+        borderColor: theme.errorLight,
     },
     logoutText: {
-        color: '#FF3B30',
+        color: theme.error,
         fontSize: responsiveFontSize(1.9),
         fontWeight: '700',
     },
     versionContainer: {
         alignItems: 'center',
-        marginTop: responsiveScreenHeight(3),
+        marginTop: responsiveScreenHeight(2),
         paddingBottom: responsiveScreenHeight(1),
     },
     versionText: {
         fontSize: responsiveFontSize(1.5),
-        color: '#B0B0B0',
+        color: theme.tertiaryText,
         marginBottom: 6,
         fontWeight: '500',
     },
     appNameText: {
         fontSize: responsiveFontSize(1.8),
         fontWeight: '700',
-        color: '#8E8E8E',
+        color: theme.secondaryText,
         letterSpacing: 1.5,
     },
     loadingContainer: {
@@ -633,15 +704,15 @@ const Styles = StyleSheet.create({
         bottom: 0,
         justifyContent: 'center',
         alignItems: 'center',
-        backgroundColor: 'rgba(0, 0, 0, 0.4)',
+        backgroundColor: theme.loadingOverlay,
     },
     loadingCard: {
-        backgroundColor: '#FFFFFF',
+        backgroundColor: theme.cardBackground,
         paddingHorizontal: 40,
         paddingVertical: 30,
         borderRadius: 20,
         alignItems: 'center',
-        shadowColor: '#000',
+        shadowColor: theme.shadow,
         shadowOffset: {
             width: 0,
             height: 4,
@@ -653,16 +724,16 @@ const Styles = StyleSheet.create({
     loadingText: {
         marginTop: 16,
         fontSize: responsiveFontSize(1.8),
-        color: '#1A1A1A',
+        color: theme.primaryText,
         fontWeight: '600',
     },
     modalOverlay: {
         flex: 1,
-        backgroundColor: 'rgba(0, 0, 0, 0.6)',
+        backgroundColor: theme.overlay,
         justifyContent: 'flex-end',
     },
     modalContent: {
-        backgroundColor: '#FFFFFF',
+        backgroundColor: theme.modalBackground,
         borderTopLeftRadius: 28,
         borderTopRightRadius: 28,
         paddingBottom: responsiveScreenHeight(4),
@@ -672,19 +743,19 @@ const Styles = StyleSheet.create({
         paddingTop: 12,
         paddingBottom: 20,
         borderBottomWidth: 1,
-        borderBottomColor: '#F0F0F0',
+        borderBottomColor: theme.divider,
     },
     modalHandle: {
         width: 40,
         height: 4,
-        backgroundColor: '#D0D0D0',
+        backgroundColor: theme.tertiaryText,
         borderRadius: 2,
         marginBottom: 16,
     },
     modalTitle: {
         fontSize: responsiveFontSize(2.1),
         fontWeight: '700',
-        color: '#1A1A1A',
+        color: theme.primaryText,
     },
     modalOptions: {
         paddingHorizontal: responsiveScreenWidth(5),
@@ -694,7 +765,7 @@ const Styles = StyleSheet.create({
     modalOption: {
         flexDirection: 'row',
         alignItems: 'center',
-        backgroundColor: '#F8F8F8',
+        backgroundColor: theme.inputBackground,
         paddingVertical: responsiveScreenHeight(1.8),
         paddingHorizontal: responsiveScreenWidth(4),
         borderRadius: 16,
@@ -713,24 +784,42 @@ const Styles = StyleSheet.create({
     modalOptionTitle: {
         fontSize: responsiveFontSize(1.85),
         fontWeight: '600',
-        color: '#1A1A1A',
+        color: theme.primaryText,
         marginBottom: 3,
     },
     modalOptionSubtitle: {
         fontSize: responsiveFontSize(1.5),
-        color: '#8E8E8E',
+        color: theme.secondaryText,
     },
     modalCancelButton: {
         marginHorizontal: responsiveScreenWidth(5),
         marginTop: 20,
         paddingVertical: responsiveScreenHeight(1.8),
-        backgroundColor: '#F0F0F0',
+        backgroundColor: theme.inputTextBackground,
         borderRadius: 16,
         alignItems: 'center',
     },
     modalCancelText: {
         fontSize: responsiveFontSize(1.85),
         fontWeight: '600',
-        color: '#666666',
+        color: theme.secondaryText,
+    },
+    themeToggleContainer: {
+        flexDirection: 'row',
+        gap: 8,
+    },
+    themeOption: {
+        width: 36,
+        height: 36,
+        borderRadius: 18,
+        backgroundColor: theme.inputBackground,
+        justifyContent: 'center',
+        alignItems: 'center',
+        borderWidth: 2,
+        borderColor: 'transparent',
+    },
+    themeOptionActive: {
+        backgroundColor: theme.themeColor,
+        borderColor: theme.themeColor,
     },
 });

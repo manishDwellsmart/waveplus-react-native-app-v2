@@ -3,6 +3,7 @@ import { View, Text, StyleSheet, TouchableOpacity, Dimensions, StatusBar } from 
 import LinearGradient from 'react-native-linear-gradient';
 import { responsiveFontSize, responsiveScreenHeight, responsiveScreenWidth } from 'react-native-responsive-dimensions';
 import * as Animatable from 'react-native-animatable';
+import { useTheme } from '../utils/ThemeContext';
 
 const THEMECOLOR = '#F47A26';
 const THEMECOLOR_SECONDARY = '#939597';
@@ -12,6 +13,8 @@ const THEMECOLOR_VARIANT2 = '#D66A1F'; // darker variant
 const { width, height } = Dimensions.get('window');
 
 const OnboardingScreen = ({ navigation }) => {
+    const { theme } = useTheme();
+    const styles = createStyles(theme);
     return (
         <View style={styles.container}>
             <StatusBar backgroundColor="#000428" barStyle="light-content" />
@@ -52,7 +55,7 @@ const OnboardingScreen = ({ navigation }) => {
     );
 };
 
-const styles = StyleSheet.create({
+const createStyles = (theme) => StyleSheet.create({
     container: {
         flex: 1,
         backgroundColor: '#000428',
@@ -68,7 +71,7 @@ const styles = StyleSheet.create({
     },
     footer: {
         flex: 1,
-        backgroundColor: '#fff',
+        backgroundColor: theme.cardBackground,
         borderTopLeftRadius: 35,
         borderTopRightRadius: 35,
         paddingVertical: 50,
@@ -81,13 +84,13 @@ const styles = StyleSheet.create({
         letterSpacing: 1.5,
     },
     title: {
-        color: '#05375a',
+        color: theme.primaryText,
         fontSize: responsiveFontSize(3.2),
         fontWeight: 'bold',
         lineHeight: responsiveFontSize(4),
     },
     text: {
-        color: '#6c757d',
+        color: theme.secondaryText,
         marginTop: 18,
         fontSize: responsiveFontSize(1.9),
         lineHeight: responsiveFontSize(2.8),

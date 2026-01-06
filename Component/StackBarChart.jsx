@@ -1,15 +1,5 @@
 import React, { useState } from "react";
-import {
-  View,
-  Text,
-  StyleSheet,
-  Dimensions,
-  Modal,
-  TouchableOpacity,
-  TouchableWithoutFeedback,
-  StatusBar,
-  Platform,
-} from "react-native";
+import { View, Text, StyleSheet, Dimensions, Modal, TouchableOpacity, TouchableWithoutFeedback, StatusBar, Platform } from "react-native";
 import { BarChart } from "react-native-gifted-charts";
 import getEnvVars from "../config/env.js";
 import Ic_eb from "../Images/ic_eb.svg";
@@ -17,6 +7,7 @@ import Ic_dg from "../Images/ic_dg_24.svg";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import * as Animatable from "react-native-animatable";
 import { responsiveScreenHeight } from "react-native-responsive-dimensions";
+import { useTheme } from '../utils/ThemeContext';
 
 const themeColor = getEnvVars().THEMECOLOR;
 const GRIDCOLOR = "#3183cbff";
@@ -44,6 +35,8 @@ const StackBarChart = ({ userdata }) => {
   const [tooltipContent, setTooltipContent] = useState(null);
   const [dimensions, setDimensions] = useState(Dimensions.get('window'));
   const insets = useSafeAreaInsets();
+  const { theme, isDark } = useTheme();
+  const styles = createStyles(theme);
 
   React.useEffect(() => {
     const subscription = Dimensions.addEventListener('change', ({ window }) => {
@@ -194,8 +187,8 @@ const StackBarChart = ({ userdata }) => {
             onPress={(item) => handlePress(item)}
             yAxisThickness={1}
             xAxisThickness={1}
-            yAxisColor="#d2d2d2ff"
-            xAxisColor="#d2d2d2ff"
+            yAxisColor={theme.divider}
+            xAxisColor={theme.divider}
             noOfSections={6}
             maxValue={roundedMaxValue}
             stepValue={100}
@@ -270,14 +263,14 @@ const StackBarChart = ({ userdata }) => {
   );
 };
 
-const styles = StyleSheet.create({
+const createStyles = (theme) => StyleSheet.create({
   main: {
-    backgroundColor: "#FFFFFF",
+    backgroundColor: theme.cardBackground,
     borderRadius: 16,
     alignItems: "center",
     alignSelf: "center",
     elevation: 4,
-    shadowColor: "#000",
+    shadowColor: theme.shadow,
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.1,
     shadowRadius: 8,
@@ -313,21 +306,21 @@ const styles = StyleSheet.create({
   },
 
   legendText: {
-    color: "#666",
+    color: theme.secondaryText,
     fontWeight: "500",
   },
 
   yAxisText: {
-    color: "#666",
+    color: theme.secondaryText,
   },
 
   xAxisText: {
-    color: "#666",
+    color: theme.secondaryText,
     fontWeight: "500",
   },
 
   noDataText: {
-    color: "#999",
+    color: theme.secondaryText,
     marginVertical: 20,
   },
 
@@ -356,13 +349,13 @@ const styles = StyleSheet.create({
   },
 
   tooltipLabel: {
-    color: "#666",
+    color: theme.secondaryText,
     fontWeight: "600",
     marginBottom: 2,
   },
 
   tooltipValue: {
-    color: "#000",
+    color: theme.primaryText,
     fontWeight: "500",
   },
 
@@ -370,14 +363,14 @@ const styles = StyleSheet.create({
     flex: 1,
     justifyContent: "center",
     alignItems: "center",
-    backgroundColor: "rgba(0, 0, 0, 0.5)",
+    backgroundColor: theme.overlay,
   },
 
   modalContent: {
-    backgroundColor: "white",
+    backgroundColor: theme.modalBackground,
     borderRadius: 16,
     elevation: 10,
-    shadowColor: "#000",
+    shadowColor: theme.shadow,
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.3,
     shadowRadius: 12,

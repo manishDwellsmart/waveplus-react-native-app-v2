@@ -19,12 +19,14 @@ import {
 import Up from '../Images/up-arrowsvg.svg';
 import Down from '../Images/down-arrow.svg';
 import RightArrow from '../Images/rightArrow.svg';
+import { useTheme } from '../utils/ThemeContext';
 
 const themeColor = getEnvVars().THEMECOLOR;
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
 
 function Recharge_History(props) {
     const navigation = useNavigation();
+    const { theme, isDark } = useTheme();
     const { rechargeData } = props;
     const [transactionData, setTransactionData] = useState([]);
     const [allTransaction, setAllTransaction] = useState([]);
@@ -87,6 +89,7 @@ function Recharge_History(props) {
     }
 
     const displayData = transactionData.length !== 0 ? transactionData : lastRechargeData;
+    const styles = createStyles(theme);
 
     return (
         <>
@@ -149,7 +152,7 @@ function Recharge_History(props) {
     );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme) => StyleSheet.create({
     mainView: {
         width: '100%',
         marginBottom: 10,
@@ -166,7 +169,7 @@ const styles = StyleSheet.create({
         width: '100%',
     },
     header: {
-        color: '#F97316',
+        color: themeColor || '#F97316',
         fontWeight: '700',
         fontSize: responsiveFontSize(2),
         letterSpacing: -0.3,
@@ -184,7 +187,7 @@ const styles = StyleSheet.create({
     },
     seeAllText: {
         fontSize: responsiveFontSize(1.4),
-        color: '#F97316',
+        color: themeColor || '#F97316',
         letterSpacing: 0.3,
         fontWeight: '700',
         textAlign: 'center',
@@ -195,17 +198,17 @@ const styles = StyleSheet.create({
     },
     cardMain: {
         flexDirection: 'row',
-        backgroundColor: 'white',
+        backgroundColor: theme.cardBackground,
         borderRadius: 18,
         paddingHorizontal: responsiveWidth(2.5),
         paddingVertical: 16,
-        shadowColor: '#000',
+        shadowColor: theme.shadow,
         shadowOffset: { width: 0, height: 4 },
         shadowOpacity: 0.08,
         shadowRadius: 12,
         elevation: 4,
         borderWidth: 1,
-        borderColor: '#E2E8F0',
+        borderColor: theme.border,
         gap: responsiveWidth(1.8),
         justifyContent: 'space-between',
     },
@@ -227,7 +230,7 @@ const styles = StyleSheet.create({
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
-        shadowColor: '#000',
+        shadowColor: theme.shadow,
         shadowOffset: { width: 0, height: 3 },
         shadowOpacity: 0.2,
         shadowRadius: 5,
@@ -246,7 +249,7 @@ const styles = StyleSheet.create({
         flexDirection: 'row',
         alignItems: 'center',
         justifyContent: 'center',
-        backgroundColor: '#F8FAFC',
+        backgroundColor: theme.inputBackground,
         paddingHorizontal: responsiveWidth(1.5),
         paddingVertical: 4,
         borderRadius: 10,
@@ -254,17 +257,17 @@ const styles = StyleSheet.create({
         minWidth: 0,
         maxWidth: '100%',
         borderWidth: 1,
-        borderColor: '#E2E8F0',
+        borderColor: theme.border,
     },
     rupeeSymbol: {
         fontSize: responsiveScreenFontSize(1.3),
         fontWeight: '700',
-        color: '#64748B',
+        color: theme.secondaryText,
         marginRight: 1,
     },
     amtText: {
         textAlign: 'center',
-        color: '#0F172A',
+        color: theme.primaryText,
         fontWeight: '700',
         fontSize: responsiveScreenFontSize(1.3),
         flexShrink: 1,
@@ -279,18 +282,18 @@ const styles = StyleSheet.create({
         width: 56,
         height: 56,
         borderRadius: 28,
-        backgroundColor: '#F1F5F9',
+        backgroundColor: theme.inputBackground,
         alignItems: 'center',
         justifyContent: 'center',
         marginBottom: 10,
         borderWidth: 2,
-        borderColor: '#E2E8F0',
+        borderColor: theme.border,
     },
     emptyIconText: {
         fontSize: 28,
     },
     emptyText: {
-        color: '#94A3B8',
+        color: theme.secondaryText,
         fontSize: responsiveFontSize(1.6),
         fontWeight: '600',
     },

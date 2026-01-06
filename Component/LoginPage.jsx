@@ -23,6 +23,7 @@ import Key from "../Images/key1.svg";
 import User from '../Images/user.svg';
 import { GetDeviceToken } from '../utils/GetDeviceToken';
 import ForgotPassword from './ForgetPassword.jsx';
+import { useTheme } from '../utils/ThemeContext';
 
 const THEMECOLOR = '#F47A26';
 const THEMECOLOR_SECONDARY = '#939597';
@@ -37,6 +38,7 @@ const isSmallDevice = width < 375;
 const isTablet = width >= 768;
 
 function LoginPage() {
+    const { theme } = useTheme();
     const dispatch = useDispatch();
     const navigation = useNavigation();
     var [username, setUsername] = useState('');
@@ -277,6 +279,7 @@ function LoginPage() {
         setForgotPass(false);
     }
 
+    const styles = createStyles(theme);
     return (
         <View style={styles.main}>
             <StatusBar
@@ -416,7 +419,7 @@ function LoginPage() {
     );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme) => StyleSheet.create({
     main: {
         flex: 1,
         backgroundColor: THEMECOLOR,
@@ -451,7 +454,7 @@ const styles = StyleSheet.create({
     },
     formContainer: {
         flex: 1,
-        backgroundColor: '#ffffff',
+        backgroundColor: theme.isDark ? '#1a1a1a' : theme.cardBackground,
         borderTopLeftRadius: 32,
         borderTopRightRadius: 32,
         paddingHorizontal: isTablet ? responsiveScreenWidth(15) : responsiveScreenWidth(6),
@@ -459,9 +462,9 @@ const styles = StyleSheet.create({
         paddingBottom: 40,
         ...Platform.select({
             ios: {
-                shadowColor: '#000',
+                shadowColor: theme.shadow,
                 shadowOffset: { width: 0, height: -4 },
-                shadowOpacity: 0.1,
+                shadowOpacity: theme.isDark ? 0.3 : 0.1,
                 shadowRadius: 12,
             },
             android: {
@@ -475,24 +478,24 @@ const styles = StyleSheet.create({
     inputLabel: {
         fontSize: 14,
         fontWeight: '600',
-        color: THEMECOLOR_SECONDARY,
+        color: theme.secondaryText,
         marginBottom: 8,
         marginLeft: 4,
     },
     inputContainer: {
         flexDirection: 'row',
         alignItems: 'center',
-        backgroundColor: '#f8fafc',
+        backgroundColor: theme.isDark ? '#2a2a2a' : theme.inputBackground,
         borderRadius: 16,
         borderWidth: 2,
-        borderColor: '#e2e8f0',
+        borderColor: theme.isDark ? '#333333' : theme.border,
         paddingHorizontal: 16,
         height: 50,
         ...Platform.select({
             ios: {
-                shadowColor: '#000',
+                shadowColor: theme.shadow,
                 shadowOffset: { width: 0, height: 2 },
-                shadowOpacity: 0.05,
+                shadowOpacity: theme.isDark ? 0.2 : 0.05,
                 shadowRadius: 4,
             },
             android: {
@@ -502,7 +505,7 @@ const styles = StyleSheet.create({
     },
     inputContainerFocused: {
         borderColor: THEMECOLOR,
-        backgroundColor: '#ffffff',
+        backgroundColor: theme.cardBackground,
         ...Platform.select({
             ios: {
                 shadowColor: THEMECOLOR,
@@ -524,7 +527,7 @@ const styles = StyleSheet.create({
     input: {
         flex: 1,
         fontSize: 14,
-        color: THEMECOLOR_SECONDARY,
+        color: theme.primaryText,
         padding: 0,
     },
     eyeIcon: {
@@ -564,7 +567,6 @@ const styles = StyleSheet.create({
                 shadowColor: THEMECOLOR,
                 shadowOffset: { width: 0, height: 4 },
                 shadowOpacity: 0.3,
-                // shadowRadius: 8,
             },
             android: {
                 elevation: 6,
@@ -585,7 +587,7 @@ const styles = StyleSheet.create({
     },
     indicatorContainer: {
         flex: 1,
-        backgroundColor: '#ffffff',
+        backgroundColor: theme.background,
         justifyContent: 'center',
         alignItems: 'center',
     },

@@ -17,6 +17,7 @@ import { updateBalance } from './Redux-toolkit-reducer/updateBalance';
 import getEnvVars from '../config/env.js';
 import LinearGradient from 'react-native-linear-gradient';
 import faceid from '../Images/face2.png';
+import { useTheme } from '../utils/ThemeContext';
 
 const THEMECOLOR = '#F47A26';
 const THEMECOLOR_SECONDARY = '#939597';
@@ -29,6 +30,8 @@ const isSmallDevice = width < 375;
 const isTablet = width >= 768;
 
 export default function Register_Pin() {
+  const { theme } = useTheme();
+  const styles = createStyles(theme);
   const [pin, setPin] = useState(['', '', '', '']);
   const [Cpin, setCPin] = useState(['', '', '', '']);
   const [err, setErr] = useState(null);
@@ -377,7 +380,7 @@ export default function Register_Pin() {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme) => StyleSheet.create({
   main: {
     flex: 1,
     backgroundColor: THEMECOLOR,
@@ -417,7 +420,7 @@ const styles = StyleSheet.create({
   },
   formContainer: {
     flex: 1,
-    backgroundColor: '#ffffff',
+    backgroundColor: theme.isDark ? '#1a1a1a' : theme.cardBackground,
     borderTopLeftRadius: 32,
     borderTopRightRadius: 32,
     paddingHorizontal: isTablet
@@ -427,9 +430,9 @@ const styles = StyleSheet.create({
     paddingBottom: 30,
     ...Platform.select({
       ios: {
-        shadowColor: '#000',
+        shadowColor: theme.shadow,
         shadowOffset: { width: 0, height: -4 },
-        shadowOpacity: 0.1,
+        shadowOpacity: theme.isDark ? 0.3 : 0.1,
         shadowRadius: 12,
       },
       android: {
@@ -468,23 +471,23 @@ const styles = StyleSheet.create({
     width: '100%',
     height: '100%',
     borderWidth: 2,
-    borderColor: '#e2e8f0',
+    borderColor: theme.isDark ? '#333333' : theme.border,
     borderRadius: isTablet ? 20 : 16,
     textAlign: 'center',
     fontSize: isTablet ? 25 : 22,
     fontWeight: 'bold',
     color: 'transparent',
-    backgroundColor: '#f8fafc',
-    shadowColor: '#000',
+    backgroundColor: theme.isDark ? '#2a2a2a' : theme.inputBackground,
+    shadowColor: theme.shadow,
     shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.05,
+    shadowOpacity: theme.isDark ? 0.2 : 0.05,
     shadowRadius: 4,
     elevation: 2,
   },
   pinInputFilled: {
     borderColor: THEMECOLOR,
     borderWidth: 2,
-    backgroundColor: '#ffffff',
+    backgroundColor: theme.cardBackground,
     ...Platform.select({
       ios: {
         shadowColor: THEMECOLOR,
@@ -566,7 +569,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 15,
   },
   modalContent: {
-    backgroundColor: '#ffffff',
+    backgroundColor: theme.cardBackground,
     borderRadius: 24,
     padding: isTablet ? 32 : 22,
     alignItems: 'center',
@@ -574,7 +577,7 @@ const styles = StyleSheet.create({
     maxWidth: isTablet ? 500 : 360,
     ...Platform.select({
       ios: {
-        shadowColor: '#000',
+        shadowColor: theme.shadow,
         shadowOffset: { width: 0, height: 10 },
         shadowOpacity: 0.3,
         shadowRadius: 20,
@@ -587,20 +590,20 @@ const styles = StyleSheet.create({
   modalTitle: {
     fontSize: isTablet ? responsiveFontSize(3) : responsiveFontSize(2.5),
     fontWeight: '700',
-    color: '#1e293b',
+    color: theme.primaryText,
     marginBottom: 8,
     textAlign: 'center',
   },
   modalSubtitle: {
     fontSize: responsiveFontSize(1.8),
-    color: '#64748b',
+    color: theme.secondaryText,
     textAlign: 'center',
     marginBottom: 20,
   },
   biometricButton: {
     padding: 15,
     borderRadius: 20,
-    backgroundColor: '#f8fafc',
+    backgroundColor: theme.inputBackground,
     marginBottom: 25,
     width: isTablet ? 130 : 110,
     height: isTablet ? 130 : 110,
@@ -646,12 +649,12 @@ const styles = StyleSheet.create({
   skipButton: {
     paddingVertical: 10,
     alignItems: 'center',
-    backgroundColor: '#f1f5f9',
+    backgroundColor: theme.inputBackground,
     borderRadius: 16,
   },
   skipText: {
     fontSize: responsiveFontSize(2),
     fontWeight: '600',
-    color: '#64748b',
+    color: theme.secondaryText,
   },
 });

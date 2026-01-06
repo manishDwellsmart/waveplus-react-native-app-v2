@@ -16,6 +16,7 @@ import ReactNativeBiometrics, { FaceID, TouchID, Biometrics } from 'react-native
 import LinearGradient from 'react-native-linear-gradient';
 import faceid from '../Images/face2.png';
 import { Image } from 'react-native';
+import { useTheme } from '../utils/ThemeContext';
 
 const THEMECOLOR = '#F47A26';
 const THEMECOLOR_SECONDARY = '#939597';
@@ -31,6 +32,8 @@ const isSmallDevice = width < 375;
 const isTablet = width >= 768;
 
 export default function Login_Pin() {
+  const { theme } = useTheme();
+  const styles = createStyles(theme);
   const dispatch = useDispatch();
   const [pin, setPin] = useState(['', '', '', '']);
   const [err, setErr] = useState(null);
@@ -320,7 +323,7 @@ export default function Login_Pin() {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme) => StyleSheet.create({
   main: {
     flex: 1,
     backgroundColor: THEMECOLOR,
@@ -329,7 +332,7 @@ const styles = StyleSheet.create({
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
-    backgroundColor: '#ffffff',
+    backgroundColor: theme.background,
   },
   loadingText: {
     marginTop: 16,
@@ -374,7 +377,7 @@ const styles = StyleSheet.create({
   },
   formContainer: {
     flex: 1,
-    backgroundColor: '#ffffff',
+    backgroundColor: theme.isDark ? '#1a1a1a' : theme.cardBackground,
     borderTopLeftRadius: 32,
     borderTopRightRadius: 32,
     paddingHorizontal: isTablet ? responsiveScreenWidth(15) : responsiveScreenWidth(6),
@@ -382,9 +385,9 @@ const styles = StyleSheet.create({
     paddingBottom: 40,
     ...Platform.select({
       ios: {
-        shadowColor: '#000',
+        shadowColor: theme.shadow,
         shadowOffset: { width: 0, height: -4 },
-        shadowOpacity: 0.1,
+        shadowOpacity: theme.isDark ? 0.3 : 0.1,
         shadowRadius: 12,
       },
       android: {
@@ -412,23 +415,23 @@ const styles = StyleSheet.create({
     width: '100%',
     height: '100%',
     borderWidth: 2,
-    borderColor: '#e2e8f0',
+    borderColor: theme.isDark ? '#333333' : theme.border,
     borderRadius: isTablet ? 20 : 16,
     textAlign: 'center',
     fontSize: isTablet ? 28 : 24,
     fontWeight: 'bold',
     color: 'transparent',
-    backgroundColor: '#f8fafc',
-    shadowColor: '#000',
+    backgroundColor: theme.isDark ? '#2a2a2a' : theme.inputBackground,
+    shadowColor: theme.shadow,
     shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.05,
+    shadowOpacity: theme.isDark ? 0.2 : 0.05,
     shadowRadius: 4,
     elevation: 2,
   },
   pinInputFilled: {
     borderColor: THEMECOLOR,
     borderWidth: 2,
-    backgroundColor: '#ffffff',
+    backgroundColor: theme.cardBackground,
     ...Platform.select({
       ios: {
         shadowColor: THEMECOLOR,

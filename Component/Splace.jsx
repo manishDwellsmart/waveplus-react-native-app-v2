@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 const { View, Image, StatusBar, Text, Pressable, Linking, Platform, Alert, StyleSheet } = require('react-native');
 import { getFromSharedPref, removeFromSharedPref } from './ApiService';
 
-import WavePlusLogo from '../Images/waveplus_svg.svg';
+import Waveplus from '../Images/Waveplus.png';
 import DeviceInfo from 'react-native-device-info';
 import firestore from '@react-native-firebase/firestore';
 import messaging from '@react-native-firebase/messaging';
@@ -11,10 +11,13 @@ import getEnvVars from '../config/env';
 import UpdateImage from '../Images/updateImage.jpg';
 import * as Animatable from 'react-native-animatable';
 import { NotificationManager } from '../utils/NotificationManager';
+import { useTheme } from '../utils/ThemeContext';
 
 const themeColor = getEnvVars().THEMECOLOR;
 
 const Splace = ({ navigation }) => {
+  const { theme } = useTheme();
+  const styles = createStyles(theme);
   const [updateAvailable, setUpdateAvailable] = useState(false);
 
   useEffect(() => {
@@ -133,7 +136,7 @@ const Splace = ({ navigation }) => {
         </View>
       ) : (
         <View style={styles.splashMain}>
-          <StatusBar backgroundColor={'white'} barStyle={'dark-content'} />
+          <StatusBar backgroundColor={theme.background} barStyle={theme.statusBarStyle} />
           <Animatable.View
             animation={{
               0: {
@@ -164,8 +167,9 @@ const Splace = ({ navigation }) => {
               iterationCount="infinite"
               duration={2500}
               delay={1200}
-              easing="ease-in-out">
-              <WavePlusLogo />
+              easing="ease-in-out"
+              style={styles.logoContainer}>
+              <Image source={Waveplus} style={styles.logoImage} resizeMode="contain" />
             </Animatable.View>
           </Animatable.View>
         </View>
@@ -176,12 +180,12 @@ const Splace = ({ navigation }) => {
 
 export default Splace;
 
-const styles = StyleSheet.create({
+const createStyles = (theme) => StyleSheet.create({
   updateMainView: {
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
-    backgroundColor: 'white',
+    backgroundColor: theme.background,
   },
   image: {
     height: responsiveScreenHeight(40),
@@ -193,14 +197,13 @@ const styles = StyleSheet.create({
     fontSize: responsiveFontSize(3),
     fontWeight: '700',
     letterSpacing: 1,
-    color: 'black',
+    color: theme.primaryText,
   },
   pleaseUpdateText: {
-    color: 'gray',
+    color: theme.secondaryText,
     marginBottom: 20,
     marginTop: 5,
     letterSpacing: 0.7,
-    color: 'gray',
   },
   btnView: {
     backgroundColor: themeColor,
@@ -218,6 +221,14 @@ const styles = StyleSheet.create({
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
-    backgroundColor: 'white',
+    backgroundColor: theme.background,
+  },
+  logoContainer: {
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  logoImage: {
+    width: responsiveScreenWidth(85),
+    height: responsiveScreenHeight(8),
   },
 });
