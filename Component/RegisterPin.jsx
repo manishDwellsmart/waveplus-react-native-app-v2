@@ -390,7 +390,7 @@ const createStyles = (theme) => StyleSheet.create({
     paddingTop:
       Platform.OS === 'ios'
         ? responsiveScreenHeight(8)
-        : responsiveScreenHeight(10),
+        : responsiveScreenHeight(11),
   },
   headerSection: {
     alignItems: 'center',
@@ -426,7 +426,7 @@ const createStyles = (theme) => StyleSheet.create({
     paddingHorizontal: isTablet
       ? responsiveScreenWidth(15)
       : responsiveScreenWidth(6),
-    paddingTop: isTablet ? 40 : 30,
+    paddingTop: isTablet ? 60 : 40,
     paddingBottom: 30,
     ...Platform.select({
       ios: {

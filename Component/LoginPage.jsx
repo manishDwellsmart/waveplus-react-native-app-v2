@@ -90,27 +90,28 @@ function LoginPage() {
     useEffect(() => {
         // Clear authentication keys
         removeFromSharedPref('authKey');
+        // removeFromSharedPref('mPin');
         removeFromSharedPref('fingerprintRegistered');
-        const accountSpecificKeys = [
-            'lastDG',
-            'lastGrid',
-            'lastvphaseR',
-            'lastvphaseY',
-            'lastvphaseB',
-            'cPhaseR',
-            'cPhaseY',
-            'cPhaseB',
-            'runningLoad',
-            'lastReadingTime',
-            'relayStatus',
-            'lastEnergySource',
-        ];
+        // const accountSpecificKeys = [
+        //     'lastDG',
+        //     'lastGrid',
+        //     'lastvphaseR',
+        //     'lastvphaseY',
+        //     'lastvphaseB',
+        //     'cPhaseR',
+        //     'cPhaseY',
+        //     'cPhaseB',
+        //     'runningLoad',
+        //     'lastReadingTime',
+        //     'relayStatus',
+        //     'lastEnergySource',
+        // ];
 
-        AsyncStorage.multiRemove(accountSpecificKeys).then(() => {
-            console.log('Previous account data cleared from AsyncStorage');
-        }).catch(error => {
-            console.error('Error clearing previous account data:', error);
-        });
+        // AsyncStorage.multiRemove(accountSpecificKeys).then(() => {
+        //     console.log('Previous account data cleared from AsyncStorage');
+        // }).catch(error => {
+        //     console.error('Error clearing previous account data:', error);
+        // });
     }, [])
 
     const getValidDeviceToken = async (retries = 3, delay = 1000) => {
@@ -205,23 +206,23 @@ function LoginPage() {
                     await setAuthKey(response.authKey);
                     await putInSharedPref(refreshTokenKey, response.refreshToken.trim());
 
-                    const accountSpecificKeys = [
-                        'lastDG',
-                        'lastGrid',
-                        'lastvphaseR',
-                        'lastvphaseY',
-                        'lastvphaseB',
-                        'cPhaseR',
-                        'cPhaseY',
-                        'cPhaseB',
-                        'runningLoad',
-                        'lastReadingTime',
-                        'relayStatus',
-                        'lastEnergySource',
-                    ];
+                    // const accountSpecificKeys = [
+                    //     'lastDG',
+                    //     'lastGrid',
+                    //     'lastvphaseR',
+                    //     'lastvphaseY',
+                    //     'lastvphaseB',
+                    //     'cPhaseR',
+                    //     'cPhaseY',
+                    //     'cPhaseB',
+                    //     'runningLoad',
+                    //     'lastReadingTime',
+                    //     'relayStatus',
+                    //     'lastEnergySource',
+                    // ];
 
-                    await AsyncStorage.multiRemove(accountSpecificKeys);
-                    console.log('Previous account live data cleared after successful login');
+                    // await AsyncStorage.multiRemove(accountSpecificKeys);
+                    // console.log('Previous account live data cleared after successful login');
 
                     if (mpin) {
                         navigation.replace('Login_Pin');
@@ -433,7 +434,7 @@ const createStyles = (theme) => StyleSheet.create({
     linearGradient: {
         flex: 1,
         minHeight: '100%',
-        paddingTop: Platform.OS === 'ios' ? 60 : 70,
+        paddingTop: Platform.OS === 'ios' ? 60 : 90,
     },
     headerSection: {
         alignItems: 'center',
@@ -458,7 +459,7 @@ const createStyles = (theme) => StyleSheet.create({
         borderTopLeftRadius: 32,
         borderTopRightRadius: 32,
         paddingHorizontal: isTablet ? responsiveScreenWidth(15) : responsiveScreenWidth(6),
-        paddingTop: isTablet ? 50 : 35,
+        paddingTop: isTablet ? 60 : 40,
         paddingBottom: 40,
         ...Platform.select({
             ios: {

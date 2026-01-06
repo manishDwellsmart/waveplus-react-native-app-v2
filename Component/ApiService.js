@@ -69,7 +69,7 @@ export async function putInSharedPref(key, value) {
 
 export async function removeFromSharedPref(key) {
   try {
-    await Keychain.resetInternetCredentials(key);
+    await Keychain.resetInternetCredentials({ server: key });
   } catch (error) {
     console.error('Error removing data:', error);
   }

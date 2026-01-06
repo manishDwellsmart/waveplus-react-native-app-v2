@@ -324,7 +324,6 @@ function AppNavigator() {
                 headerTitleStyle: {
                   fontWeight: 'bold',
                   fontSize: responsiveFontSize(2.3),
-                  color: theme.primaryText,
                 },
                 headerRight: () => (
                   <Pressable

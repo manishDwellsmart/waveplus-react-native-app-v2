@@ -12,12 +12,15 @@ const lightTheme = {
     modalBackground: '#FFFFFF',
     inputBackground: '#F8F8F8',
     inputTextBackground: '#F8F8F8',
+    paybackground: '#D1D5DB',
+    totalAmountbackground: '#e8f5e9',
 
     // Text colors
     primaryText: '#1A1A1A',
     secondaryText: '#8E8E8E',
     tertiaryText: '#B0B0B0',
     invertedText: '#FFFFFF',
+    totalAmounttext: '#2e7d32',
 
     // UI elements
     border: '#E5E5E5',
@@ -60,13 +63,18 @@ const darkTheme = {
     cardBackground: '#1E1E1E',
     modalBackground: '#2C2C2C',
     inputBackground: '#2C2C2C',
-    inputTextBackground: '#5e5e5eff',
+    inputTextBackground: '#444040ac',
+    // errorbackground: '#dc0d0d31',
+    paybackground: '#7a7a7ab0', 
+    totalAmountbackground: '#233523b0',
+
 
     // Text colors
     primaryText: '#FFFFFF',
     secondaryText: '#B0B0B0',
     tertiaryText: '#8E8E8E',
     invertedText: '#1A1A1A',
+    totalAmounttext: '#52a759ff',
 
     // UI elements
     border: '#2C2C2C',

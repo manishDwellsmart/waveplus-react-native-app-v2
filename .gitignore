@@ -33,7 +33,12 @@ local.properties
 .cxx/
 *.keystore
 !debug.keystore
+*.jks
 .kotlin/
+android/gradle/caches/
+android/gradle/daemon/
+android/gradle/native/
+android/gradle/wrapper/dists/
 
 # node.js
 #

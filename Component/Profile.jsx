@@ -577,7 +577,7 @@ const createStyles = (theme) => StyleSheet.create({
         elevation: 5,
     },
     userName: {
-        fontSize: responsiveFontSize(2.2),
+        fontSize: responsiveFontSize(2.3),
         fontWeight: '700',
         color: theme.themeColor,
         marginTop: responsiveScreenHeight(3),
@@ -586,14 +586,14 @@ const createStyles = (theme) => StyleSheet.create({
     menuSection: {
         marginHorizontal: responsiveScreenWidth(5),
     },
-    sectionTitle: {
-        fontSize: responsiveFontSize(1.2),
-        fontWeight: '700',
-        color: theme.secondaryText,
-        marginBottom: 10,
-        marginLeft: 4,
-        letterSpacing: 0.8,
-    },
+    // sectionTitle: {
+    //     fontSize: responsiveFontSize(1.4),
+    //     fontWeight: '700',
+    //     color: theme.secondaryText,
+    //     marginBottom: 10,
+    //     marginLeft: 4,
+    //     letterSpacing: 0.8,
+    // },
     menuItem: {
         flexDirection: 'row',
         alignItems: 'center',
@@ -623,13 +623,13 @@ const createStyles = (theme) => StyleSheet.create({
         flex: 1,
     },
     menuTitle: {
-        fontSize: responsiveFontSize(1.8),
+        fontSize: responsiveFontSize(2),
         fontWeight: '600',
         color: theme.primaryText,
         marginBottom: 3,
     },
     menuDescription: {
-        fontSize: responsiveFontSize(1.3),
+        fontSize: responsiveFontSize(1.5),
         color: theme.secondaryText,
         fontWeight: '400',
     },
@@ -765,7 +765,7 @@ const createStyles = (theme) => StyleSheet.create({
     modalOption: {
         flexDirection: 'row',
         alignItems: 'center',
-        backgroundColor: theme.inputBackground,
+        backgroundColor: theme.inputTextBackground,
         paddingVertical: responsiveScreenHeight(1.8),
         paddingHorizontal: responsiveScreenWidth(4),
         borderRadius: 16,

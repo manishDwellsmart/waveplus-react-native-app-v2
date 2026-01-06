@@ -668,7 +668,7 @@ const createStyles = (theme) => StyleSheet.create({
     fontWeight: '600',
   },
   totalChargesContainer: {
-    backgroundColor: '#e8f5e9',
+    backgroundColor: theme.totalAmountbackground,
     padding: 10,
     borderRadius: 6,
     flexDirection: 'row',
@@ -677,13 +677,13 @@ const createStyles = (theme) => StyleSheet.create({
   },
   totalLabel: {
     fontSize: 12,
-    color: '#2e7d32',
+    color: theme.totalAmounttext,
     fontWeight: '600',
   },
   totalAmount: {
     fontSize: 13,
     fontWeight: 'bold',
-    color: '#1b5e20',
+    color: theme.totalAmounttext,
   },
   divider: {
     height: 1,

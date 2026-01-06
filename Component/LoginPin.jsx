@@ -285,7 +285,7 @@ export default function Login_Pin() {
             </Animatable.View>
 
             {/* Biometric Button */}
-            {showBiometric && (
+            {/* {showBiometric && (
               <Animatable.View
                 animation={'fadeIn'}
                 duration={1000}
@@ -315,7 +315,7 @@ export default function Login_Pin() {
                   </LinearGradient>
                 </TouchableOpacity>
               </Animatable.View>
-            )}
+            )} */}
           </View>
         </LinearGradient>
       )}
@@ -381,7 +381,7 @@ const createStyles = (theme) => StyleSheet.create({
     borderTopLeftRadius: 32,
     borderTopRightRadius: 32,
     paddingHorizontal: isTablet ? responsiveScreenWidth(15) : responsiveScreenWidth(6),
-    paddingTop: isTablet ? 50 : 40,
+    paddingTop: isTablet ? 70 : 60,
     paddingBottom: 40,
     ...Platform.select({
       ios: {
@@ -483,40 +483,40 @@ const createStyles = (theme) => StyleSheet.create({
     fontSize: responsiveFontSize(1.8),
     fontWeight: '600',
   },
-  biometricSection: {
-    alignItems: 'center',
-    marginTop: isTablet ? 30 : 20,
-  },
-  biometricButton: {
-    borderRadius: 16,
-    overflow: 'hidden',
-    width: isTablet ? responsiveScreenWidth(50) : '100%',
-    maxWidth: isTablet ? 400 : 320,
-    height: isTablet ? 60 : 50,
-    ...Platform.select({
-      ios: {
-        shadowColor: THEMECOLOR,
-        shadowOffset: { width: 0, height: 4 },
-        shadowOpacity: 0.3,
-        shadowRadius: 8,
-      },
-      android: {
-        elevation: 6,
-      },
-    }),
-  },
-  biometricGradient: {
-    flex: 1,
-    height: '100%',
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  biometricText: {
-    marginLeft: 12,
-    color: '#ffffff',
-    fontSize: isTablet ? responsiveFontSize(2.2) : responsiveFontSize(2),
-    fontWeight: '700',
-    letterSpacing: 0.5,
-  },
+  // biometricSection: {
+  //   alignItems: 'center',
+  //   marginTop: isTablet ? 30 : 20,
+  // },
+  // biometricButton: {
+  //   borderRadius: 16,
+  //   overflow: 'hidden',
+  //   width: isTablet ? responsiveScreenWidth(50) : '100%',
+  //   maxWidth: isTablet ? 400 : 320,
+  //   height: isTablet ? 60 : 50,
+  //   ...Platform.select({
+  //     ios: {
+  //       shadowColor: THEMECOLOR,
+  //       shadowOffset: { width: 0, height: 4 },
+  //       shadowOpacity: 0.3,
+  //       shadowRadius: 8,
+  //     },
+  //     android: {
+  //       elevation: 6,
+  //     },
+  //   }),
+  // },
+  // biometricGradient: {
+  //   flex: 1,
+  //   height: '100%',
+  //   flexDirection: 'row',
+  //   alignItems: 'center',
+  //   justifyContent: 'center',
+  // },
+  // biometricText: {
+  //   marginLeft: 12,
+  //   color: '#ffffff',
+  //   fontSize: isTablet ? responsiveFontSize(2.2) : responsiveFontSize(2),
+  //   fontWeight: '700',
+  //   letterSpacing: 0.5,
+  // },
 });

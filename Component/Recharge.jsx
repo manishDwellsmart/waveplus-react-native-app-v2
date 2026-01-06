@@ -835,7 +835,7 @@ const createStyles = (theme) => StyleSheet.create({
         elevation: 6,
     },
     rechargeBtnDisabled: {
-        backgroundColor: '#D1D5DB',
+        backgroundColor: theme.paybackground,
         shadowOpacity: 0,
         elevation: 0,
     },
