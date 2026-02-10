@@ -170,12 +170,12 @@ function Transactions({ route }) {
                                                 {
                                                     color: item.txnType === 'Recharge' || item.txnType === 'Credit'
                                                         ? '#36AE7C'
-                                                        : '#D82148'
+                                                        : '#36AE7C'
                                                 }
                                             ]}>
                                                 {item.txnType === 'Recharge' || item.txnType === 'Credit'
-                                                    ? '+₹' + item.txnAmt
-                                                    : '-₹' + item.txnAmt}
+                                                    ? '+ ₹' + item.txnAmt
+                                                    : '- ₹' + item.txnAmt}
                                             </Text>
                                             <Pressable
                                                 onPress={() => {

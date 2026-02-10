@@ -3,6 +3,9 @@ import React
 import React_RCTAppDelegate
 import ReactAppDependencyProvider
 import UserNotifications
+import BackgroundTasks
+
+
 
 import Firebase
 import FirebaseMessaging
@@ -20,6 +23,13 @@ class AppDelegate: UIResponder, UIApplicationDelegate, UNUserNotificationCenterD
   ) -> Bool {
     FirebaseApp.configure()
     
+    BGTaskScheduler.shared.register(
+    forTaskWithIdentifier: "com.dwellsmart.waveplus.background.refresh",
+    using: nil
+  ) { task in
+    task.setTaskCompleted(success: true)
+  }
+
     // Set up push notifications
     UNUserNotificationCenter.current().delegate = self
     Messaging.messaging().delegate = self

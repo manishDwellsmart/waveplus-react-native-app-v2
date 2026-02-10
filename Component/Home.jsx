@@ -279,13 +279,13 @@ function Home(props) {
           <View style={Styles.readingBadge}>
             <Ic_eb stroke={GRIDCOLOR} width={16} height={16} />
             <Text style={Styles.readingText}>
-              {userData?.entityObject?.customer?.accountId?.lastGridReading ?? 0}k
+              {userData?.entityObject?.customer?.accountId?.lastGridReading ?? 0} k
             </Text>
           </View>
           <View style={[Styles.readingBadge, { backgroundColor: '#FEF3C7' }]}>
             <Ic_dg fill={DGCOLOR} stroke={DGCOLOR} width={16} height={16} />
             <Text style={Styles.readingText}>
-              {userData?.entityObject?.customer?.accountId?.lastDgReading ?? 0}k
+              {userData?.entityObject?.customer?.accountId?.lastDgReading ?? 0} k
             </Text>
           </View>
         </View>
@@ -322,7 +322,6 @@ function Home(props) {
                   {Refreshbalance === null ? balance : Refreshbalance}
                 </Text>
               </View>
-              <View style={Styles.balanceDecorator} />
             </Animatable.View>
 
             {/* Consumption Trend Section */}
@@ -589,7 +588,7 @@ const createStyles = (theme) => StyleSheet.create({
     overflow: 'hidden',
   },
   walletLabel: {
-    fontSize: 15,
+    fontSize: 18,
     fontWeight: '600',
     color: theme.secondaryText,
     letterSpacing: 0.5,
@@ -599,26 +598,16 @@ const createStyles = (theme) => StyleSheet.create({
     alignItems: 'center',
   },
   currencySymbol: {
-    fontSize: 25,
+    fontSize: 24,
     fontWeight: '800',
     color: themeColor || '#F97316',
     marginRight: 4,
   },
   balanceAmount: {
-    fontSize: 25,
+    fontSize: 24,
     fontWeight: '800',
     color: theme.primaryText,
     letterSpacing: -0.5,
-  },
-  balanceDecorator: {
-    position: 'absolute',
-    right: -20,
-    top: -20,
-    width: 100,
-    height: 100,
-    backgroundColor: themeColor || '#F97316',
-    opacity: 0.05,
-    borderRadius: 50,
   },
   trendSection: {
     backgroundColor: theme.cardBackground,

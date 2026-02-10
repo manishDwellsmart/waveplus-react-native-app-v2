@@ -285,7 +285,7 @@ export default function Login_Pin() {
             </Animatable.View>
 
             {/* Biometric Button */}
-            {/* {showBiometric && (
+            {showBiometric && (
               <Animatable.View
                 animation={'fadeIn'}
                 duration={1000}
@@ -300,7 +300,7 @@ export default function Login_Pin() {
                     start={{ x: 0, y: 0 }}
                     end={{ x: 1, y: 0 }}
                     style={styles.biometricGradient}>
-                    {biometryType === FaceID ? (
+                    {/* {biometryType === FaceID ? (
                       <Image source={faceid} style={{ width: isTablet ? 28 : 24, height: isTablet ? 28 : 24, tintColor: '#ffffff' }} />
                     ) : (
                       <FontAwesomeIcon
@@ -308,14 +308,14 @@ export default function Login_Pin() {
                         size={isTablet ? 28 : 24}
                         icon={faFingerprint}
                       />
-                    )}
-                    <Text style={styles.biometricText}>
+                    )} */}
+                    {/* <Text style={styles.biometricText}>
                       Use {biometryType === FaceID ? 'Face ID' : biometryType === TouchID ? 'Touch ID' : 'Biometric'}
-                    </Text>
+                    </Text> */}
                   </LinearGradient>
                 </TouchableOpacity>
               </Animatable.View>
-            )} */}
+            )}
           </View>
         </LinearGradient>
       )}

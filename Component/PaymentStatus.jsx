@@ -21,6 +21,7 @@ dayjs.extend(localizedFormat);
 
 themeColor = getEnvVars().THEMECOLOR;
 PG_STATUS = getEnvVars.apply().PG_STATUS;
+const PENDING_STATUSES = ['awaited', 'pending'];
 
 function PaymentStatus({ route }) {
   const { responseData } = route.params;
@@ -29,12 +30,14 @@ function PaymentStatus({ route }) {
   );
 
   const [data, setData] = useState([]);
-
   useEffect(() => {
     if (responseData) {
       setData(responseData)
     }
   }, [])
+
+  const isPending = data.message === 'failed' && data.entityObject?.reason &&
+    PENDING_STATUSES.includes(data.entityObject.reason.toLowerCase());
 
   const dispatch = useDispatch();
   const navigation = useNavigation();
@@ -77,7 +80,6 @@ function PaymentStatus({ route }) {
     {
       field: 'Gateway Txn Id',
       value: data.entityObject ? data.entityObject.gatewaytxnid : 'N/A'
-
     },
 
     {
@@ -87,31 +89,21 @@ function PaymentStatus({ route }) {
 
     {
       field: 'Pre Balance',
-      value:
-        data.message === PG_STATUS
-          ? '₹' + data.entityObject.prevBalance
-          : null,
+      value: data.message === PG_STATUS ? '₹' + data.entityObject.prevBalance : null,
     },
 
     {
       field: 'Bank Ref No',
-      value:
-        data.message === PG_STATUS
-          ? data.entityObject.bankRefNum
-          : null,
+      value: data.message === PG_STATUS ? data.entityObject.bankRefNum : null,
     },
 
     {
       field: 'Payment Mode',
-      value:
-        data.message === PG_STATUS
-          ? data.entityObject.paymentMode
-          : null,
+      value: data.message === PG_STATUS ? data.entityObject.paymentMode : null,
     },
 
     {
       field: 'Reason',
-
       value: data.message !== PG_STATUS && data.entityObject ? data.entityObject.reason : null,
     },
   ];
@@ -123,26 +115,37 @@ function PaymentStatus({ route }) {
 
         {/* Header with Gradient */}
         <LinearGradient
-          colors={data.message === PG_STATUS ? ['#4CAF50', '#66BB6A'] : ['#F44336', '#EF5350']}
+          colors={data.message === PG_STATUS ? ['#4CAF50', '#66BB6A'] : isPending ? ['#FF9800', '#FFB74D']
+            : ['#F44336', '#EF5350']
+          }
           style={styles.headerGradient}
           start={{ x: 0, y: 0 }}
           end={{ x: 1, y: 1 }}
         >
           <View style={styles.iconView}>
             <LottieView
-              source={
-                responseData.message === PG_STATUS
-                  ? require('../Images/successfully-done.json')
-                  : require('../Images/failed_cross.json')
-              }
+              source={responseData.message === PG_STATUS ? require('../Images/successfully-done.json')
+                : isPending ? require('../Images/loading_animation.json')
+                  : require('../Images/failed_cross.json')}
               loop
               autoPlay
               style={styles.lottieAnimation}
             />
 
             <Text style={styles.statusText}>
-              {data.message === PG_STATUS ? 'Recharge Successful' : 'Recharge Failed'}
+              {data.message === PG_STATUS ? 'Recharge Successful' : isPending ?
+                'Your recharge is in progress' : 'Recharge Failed'}
             </Text>
+
+            {isPending && (
+              <View style={styles.subStatusContainer}>
+                <MaterialCommunityIcons name="information-outline" size={20} color="white" style={styles.subStatusIcon} />
+                <Text style={styles.subStatusText}>
+                  We will notify you once the recharge is successful.{"\n"}
+                  You can check the status in Recharge Screen after some time
+                </Text>
+              </View>
+            )}
           </View>
         </LinearGradient>
 
@@ -224,6 +227,19 @@ const styles = StyleSheet.create({
     fontSize: responsiveFontSize(1.8),
     // marginTop: 5,
     textAlign: 'center',
+    flex: 1,
+  },
+  subStatusContainer: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    justifyContent: 'center',
+    marginTop: 10,
+    paddingHorizontal: 20,
+    paddingBottom: 10,
+  },
+  subStatusIcon: {
+    marginRight: 8,
+    marginTop: 3,
   },
   detailsCard: {
     backgroundColor: 'white',

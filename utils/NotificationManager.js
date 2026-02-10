@@ -3,6 +3,11 @@ import { Platform, DeviceEventEmitter } from 'react-native';
 import messaging from '@react-native-firebase/messaging';
 import dayjs from 'dayjs';
 
+// Conditionally import PushNotificationIOS only on iOS to avoid NativeEventEmitter errors on Android
+const PushNotificationIOS = Platform.OS === 'ios'
+    ? require('@react-native-community/push-notification-ios').default
+    : null;
+
 const STORAGE_KEY = 'USER_NOTIFICATIONS';
 const PENDING_NAVIGATION_KEY = 'PENDING_NOTIFICATION_NAVIGATION';
 const AUTO_DELETE_SETTING_KEY = 'AUTO_DELETE_NOTIFICATIONS_ENABLED';
@@ -13,9 +18,10 @@ export const NotificationManager = {
     updateAppIconBadge: async (count) => {
         if (Platform.OS === 'ios') {
             try {
-                await messaging().setBadgeCount(count);
+                PushNotificationIOS.setApplicationIconBadgeNumber(count);
+                console.log(`✅ [NotificationManager] Badge count set to: ${count}`);
             } catch (error) {
-                console.error('Error setting badge count:', error);
+                console.error('❌ [NotificationManager] Error setting badge count:', error);
             }
         }
     },

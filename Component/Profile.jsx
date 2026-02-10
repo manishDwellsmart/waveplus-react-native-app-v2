@@ -213,7 +213,7 @@ function Profile({ route, responseData: propResponseData }) {
                 contentContainerStyle={Styles.scrollContent}
             >
                 <View style={Styles.headerCard}>
-                    <View style={Styles.gradientOverlay} />
+                    {/* <View style={Styles.gradientOverlay} /> */}
 
                     <TouchableOpacity onPress={showEditMenu} activeOpacity={0.8}>
                         <View style={Styles.profileContainer}>
@@ -528,14 +528,14 @@ const createStyles = (theme) => StyleSheet.create({
         // shadowRadius: 12,
         elevation: 8,
     },
-    gradientOverlay: {
-        position: 'absolute',
-        top: 0,
-        left: 0,
-        right: 0,
-        height: '60%',
-        backgroundColor: `${theme.themeColor}08`,
-    },
+    // gradientOverlay: {
+    //     position: 'absolute',
+    //     top: 0,
+    //     left: 0,
+    //     right: 0,
+    //     height: '60%',
+    //     backgroundColor: `${theme.themeColor}08`,
+    // },
     profileContainer: {
         position: 'relative',
     },
@@ -586,14 +586,6 @@ const createStyles = (theme) => StyleSheet.create({
     menuSection: {
         marginHorizontal: responsiveScreenWidth(5),
     },
-    // sectionTitle: {
-    //     fontSize: responsiveFontSize(1.4),
-    //     fontWeight: '700',
-    //     color: theme.secondaryText,
-    //     marginBottom: 10,
-    //     marginLeft: 4,
-    //     letterSpacing: 0.8,
-    // },
     menuItem: {
         flexDirection: 'row',
         alignItems: 'center',

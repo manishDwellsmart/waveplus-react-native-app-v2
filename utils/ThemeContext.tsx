@@ -40,7 +40,7 @@ const lightTheme = {
     // Semantic colors
     success: '#4CAF50',
     successLight: '#4CAF5015',
-    error: '#FF3B30',
+    error: '#ff3a30af',
     errorLight: '#FF3B3015',
     warning: '#FF9500',
     info: '#007AFF',
@@ -65,7 +65,7 @@ const darkTheme = {
     inputBackground: '#2C2C2C',
     inputTextBackground: '#444040ac',
     // errorbackground: '#dc0d0d31',
-    paybackground: '#7a7a7ab0', 
+    paybackground: '#7a7a7ab0',
     totalAmountbackground: '#233523b0',
 
 

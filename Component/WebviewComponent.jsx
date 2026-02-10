@@ -1,181 +1,142 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState, useRef } from 'react';
+import { Platform, View, Text } from 'react-native';
 import WebView from 'react-native-webview';
 import PaymentWebView from './CustomIOSWebView';
-import { Platform } from 'react-native';
-import { post } from './ApiService';
 import { useNavigation } from '@react-navigation/native';
-import { View } from 'react-native';
+import { post } from './ApiService';
 import CustomAlert from './CustomAlert';
 
 function WebviewComponent({ route }) {
-    const { htmlContent } = route.params;
-    const dataObject = htmlContent ? htmlContent.postParams : null;
-    const regexPattern = /^https:\/\/[^.]+\.ccavenue\.com\/receive\/.*\/BankRespReceive/;
-    const regexPattern2 = /^https:\/\/[^.]+\.dwellsmart\.co\.in\/waveplusApp\/wait\.xhtml/;
+  // Correct destructuring
+  const paymentData = route.params.htmlContent;
+  const navigation = useNavigation();
 
-    const [extractedOrderId, setExtractedOrderId] = useState(null);
-    const [extractedOrderId2, setExtractedOrderId2] = useState(null);
-    const navigation = useNavigation();
-    const [isAlertVisible, setAlertVisible] = useState(false);
-    const [alertMessage, setAlertMessage] = useState('');
-    const [isProcessing, setIsProcessing] = useState(false);
+  const [isProcessing, setIsProcessing] = useState(false);
+  const [isAlertVisible, setAlertVisible] = useState(false);
+  const [alertMessage, setAlertMessage] = useState('');
 
+  // Prevent duplicate API calls for same transaction
+  const hasCalledApi = useRef(false);
 
-    const extractOrderId = (htmlContent) => {
-        if (!htmlContent) {
-            return null;
-        }
-        const inputMatch = htmlContent.match(/<input[^>]+name=["']order_id["'][^>]+value=["']([^"']+)["']/);
-        if (inputMatch?.[1]) {
-            return inputMatch[1].trim();
-        }
-        const optionsMatch = htmlContent.match(/var options\s*=\s*\{[\s\S]*?\};/);
-        if (optionsMatch?.[0]) {
-            const orderIdMatch = optionsMatch[0].match(/"order_id"\s*:\s*"([^"]+)"/);
-            if (orderIdMatch?.[1]) {
-                return orderIdMatch[1].trim();
-            }
-        }
-        return null;
-    };
+  const orderId = paymentData?.postParams?.txnid;
 
+  const regexCcAvenue = /^https:\/\/[^.]+\.ccavenue\.com\/receive\/.*\/BankRespReceive/;
+  const regexDwellSmart = /^https:\/\/[^.]+\.dwellsmart\.co\.in\/waveplusApp\/wait\.xhtml/;
 
+  // Memoized POST body
+  const mergedData = useMemo(() => {
+    if (!paymentData?.postParams) return null;
+    return Object.entries(paymentData.postParams)
+      .map(([key, value]) => `${key}=${encodeURIComponent(value)}`)
+      .join('&');
+  }, [paymentData]);
 
+  // Retry logic for recharge API
+  const processRechargeWithRetry = useCallback(
+    (orderId, retryCount = 0, maxRetries = 1) => {
+      post('/recharge/processRecharge', orderId)
+        .then((response) => {
+          console.log("Response is", response)
+          navigation.replace('PaymentStatus', { responseData: response.data });
+        })
+        .catch((error) => {
 
-    let mergedData = null;
-    if (htmlContent?.postParams) {
-        mergedData = Object.entries(dataObject)
-            .map(([key, value]) => `${key}=${encodeURIComponent(value)}`)
-            .join('&');
+          console.log("In CATCH OF PROCESS RECHARGE", error)
+          setIsProcessing(false);
+
+          setAlertMessage(`Recharge process failed: ${error.message}`);
+
+          setAlertVisible(true);
+        });
+    },
+    [navigation]
+  );
+
+  // WebView navigation handler
+  const handleNavigationStateChange = useCallback(
+
+    ({ url }) => {
+      console.log("SCREEN CHANGE")
+
+      // Check if API already called for this transaction
+      if (!url || isProcessing || !orderId || hasCalledApi.current) {
+        console.log("URL IS ", url, "| Already processed:", hasCalledApi.current)
+        return
+      };
+
+      const isSuccessUrl =
+        url.includes('payment/success') ||
+        url.includes('payumoney/success') ||
+        url.includes('success.php') ||
+        regexCcAvenue.test(url) ||
+        regexDwellSmart.test(url);
+
+      if (!isSuccessUrl) {
+        console.log("URL IS ", url)
+        return
+      };
+
+      // Mark as processed before making API call
+      console.log("Processing recharge for orderId:", orderId);
+      hasCalledApi.current = true;
+      setIsProcessing(true);
+      processRechargeWithRetry(orderId);
+    },
+    [isProcessing, orderId, processRechargeWithRetry]
+  );
+
+  const handleAlertConfirm = () => {
+    setAlertVisible(false);
+    navigation.goBack();
+  };
+
+  // Validate URL before rendering
+  useEffect(() => {
+    if (paymentData?.postParams && !paymentData.action) {
+      console.error('Payment URL (action) is undefined');
+      setAlertMessage('Payment URL is missing. Please try again or contact support.');
+      setAlertVisible(true);
     }
-    // console.log("Merged Data ", mergedData)
+  }, [paymentData]);
 
-    useEffect(() => {
-        if (htmlContent?.postParams) {
-            setExtractedOrderId2(htmlContent.postParams.txnid);
-        } else {
-            const orderIdMatch = extractOrderId(htmlContent);
-            if (orderIdMatch) {
-                setExtractedOrderId(orderIdMatch);
-            } else {
-                console.error("order_id not found in htmlContent");
-            }
-        }
-    }, [htmlContent]);
+  const WebViewComponent = Platform.OS === 'ios' ? PaymentWebView : WebView;
+  const headerX = Platform.OS === 'ios' ? { 'Content-Type': 'application/x-www-form-urlencoded' } : undefined;
 
-    const handleNavigationStateChange = (newNavState) => {
-        const { url } = newNavState;
-        const currentUrl = newNavState.url;
+  //const headerX = { 'Content-Type': 'application/x-www-form-urlencoded' }
+  console.log("headerX", headerX)
+  const webViewSource = paymentData?.postParams
+    ? {
+      uri: paymentData.action,
+      method: 'POST',
+      body: mergedData,
+      headers: headerX
 
-        try {
-            const isSuccessUrl = url.includes("payment/success") ||
-                url.includes("payumoney/success") ||
-                url.includes("success.php") ||
-                regexPattern.test(currentUrl) ||
-                regexPattern2.test(currentUrl);
+    }
+    : null;
 
-            if (isSuccessUrl && !isProcessing && (extractedOrderId || extractedOrderId2)) {
-                setIsProcessing(true);
+  return (
+    <View style={{ flex: 1 }}>
+      {/* chenage start for model */}
+      <View>
+        <CustomAlert
+          isVisible={isAlertVisible}
+          message={alertMessage}
+          onConfirm={handleAlertConfirm}
+        />
+      </View>
+      {/* change end for model */}
+      {paymentData?.postParams && paymentData.action ? (
 
-                // Helper function to retry API call with exponential backoff
-                const processRechargeWithRetry = (orderId, retryCount = 0, maxRetries = 2) => {
-                    post('/recharge/processRecharge', orderId)
-                        .then((process) => {
-                            console.log('processRecharge successful:', process);
-                            navigation.replace('PaymentStatus', { responseData: process.data });
-                        })
-                        .catch((error) => {
-                            console.error(`Error in processRecharge (attempt ${retryCount + 1}):`, error.message);
+        <WebViewComponent
+          source={webViewSource}
+          style={{ flex: 1 }}
+          onNavigationStateChange={handleNavigationStateChange}
+        />
 
-                            // Handle 404 - Backend hasn't received webhook yet
-                            if (error.response && error.response.status === 404 && retryCount < maxRetries) {
-                                const delayMs = (retryCount + 1) * 3000; // 3s, 6s delays
-                                console.log(`Retrying after ${delayMs}ms... (attempt ${retryCount + 2}/${maxRetries + 1})`);
+      ) : null}
 
-                                setTimeout(() => {
-                                    processRechargeWithRetry(orderId, retryCount + 1, maxRetries);
-                                }, delayMs);
-                            } else {
-                                // All retries exhausted or other error
-                                setIsProcessing(false);
-
-                                if (error.response && error.response.status === 404) {
-                                    setAlertMessage('Your payment is currently being processed. Please wait for up to 30 minutes as we reconcile the transaction. You can also refresh the status from the Recharge screen.');
-                                    setAlertVisible(true);
-                                } else {
-                                    setAlertMessage(`Recharge process failed: ${error.message}`);
-                                    setAlertVisible(true);
-                                }
-                            }
-                        });
-                };
-
-                // Start the retry process
-                processRechargeWithRetry(extractedOrderId2 || extractedOrderId);
-            }
-        } catch (error) {
-            console.log(error.message);
-            setIsProcessing(false);
-        }
-    };
-
-
-    const handleAlertConfirm = () => {
-        setAlertVisible(false);
-        navigation.goBack();
-    };
-
-    return (
-        <View style={{ flex: 1 }}>
-            {/* chenage start for model */}
-            <View>
-                <CustomAlert
-                    isVisible={isAlertVisible}
-                    message={alertMessage}
-                    onConfirm={handleAlertConfirm}
-                />
-            </View>
-            {/* change end for model */}
-            {htmlContent?.postParams ? (
-                Platform.OS === 'ios' ? (
-                    <PaymentWebView
-                        source={{
-                            uri: htmlContent.action,
-                            body: mergedData,
-                            method: 'POST',
-                            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-                        }}
-                        style={{ flex: 1 }}
-                        onNavigationStateChange={handleNavigationStateChange}
-                    />
-                ) : (
-                    <WebView
-                        source={{
-                            uri: htmlContent.action,
-                            body: mergedData,
-                            method: 'POST',
-                        }}
-                        style={{ flex: 1 }}
-                        onNavigationStateChange={handleNavigationStateChange}
-                    />
-                )
-            ) : Platform.OS === 'ios' ? (
-                <PaymentWebView
-                    originWhitelist={['*']}
-                    source={{ html: htmlContent }}
-                    style={{ flex: 1 }}
-                    onNavigationStateChange={handleNavigationStateChange}
-                />
-            ) : (
-                <WebView
-                    originWhitelist={['*']}
-                    source={{ html: htmlContent }}
-                    style={{ flex: 1 }}
-                    onNavigationStateChange={handleNavigationStateChange}
-                />
-            )}
-
-        </View>
-    );
+    </View>
+  );
 }
+
 export default WebviewComponent;

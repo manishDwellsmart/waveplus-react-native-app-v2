@@ -88,7 +88,6 @@ export default function Register_Pin() {
       setPin(['', '', '', '']);
       setCPin(['', '', '', '']);
       setLoading(false);
-      // Focus on the first input field after clearing
       setTimeout(() => {
         pinRefs[0].current?.focus();
       }, 100);
@@ -333,14 +332,14 @@ export default function Register_Pin() {
               style={styles.biometricButton}
               activeOpacity={0.8}>
               {loading ? (
-                <ActivityIndicator color={THEMECOLOR} size="large" />
+                <ActivityIndicator color={"#16a71dff"} size="large" />
               ) : isFaceID ? (
                 <Image source={faceid} style={[styles.faceImage, { tintColor: THEMECOLOR }]} />
               ) : (
                 <FontAwesomeIcon
                   name="fingerprint"
                   size={isTablet ? 80 : 70}
-                  color={THEMECOLOR}
+                  color={"#16a71dff"}
                   icon={faFingerprint}
                 />
               )}
@@ -366,11 +365,7 @@ export default function Register_Pin() {
                 disabled={loading}
                 style={styles.skipButton}
                 activeOpacity={0.7}>
-                {loading ? (
-                  <ActivityIndicator color={THEMECOLOR} size="large" />
-                ) : (
-                  <Text style={styles.skipText}>Skip for now</Text>
-                )}
+                <Text style={styles.skipText}>Skip for now</Text>
               </TouchableOpacity>
             </View>
           </Animatable.View>
@@ -622,6 +617,7 @@ const createStyles = (theme) => StyleSheet.create({
   enableButton: {
     borderRadius: 16,
     overflow: 'hidden',
+    height: 50,
     ...Platform.select({
       ios: {
         shadowColor: THEMECOLOR,
@@ -630,7 +626,7 @@ const createStyles = (theme) => StyleSheet.create({
         shadowRadius: 8,
       },
       android: {
-        elevation: 6,
+        elevation: 3,
       },
     }),
   },

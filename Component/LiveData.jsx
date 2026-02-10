@@ -364,7 +364,7 @@ const Live_Data = () => {
                                 fill={fillR ? Number(fillR) / 3 : lastvPhaseR / 3}
                                 tintColor="#FF5252"
                                 backgroundColor={circularProgressBg}
-                                rotation={0}
+                                rotation={-145}
                                 lineCap="round"
                             >
                                 {() => <Text style={[styles.gaugeValue, { fontSize: isSmallDevice ? 14 : 15 }]}>{liveData?.vPhaseR || lastvPhaseR}</Text>}
@@ -378,7 +378,7 @@ const Live_Data = () => {
                                 fill={fillY ? Number(fillY) / 3 : lastvPhaseY / 3}
                                 tintColor="#FFD740"
                                 backgroundColor={circularProgressBg}
-                                rotation={0}
+                                rotation={-145}
                                 lineCap="round"
                             >
                                 {() => <Text style={[styles.gaugeValue, { fontSize: isSmallDevice ? 14 : 15 }]}>{liveData?.vPhaseY || lastvPhaseY}</Text>}
@@ -392,7 +392,7 @@ const Live_Data = () => {
                                 fill={fillB ? Number(fillB) / 3 : lastvPhaseB / 3}
                                 tintColor="#448AFF"
                                 backgroundColor={circularProgressBg}
-                                rotation={0}
+                                rotation={-145}
                                 lineCap="round"
                             >
                                 {() => <Text style={[styles.gaugeValue, { fontSize: isSmallDevice ? 14 : 15 }]}>{liveData?.vPhaseB || lastvPhaseB}</Text>}
@@ -412,7 +412,7 @@ const Live_Data = () => {
                                 fill={cPhaseR ? Number(cAvg) : 0}
                                 tintColor="#FF5252"
                                 backgroundColor={circularProgressBg}
-                                rotation={0}
+                                rotation={-145}
                                 lineCap="round"
                             >
                                 {() => <Text style={[styles.gaugeValue, { fontSize: isSmallDevice ? 14 : 15 }]}>{liveData?.cPhaseR || lastcPhaseR}</Text>}
@@ -426,7 +426,7 @@ const Live_Data = () => {
                                 fill={cPhaseY ? Number(cAvg) : 0}
                                 tintColor="#FFD740"
                                 backgroundColor={circularProgressBg}
-                                rotation={0}
+                                rotation={-145}
                                 lineCap="round"
                             >
                                 {() => <Text style={[styles.gaugeValue, { fontSize: isSmallDevice ? 14 : 15 }]}>{liveData?.cPhaseY || lastcPhaseY}</Text>}
@@ -440,7 +440,7 @@ const Live_Data = () => {
                                 fill={cPhaseB ? Number(cAvg) : 0}
                                 tintColor="#448AFF"
                                 backgroundColor={circularProgressBg}
-                                rotation={0}
+                                rotation={-145}
                                 lineCap="round"
                             >
                                 {() => <Text style={[styles.gaugeValue, { fontSize: isSmallDevice ? 14 : 15 }]}>{liveData?.cPhaseB || lastcPhaseB}</Text>}
@@ -457,7 +457,7 @@ const Live_Data = () => {
                     end={{ x: 1, y: 1 }}
                     style={styles.loadCard}
                 >
-                    <Text style={[styles.loadTitle, { fontSize: isSmallDevice ? 14 : 15 }]}>Total Running Load</Text>
+                    <Text style={[styles.loadTitle, { fontSize: isSmallDevice ? 14 : 15 }]}>Instantaneous Load</Text>
                     <Text style={[styles.loadValue, { fontSize: isSmallDevice ? 25 : 25 }]}>
                         {liveData && liveData.powerKW !== '' ? (liveData.powerKW ?? '0') : (lastRunningLoad ?? '0')} k
                     </Text>
@@ -558,10 +558,10 @@ const createStyles = (theme) => StyleSheet.create({
         justifyContent: 'center',
         marginBottom: 16,
         borderWidth: 1,
-        borderColor: '#f0f0f0',
+        borderColor: theme.divider,
         ...Platform.select({
             ios: {
-                shadowColor: '#000',
+                shadowColor: theme.shadow,
                 shadowOffset: { width: 0, height: 2 },
                 shadowOpacity: 0.1,
                 shadowRadius: 8,

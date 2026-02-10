@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import {
     View, Text, ScrollView, FlatList, Modal, Alert, ActivityIndicator, StatusBar,
-    Platform, StyleSheet, TextInput, TouchableOpacity, InteractionManager,
+    Platform, StyleSheet, TextInput, TouchableOpacity, InteractionManager, RefreshControl,
 } from 'react-native';
 
 import { post, getAuthToken } from './ApiService';
@@ -25,12 +25,11 @@ import { useTheme } from '../utils/ThemeContext';
 dayjs.extend(utc);
 dayjs.extend(timezone);
 
-const CustomDropdown = ({ onOpenChange }) => {
+const CustomDropdown = ({ onOpenChange, onFilterChange }) => {
     const { theme } = useTheme();
     const [selectedLabel, setSelectedLabel] = useState('All');
     const [value, setValue] = useState('all');
     const [isOpen, setIsOpen] = useState(false);
-    const dispatch = useDispatch();
     const { THEMECOLOR } = getEnvVars();
 
     useEffect(() => {
@@ -41,28 +40,18 @@ const CustomDropdown = ({ onOpenChange }) => {
 
     const data = [
         { label: 'All', value: 'all' },
-        { label: 'January', value: 'January' },
-        { label: 'February', value: 'February' },
-        { label: 'March', value: 'March' },
-        { label: 'April', value: 'April' },
-        { label: 'May', value: 'May' },
-        { label: 'June', value: 'June' },
-        { label: 'July', value: 'July' },
-        { label: 'August', value: 'August' },
-        { label: 'September', value: 'September' },
-        { label: 'October', value: 'October' },
-        { label: 'November', value: 'November' },
-        { label: 'December', value: 'December' },
+        { label: 'Success', value: 'success' },
+        { label: 'Failed', value: 'failed' },
+        { label: 'Inflight', value: 'inflight' },
     ];
-
-    useEffect(() => {
-        dispatch(updateLabel(value));
-    }, [value, dispatch]);
 
     const handleSelect = (item) => {
         setSelectedLabel(item.label);
         setValue(item.value);
         setIsOpen(false);
+        if (onFilterChange) {
+            onFilterChange(item.value);
+        }
     };
 
     const dropdownStyles = createDropdownStyles(theme);
@@ -141,10 +130,15 @@ const Recharge = ({ route }) => {
     const [selectedAmount, setSelectedAmount] = useState(null);
     const [isDropdownOpen, setIsDropdownOpen] = useState(false);
     const [isDisplayReady, setIsDisplayReady] = useState(true);
+    const [rechargeFilter, setRechargeFilter] = useState('all');
+    const [refreshing, setRefreshing] = useState(false);
+    const [retryingTxnId, setRetryingTxnId] = useState(null);
 
-
-
-    const selectedFilter = useSelector((state) => state.label?.label || 'all');
+    const onRefresh = React.useCallback(async () => {
+        setRefreshing(true);
+        await inFlight();
+        setRefreshing(false);
+    }, []);
 
     useEffect(() => {
         if (responseData && responseData.entityObject && responseData.entityObject.customer) {
@@ -230,9 +224,10 @@ const Recharge = ({ route }) => {
                             const errorMsg = error.response.data?.message || 'Invalid payment details. Please check the amount and try again.';
                             Alert.alert('Invalid Request', errorMsg);
                         } else if (status >= 500) {
+
                             Alert.alert(
                                 'Server Error',
-                                'An error occurred on our server. Please try again later or contact support@dwellsmart.co.in'
+                                'An error occurred on our server. Please try again later.'
                             );
                         } else {
                             Alert.alert(
@@ -242,7 +237,7 @@ const Recharge = ({ route }) => {
                         }
                     } else if (error.request) {
                         Alert.alert(
-                            'Network Error',
+                            'Payment Error',
                             'Unable to connect to payment service. Please check your internet connection and try again.',
                             [{ text: 'OK' }]
                         );
@@ -275,21 +270,26 @@ const Recharge = ({ route }) => {
         setSelectedAmount(data);
     }
 
-    function handleInputAmount(amount) {
-        setAmount(amount);
+    function handleInputAmount(inputValue) {
+        if (inputValue.length > 0 && inputValue[0] === '0') {
+            return;
+        }
+
+        setAmount(inputValue);
         setSelectedAmount(null);
-        if (amount.length > 0) {
+        if (inputValue.length > 0) {
             setErr(null);
         }
     }
 
     function handleDate(date) {
-        const cleanedDate = date.replace(/\[UTC\]/g, '');
-        const parsedDateTime = dayjs(cleanedDate, 'YYYY-MM-DDTHH:mm:ssZ');
+        if (!date) return 'Invalid Date';
+        const cleanedDate = typeof date === 'string' ? date.replace(/\[UTC\]/g, '') : date;
+        const parsedDateTime = dayjs(cleanedDate).utc();
+
         if (parsedDateTime.isValid()) {
             return parsedDateTime
-                .utc()
-                .tz('Asia/Kolkata')
+                .utcOffset(330)
                 .format('DD MMM YYYY');
         } else {
             console.error('Invalid date format:', date);
@@ -297,20 +297,22 @@ const Recharge = ({ route }) => {
         }
     }
 
-    function getMonthFromDate(date) {
-        const cleanedDate = date.replace(/\[UTC\]/g, '');
-        const parsedDateTime = dayjs(cleanedDate, 'YYYY-MM-DDTHH:mm:ssZ');
-        if (parsedDateTime.isValid()) {
-            return parsedDateTime
-                .utc()
-                .tz('Asia/Kolkata')
-                .format('MMMM');
-        }
-        return null;
-    }
+    // function getMonthFromDate(date) {
+    //     if (!date) return null;
+
+    //     const cleanedDate = typeof date === 'string' ? date.replace(/\[UTC\]/g, '') : date;
+    //     const parsedDateTime = dayjs.utc(cleanedDate);
+
+    //     if (parsedDateTime.isValid()) {
+    //         return parsedDateTime
+    //             .utcOffset(330)
+    //             .format('MMMM');
+    //     }
+    //     return null;
+    // }
 
     const filteredTransactions = useMemo(() => {
-        const selRaw = selectedFilter || 'all';
+        const selRaw = rechargeFilter || 'all';
         const sel = selRaw.toString().trim().toLowerCase();
 
         if (sel === 'all' || sel === '') {
@@ -318,25 +320,12 @@ const Recharge = ({ route }) => {
         }
 
         const filtered = inflightdata.filter((transaction) => {
-            const dateField = transaction?.txnDte || transaction?.txnDate || transaction?.date || '';
-            if (!dateField) return false;
-
-            const cleanedDate = dateField.replace(/\[UTC\]/g, '');
-            const parsed = dayjs(cleanedDate, 'YYYY-MM-DDTHH:mm:ssZ');
-            if (!parsed.isValid()) return false;
-
-            const monthName = parsed.utc().tz('Asia/Kolkata').format('MMMM').toLowerCase();
-            const monthNumber = parsed.utc().tz('Asia/Kolkata').format('M');
-
-            if (monthName === sel) return true;
-            if (monthNumber === sel) return true;
-            if (String(Number(monthNumber)) === sel) return true;
-
-            return false;
+            const txnStatus = (transaction.status || 'Success').toLowerCase();
+            return txnStatus === sel;
         });
 
         return filtered;
-    }, [inflightdata, selectedFilter]);
+    }, [inflightdata, rechargeFilter]);
 
     useEffect(() => {
         inFlight();
@@ -344,23 +333,46 @@ const Recharge = ({ route }) => {
 
     async function inFlight() {
         const auth = await getAuthToken();
-        const inflightData = await post(
-            '/recharge/getAllInflightTransactions',
-            auth,
-        );
-        var inflightArray = [];
-        const data = await inflightData.data;
-        if (data.entityObject) {
-            for (var i = data.entityObject.length - 1; i >= 0; i--) {
-                inflightArray.push(data.entityObject[i]);
+
+        try {
+            const [userDataResponse, inflightDataResponse] = await Promise.all([
+                post('/userservice/userfullview', auth),
+                post('/recharge/getAllInflightTransactions', auth)
+            ]);
+
+            var allTransactions = [];
+            const userData = await userDataResponse.data;
+            if (userData.entityObject?.accountTransactions) {
+                const successfulRecharges = userData.entityObject.accountTransactions.filter(
+                    transaction => transaction.txnType === 'Recharge'
+                );
+                allTransactions.push(...successfulRecharges);
             }
-            setInflight(inflightArray);
-        } else {
+
+            const inflightData = await inflightDataResponse.data;
+            if (inflightData.entityObject) {
+                allTransactions.push(...inflightData.entityObject);
+            }
+
+            allTransactions.sort((a, b) => {
+                const getDateMs = (txn) => {
+                    const dateStr = txn.txnDte || txn.txnTime;
+                    if (!dateStr) return 0;
+                    const cleaned = typeof dateStr === 'string' ? dateStr.replace(/\[UTC\]/g, '') : dateStr;
+                    return dayjs.utc(cleaned).valueOf();
+                };
+                return getDateMs(b) - getDateMs(a);
+            });
+
+            setInflight(allTransactions);
+        } catch (error) {
+            console.error('Error fetching transactions:', error);
             setInflight([]);
         }
     }
 
     async function handleInflight(gatewayId) {
+        setRetryingTxnId(gatewayId);
         try {
             const auth = await getAuthToken();
             const inflightApi = await post(
@@ -375,52 +387,58 @@ const Recharge = ({ route }) => {
             const inflightResponse = await inflightApi.data;
             if (inflightResponse) {
                 await inFlight();
-                Alert.alert('Transaction Status', inflightResponse.message);
+                setRetryingTxnId(null);
+                setTimeout(() => {
+                    Alert.alert('Transaction Status', inflightResponse.message);
+                }, 100);
             }
         } catch (err) {
+            setRetryingTxnId(null);
             console.error('Handle Inflight Error:', {
                 message: err.message,
                 status: err.response?.status,
                 data: err.response?.data,
             });
 
-            if (err.response) {
-                const status = err.response.status;
+            setTimeout(() => {
+                if (err.response) {
+                    const status = err.response.status;
 
-                if (status === 401) {
+                    if (status === 401) {
+                        Alert.alert(
+                            'Session Expired',
+                            'Your session has expired. Please login again.',
+                            [{ text: 'OK', onPress: () => navigation.replace('Login_Pin') }]
+                        );
+                    } else if (status === 404) {
+                        Alert.alert(
+                            'Transaction Not Found',
+                            'The transaction could not be found. It may have already been processed.',
+                            [{ text: 'OK', onPress: () => inFlight() }]
+                        );
+                    } else if (status >= 500) {
+                        Alert.alert(
+                            'Server Error',
+                            'Unable to process the transaction. Please try again later or contact support@dwellsmart.co.in'
+                        );
+                    } else {
+                        Alert.alert(
+                            'Error',
+                            err.response.data?.message || 'An unexpected error has occurred. Please retry later or write to support@dwellsmart.co.in'
+                        );
+                    }
+                } else if (err.request) {
                     Alert.alert(
-                        'Session Expired',
-                        'Your session has expired. Please login again.',
-                        [{ text: 'OK', onPress: () => navigation.replace('Login_Pin') }]
-                    );
-                } else if (status === 404) {
-                    Alert.alert(
-                        'Transaction Not Found',
-                        'The transaction could not be found. It may have already been processed.',
-                        [{ text: 'OK', onPress: () => inFlight() }]
-                    );
-                } else if (status >= 500) {
-                    Alert.alert(
-                        'Server Error',
-                        'Unable to process the transaction. Please try again later or contact support@dwellsmart.co.in'
+                        'Network Error',
+                        'Unable to connect to the service. Please check your internet connection and try again.'
                     );
                 } else {
                     Alert.alert(
                         'Error',
-                        err.response.data?.message || 'An unexpected error has occurred. Please retry later or write to support@dwellsmart.co.in'
+                        'An unexpected error has occurred. Please retry later or write to support@dwellsmart.co.in'
                     );
                 }
-            } else if (err.request) {
-                Alert.alert(
-                    'Network Error',
-                    'Unable to connect to the service. Please check your internet connection and try again.'
-                );
-            } else {
-                Alert.alert(
-                    'Error',
-                    'An unexpected error has occurred. Please retry later or write to support@dwellsmart.co.in'
-                );
-            }
+            }, 100);
         }
     }
 
@@ -588,7 +606,7 @@ const Recharge = ({ route }) => {
                                 style={styles.transactionsSection}>
                                 <View style={styles.sectionHeader}>
                                     <Text style={styles.sectionTitle}>Recent Recharge Attempts</Text>
-                                    <CustomDropdown onOpenChange={setIsDropdownOpen} />
+                                    <CustomDropdown onOpenChange={setIsDropdownOpen} onFilterChange={setRechargeFilter} />
                                 </View>
 
                                 <ScrollView
@@ -598,56 +616,82 @@ const Recharge = ({ route }) => {
                                     nestedScrollEnabled={true}
                                     scrollEnabled={!isDropdownOpen}
                                     pointerEvents={isDropdownOpen ? 'none' : 'auto'}
+                                    refreshControl={
+                                        <RefreshControl
+                                            refreshing={refreshing}
+                                            onRefresh={onRefresh}
+                                            colors={[themeColor || '#F97316']}
+                                            tintColor={themeColor || '#F97316'}
+                                        />
+                                    }
                                 >
                                     {filteredTransactions.length > 0 ? (
-                                        filteredTransactions.map((data, id) => (
-                                            <View key={id} style={styles.transactionCard}>
-                                                {/* Header with Amount and Status */}
-                                                <View style={styles.transactionHeader}>
-                                                    <View style={styles.amountContainer}>
-                                                        <Text style={styles.amountLarge}>₹{data.txnAmt}</Text>
-                                                        <Text style={styles.transactionDate}>{handleDate(data.txnDte)}</Text>
+                                        filteredTransactions.map((data, id) => {
+                                            // Map fields for compatibility between different API responses
+                                            const txnAmount = data.txnAmt;
+                                            const txnDate = data.txnDte || data.txnTime;
+                                            const txnId = data.gatewaytxnid || data.txnId || 'N/A';
+                                            const txnStatus = data.status || 'Success';
+
+                                            return (
+                                                <View key={id} style={styles.transactionCard}>
+                                                    {/* Header with Amount and Status */}
+                                                    <View style={styles.transactionHeader}>
+                                                        <View style={styles.amountContainer}>
+                                                            <Text style={styles.amountLarge}>₹{txnAmount}</Text>
+                                                            <Text style={styles.transactionDate}>{handleDate(txnDate)}</Text>
+                                                        </View>
+                                                        <View style={styles.statusActionContainer}>
+                                                            {txnStatus !== 'Failed' && (
+                                                                <View style={[styles.statusBadge, { backgroundColor: getStatusBgColor(txnStatus) }]}>
+                                                                    <Text style={[styles.statusText, { color: getStatusColor(txnStatus) }]}>
+                                                                        {txnStatus}
+                                                                    </Text>
+                                                                </View>
+                                                            )}
+                                                            {txnStatus === 'Failed' && (
+                                                                <TouchableOpacity
+                                                                    onPress={() => handleInflight(data.gatewaytxnid)}
+                                                                    style={[styles.retryButtonCompact, retryingTxnId === data.gatewaytxnid && { opacity: 0.7 }]}
+                                                                    activeOpacity={0.7}
+                                                                    disabled={retryingTxnId === data.gatewaytxnid}
+                                                                >
+                                                                    {retryingTxnId === data.gatewaytxnid ? (
+                                                                        <ActivityIndicator size="small" color={themeColor || '#F97316'} />
+                                                                    ) : (
+                                                                        <>
+                                                                            <Refresh1 width={14} height={14} fill={themeColor || '#F97316'} />
+                                                                            <Text style={styles.retryButtonCompactText}>Retry</Text>
+                                                                        </>
+                                                                    )}
+                                                                </TouchableOpacity>
+                                                            )}
+                                                        </View>
                                                     </View>
-                                                    <View style={styles.statusActionContainer}>
-                                                        <View style={[styles.statusBadge, { backgroundColor: getStatusBgColor(data.status) }]}>
-                                                            <Text style={[styles.statusText, { color: getStatusColor(data.status) }]}>
-                                                                {data.status}
+
+                                                    {/* Transaction Details */}
+                                                    <View style={styles.transactionDetails}>
+                                                        <View style={styles.detailRow}>
+                                                            <Text style={styles.detailLabel}>Transaction ID</Text>
+                                                            <Text style={styles.detailValue} numberOfLines={1}>
+                                                                {txnId}
                                                             </Text>
                                                         </View>
-                                                        {data.status === 'Failed' && (
-                                                            <TouchableOpacity
-                                                                onPress={() => handleInflight(data.gatewaytxnid)}
-                                                                style={styles.retryButtonCompact}
-                                                                activeOpacity={0.7}>
-                                                                <Refresh1 width={14} height={14} fill={themeColor || '#F97316'} />
-                                                                <Text style={styles.retryButtonCompactText}>Retry</Text>
-                                                            </TouchableOpacity>
+
+                                                        {data.reason && txnStatus === 'Failed' && (
+                                                            <View style={styles.reasonContainer}>
+                                                                <Text style={styles.reasonLabel}>Failed:</Text>
+                                                                <Text style={styles.reasonText}>{data.reason}</Text>
+                                                            </View>
                                                         )}
                                                     </View>
                                                 </View>
-
-                                                {/* Transaction Details */}
-                                                <View style={styles.transactionDetails}>
-                                                    <View style={styles.detailRow}>
-                                                        <Text style={styles.detailLabel}>Transaction ID</Text>
-                                                        <Text style={styles.detailValue} numberOfLines={1}>
-                                                            {data.gatewaytxnid}
-                                                        </Text>
-                                                    </View>
-
-                                                    {data.reason && (
-                                                        <View style={styles.reasonContainer}>
-                                                            <Text style={styles.reasonLabel}>Reason:</Text>
-                                                            <Text style={styles.reasonText}>{data.reason}</Text>
-                                                        </View>
-                                                    )}
-                                                </View>
-                                            </View>
-                                        ))
+                                            );
+                                        })
                                     ) : (
                                         <View style={styles.noDataContainer}>
                                             <Text style={styles.noDataText}>
-                                                No transactions found for {selectedFilter}
+                                                No transactions found for {rechargeFilter}
                                             </Text>
                                         </View>
                                     )}
@@ -746,15 +790,6 @@ const createStyles = (theme) => StyleSheet.create({
     },
     amountTextSelected: {
         color: themeColor || '#F97316',
-    },
-    selectedIndicator: {
-        position: 'absolute',
-        top: 8,
-        right: 8,
-        width: 8,
-        height: 8,
-        borderRadius: 4,
-        backgroundColor: themeColor || '#F97316',
     },
     inputSection: {
         paddingHorizontal: 20,
@@ -947,7 +982,7 @@ const createStyles = (theme) => StyleSheet.create({
         fontFamily: Platform.OS === 'ios' ? 'Courier' : 'monospace',
     },
     reasonContainer: {
-        backgroundColor: theme.errorLight,
+        backgroundColor: theme.inputBackground,
         padding: 8,
         borderRadius: 10,
         marginTop: 4,
@@ -961,7 +996,7 @@ const createStyles = (theme) => StyleSheet.create({
     },
     reasonText: {
         fontSize: 11,
-        color: theme.error,
+        color: theme.primaryText,
         fontWeight: '500',
         lineHeight: 18,
     },
@@ -1071,23 +1106,13 @@ const createDropdownStyles = (theme) => StyleSheet.create({
         borderBottomColor: theme.divider,
     },
     dropdownItemSelected: {
-        backgroundColor: '#FFF7ED',
+        backgroundColor: '#c9995eff',
     },
     dropdownItemText: {
         fontSize: 14,
         fontWeight: '500',
         color: theme.primaryText,
     },
-    dropdownItemTextSelected: {
-        fontWeight: '700',
-        color: themeColor || '#F97316',
-    },
-    selectedDot: {
-        width: 8,
-        height: 8,
-        borderRadius: 4,
-    },
-    // Skeleton Loader Styles
     skeletonContainer: {
         flex: 1,
     },
